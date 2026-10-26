@@ -1,7 +1,7 @@
 // =================================================================
-// MILEcapita USER SCRIPT — v17 (Pure Supabase)
+// MILEcapita USER SCRIPT — v18 (Pure Supabase)
 // =================================================================
-const supabase = supabase.createClient('sb_publishable_JKO_sFPzDgG6v8a93qgr7A_U0r1sUPM');
+import { supabase } from './supabase-config.js?v=2';
 
 // =================================================================
 // DEFAULT SETTINGS
@@ -108,7 +108,7 @@ async function loadAllData() {
     if (!currentSession) return false;
     try {
         const uid = currentSession.user.id;
-        
+
         // 1. Fetch user profile
         const { data: u, error: userErr } = await supabase.from('users').select('*').eq('id', uid).maybeSingle();
         if (userErr) throw userErr;
@@ -181,11 +181,11 @@ async function loadAllData() {
 
 async function claimEarnings() {
     if (!currentSession) return;
-    try { 
+    try {
         const { data, error } = await supabase.functions.invoke('api/earnings', { body: {} });
         if (error) throw error;
         if (data?.credited > 0) {
-            await loadAllData(); 
+            await loadAllData();
         }
     } catch (e) { console.warn('Claim earnings:', e.message); }
 }
@@ -270,7 +270,7 @@ window.openNotifications = function() {
 };
 
 // =================================================================
-// MODAL SYSTEM (Unchanged)
+// MODAL SYSTEM
 // =================================================================
 const modalHTML = `
     <div id="actionModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[999] flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
@@ -913,10 +913,10 @@ document.addEventListener("DOMContentLoaded", () => {
                     p_price: price,
                     p_duration_days: durationDays
                 });
-                
+
                 if (rpcErr) throw rpcErr;
                 if (!rpcData.success) throw new Error(rpcData.error || 'Purchase failed');
-                
+
                 await loadAllData();
                 refreshVisibleBalance();
                 showThankYouModal(productName, price, txId);
