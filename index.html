@@ -97,8 +97,7 @@
     </div>
 
 <script type="module">
-// ── Pure Supabase Setup ──
-import { supabase } from './supabase-config.js';
+import { supabase } from './supabase-config.js?v=2';
 
 const LOADER_HTML = `<div class="loader"></div>`;
 let isSigningUp = false;
@@ -110,8 +109,34 @@ supabase.auth.getSession().then(({ data: { session } }) => {
     }
 });
 
-document.addEventListener("DOMContentLoaded", () => {
-    // REFERRAL DETECTION FROM URL
+const loginForm = document.getElementById("loginForm");
+const signupForm = document.getElementById("signupForm");
+const formTitle = document.getElementById("formTitle");
+const formSubtitle = document.getElementById("formSubtitle");
+const tabLogin = document.getElementById("tabLogin");
+const tabSignup = document.getElementById("tabSignup");
+
+function switchTab(isLogin) {
+    if (isLogin) {
+        loginForm.classList.remove("hidden");
+        signupForm.classList.add("hidden");
+        tabLogin.classList.add("bg-tomato", "text-white");
+        tabSignup.classList.remove("bg-tomato", "text-white");
+        formTitle.innerText = "Welcome Back";
+        formSubtitle.innerText = "Login to your Milecapita account";
+    } else {
+        loginForm.classList.add("hidden");
+        signupForm.classList.remove("hidden");
+        tabSignup.classList.add("bg-tomato", "text-white");
+        tabLogin.classList.remove("bg-tomato", "text-white");
+        formTitle.innerText = "Create Account";
+        formSubtitle.innerText = "Join Milecapita today - 15% referral";
+    }
+}
+window.switchTab = switchTab;
+
+// REFERRAL DETECTION FROM URL
+(function () {
     const urlParams = new URLSearchParams(window.location.search);
     let refCode = urlParams.get('ref');
     if (!refCode) {
@@ -128,32 +153,7 @@ document.addEventListener("DOMContentLoaded", () => {
             switchTab(false);
         }
     }
-});
-
-const loginForm = document.getElementById("loginForm");
-const signupForm = document.getElementById("signupForm");
-const formTitle = document.getElementById("formTitle");
-const formSubtitle = document.getElementById("formSubtitle");
-const tabLogin = document.getElementById("tabLogin");
-const tabSignup = document.getElementById("tabSignup");
-
-window.switchTab = function(isLogin) {
-    if (isLogin) {
-        loginForm.classList.remove("hidden");
-        signupForm.classList.add("hidden");
-        tabLogin.classList.add("bg-tomato", "text-white");
-        tabSignup.classList.remove("bg-tomato", "text-white");
-        formTitle.innerText = "Welcome Back";
-        formSubtitle.innerText = "Login to your Milecapita account";
-    } else {
-        loginForm.classList.add("hidden");
-        signupForm.classList.remove("hidden");
-        tabSignup.classList.add("bg-tomato", "text-white");
-        tabLogin.classList.remove("bg-tomato", "text-white");
-        formTitle.innerText = "Create Account";
-        formSubtitle.innerText = "Join Milecapita today - 15% referral";
-    }
-};
+})();
 
 tabLogin.addEventListener("click", () => switchTab(true));
 tabSignup.addEventListener("click", () => switchTab(false));
@@ -206,15 +206,15 @@ loginForm.addEventListener("submit", async (e) => {
     btn.disabled = true;
 
     try {
-        const { data, error } = await supabase.auth.signInWithPassword({ email, password: pass });
+        const { error } = await supabase.auth.signInWithPassword({ email, password: pass });
         if (error) throw error;
-        
+
         showModal("Success", "Login successful!", true, "dashboard.html");
     } catch (err) {
         let m = "Login failed. Check your details.";
         if (err.message.includes("Invalid login credentials")) m = "Incorrect email or password";
         if (err.message.includes("Email not confirmed")) m = "Please check your email to confirm your account.";
-        
+
         showModal("Failed", m, false);
         btn.innerHTML = "Login";
         btn.disabled = false;
@@ -222,14 +222,13 @@ loginForm.addEventListener("submit", async (e) => {
 });
 
 // ================================================================
-// SIGNUP
+// SIGNUP (profile row + referral team are created by a database trigger)
 // ================================================================
 signupForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = document.getElementById("signupName").value.trim();
     const email = document.getElementById("signupEmail").value.trim();
-    const rawPhone = document.getElementById("signupPhone").value.trim();
-    const phone = normalizePhone(rawPhone);
+    const phone = normalizePhone(document.getElementById("signupPhone").value.trim());
     const password = document.getElementById("signupPassword").value.trim();
     const referral = document.getElementById("signupReferral").value.trim();
 
@@ -248,43 +247,21 @@ signupForm.addEventListener("submit", async (e) => {
     try {
         isSigningUp = true;
 
-        // 1. Create Supabase Auth User
         const { data: authData, error: authError } = await supabase.auth.signUp({
             email,
-            password
+            password,
+            options: { data: { username: name, phone: phone, referral: referral || '' } }
         });
         if (authError) throw authError;
 
-        // 2. Save User Details to Database
-        if (authData.user) {
-            const { error: dbError } = await supabase.from('users').insert({
-                id: authData.user.id,
-                username: name,
-                email: email,
-                phone: phone,
-                referred_by: referral || null,
-                balance: 3000, // Welcome bonus
-                referral_balance: 0,
-                total_deposited: 0
-            });
-            if (dbError) throw dbError;
-
-            // 3. Add to Referrer's Team (if code was used)
-            if (referral) {
-                const { data: referrer } = await supabase.from('users').select('id').eq('username', referral).single();
-                if (referrer) {
-                    await supabase.from('team_members').insert({
-                        referrer_id: referrer.id,
-                        member_id: authData.user.id,
-                        name: name,
-                        level: 1,
-                        earned: 0
-                    });
-                }
-            }
+        if (authData.session) {
+            showModal("Success!", "Account created successfully! Your welcome bonus has been added.", true, "dashboard.html");
+        } else {
+            isSigningUp = false;
+            showModal("Check your email", "Account created. Confirm your email, then log in.", true);
+            btn.innerHTML = "Create Account";
+            btn.disabled = false;
         }
-
-        showModal("Success!", "Account created successfully! Your welcome bonus has been added.", true, "dashboard.html");
 
     } catch (err) {
         isSigningUp = false;
