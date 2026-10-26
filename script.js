@@ -1,7 +1,8 @@
 // =================================================================
-// MILEcapita USER SCRIPT - v19 (Pure Supabase)
-// - Bottom-sheet pop-ups, toasts, live deposit tracking
-// - Full-screen History and Earnings records
+// MILEcapita USER SCRIPT - v21 (Smart Rewards + Redesigned UI)
+// - Redesigned Deposit & Withdrawal (Modern Fintech UI)
+// - Smart Reward Popups (Welcome, Referral, Daily Earnings)
+// - Smart Deposit Failure Handling (Cancel PIN / Timeout)
 // =================================================================
 import { supabase } from './supabase-config.js?v=2';
 
@@ -12,9 +13,19 @@ const DEFAULT_SETTINGS = {
     welcomeBonus: 3000,
     referralBonus: 500,
     dailyReturnRate: 0.20,
-    withdrawalFeeRate: 0.10,
     level1Commission: 0.15,
+    minDeposit: 15000,
+    maxDeposit: 5000000,
+    depositEnabled: true,
+    depositPresets: [15000, 20000, 50000, 100000],
     minWithdrawal: 7000,
+    maxWithdrawal: 10000000,
+    withdrawalFeeRate: 0.10,
+    withdrawalEnabled: true,
+    withdrawalPresets: [7000, 15000, 50000, 100000],
+    supportWhatsApp: "256765050916",
+    announcement: "",
+    maintenanceMode: false,
     providers: [
         { number: "0765050916", name: "Kakandefrank", network: "MTN" },
         { number: "0747473704", name: "Mesigwa Amos", network: "Airtel" }
@@ -48,7 +59,7 @@ let CURRENT_USER = {
     activeLaptops: [], transactions: [], teamMembers: [],
     createdAt: null, lastEarningPaid: null
 };
-let SETTINGS = DEFAULT_SETTINGS;
+let SETTINGS = { ...DEFAULT_SETTINGS };
 let USER_READY = false;
 let CURRENT_NOTIFICATIONS = [];
 let POLL_INTERVAL = null;
@@ -57,9 +68,11 @@ let MODAL_STATE = { key: null, onClose: null };
 let MODAL_TIMER = null;
 let RECORDS = null;
 let DEPOSIT_WATCH = null;
+let SEEN_TX_IDS = new Set();
+let IS_FIRST_LOAD = true;
 
 // =================================================================
-// SHARED STYLES (so every page looks the same)
+// SHARED STYLES
 // =================================================================
 (function injectStyles() {
     if (document.getElementById("mc-shared-styles")) return;
@@ -75,6 +88,18 @@ let DEPOSIT_WATCH = null;
         .mc-fade { animation: mcFadeIn .3s ease-out both; }
         @keyframes mcPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,99,71,.45); } 50% { box-shadow: 0 0 0 10px rgba(255,99,71,0); } }
         .mc-pulse { animation: mcPulse 1.6s ease-in-out infinite; }
+        @keyframes mcSlideDown { from { opacity: 0; transform: translateY(-100%); } to { opacity: 1; transform: translateY(0); } }
+        .mc-slide-down { animation: mcSlideDown .35s ease-out both; }
+        
+        /* Smart Reward Toast */
+        @keyframes slideInRight { from { opacity: 0; transform: translateX(100%); } to { opacity: 1; transform: translateX(0); } }
+        .reward-toast { animation: slideInRight .4s cubic-bezier(0.175, 0.885, 0.32, 1.275) both; }
+        
+        /* Modern Number Input */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        .amount-input { font-size: 2.5rem; letter-spacing: -1px; }
+        .amount-input::placeholder { color: #D1D5DB; font-weight: 500; }
     `;
     document.head.appendChild(s);
 })();
@@ -85,27 +110,29 @@ let DEPOSIT_WATCH = null;
 function formatCurrency(amount) {
     return parseFloat(amount || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 }
-
+function shortAmount(v) {
+    v = parseFloat(v) || 0;
+    if (v >= 1000000) { const m = v / 1000000; return (m % 1 === 0 ? m : m.toFixed(1)) + 'M'; }
+    if (v >= 1000)    { const k = v / 1000;    return (k % 1 === 0 ? k : k.toFixed(1)) + 'K'; }
+    return String(v);
+}
 function toDate(val) {
     if (!val) return null;
     if (typeof val === 'string') return new Date(val);
     if (typeof val.toDate === 'function') return val.toDate();
     return new Date(val);
 }
-
 function formatTxDate(dateVal) {
     const d = toDate(dateVal);
     if (!d || isNaN(d.getTime())) return "\u2014";
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
-
 function formatDateTime(val) {
     const d = toDate(val);
     if (!d || isNaN(d.getTime())) return "\u2014";
     const p = (n) => String(n).padStart(2, "0");
-    return `${p(d.getDate())}-${p(d.getMonth() + 1)}-${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+    return `${p(d.getDate())}-${p(d.getMonth() + 1)}-${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
-
 function normStatus(s) {
     const x = String(s || "").toLowerCase();
     if (["completed", "success", "successful", "approved", "paid", "active", "credited"].includes(x)) return "success";
@@ -114,11 +141,17 @@ function normStatus(s) {
 }
 const STATUS_LABEL = { success: "Success", pending: "Pending", failed: "Failed" };
 
-function getProviders() { return SETTINGS.providers || DEFAULT_SETTINGS.providers; }
-function DAILY_RETURN_RATE()   { return SETTINGS.dailyReturnRate; }
-function WITHDRAWAL_FEE_RATE() { return SETTINGS.withdrawalFeeRate; }
-function LEVEL_1_COMMISSION()  { return SETTINGS.level1Commission; }
-function MIN_WITHDRAWAL()      { return SETTINGS.minWithdrawal; }
+function getProviders()        { return SETTINGS.providers || DEFAULT_SETTINGS.providers; }
+function DAILY_RETURN_RATE()   { return SETTINGS.dailyReturnRate ?? DEFAULT_SETTINGS.dailyReturnRate; }
+function WITHDRAWAL_FEE_RATE() { return SETTINGS.withdrawalFeeRate ?? DEFAULT_SETTINGS.withdrawalFeeRate; }
+function LEVEL_1_COMMISSION()  { return SETTINGS.level1Commission ?? DEFAULT_SETTINGS.level1Commission; }
+function MIN_WITHDRAWAL()      { return SETTINGS.minWithdrawal ?? DEFAULT_SETTINGS.minWithdrawal; }
+function MAX_WITHDRAWAL()      { return SETTINGS.maxWithdrawal ?? DEFAULT_SETTINGS.maxWithdrawal; }
+function MIN_DEPOSIT()         { return SETTINGS.minDeposit ?? DEFAULT_SETTINGS.minDeposit; }
+function MAX_DEPOSIT()         { return SETTINGS.maxDeposit ?? DEFAULT_SETTINGS.maxDeposit; }
+function SUPPORT_WHATSAPP()    { return SETTINGS.supportWhatsApp || DEFAULT_SETTINGS.supportWhatsApp; }
+function DEPOSITS_ENABLED()    { return SETTINGS.depositEnabled !== false && !SETTINGS.maintenanceMode; }
+function WITHDRAWALS_ENABLED() { return SETTINGS.withdrawalEnabled !== false && !SETTINGS.maintenanceMode; }
 
 function getAvailableForWithdrawal() {
     if ((CURRENT_USER.totalDeposited || 0) <= 0) return 0;
@@ -133,20 +166,131 @@ function getNetworkBadge(network) {
 
 const SPINNER_SVG = `<svg class="animate-spin h-4 w-4 inline text-white mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>`;
 
+function _hashText(s) {
+    let h = 0;
+    for (let i = 0; i < s.length; i++) { h = ((h << 5) - h) + s.charCodeAt(i); h |= 0; }
+    return Math.abs(h).toString(36);
+}
+
+function renderAnnouncementBanner() {
+    const text = (SETTINGS.announcement || "").trim();
+    const existing = document.getElementById("mcAnnouncementBanner");
+    if (!text) { if (existing) existing.remove(); return; }
+    const dismissKey = "mcAnnDismissed_" + _hashText(text);
+    if (localStorage.getItem(dismissKey) === "1") { if (existing) existing.remove(); return; }
+    if (existing) existing.remove();
+
+    const banner = document.createElement("div");
+    banner.id = "mcAnnouncementBanner";
+    banner.className = "sticky top-0 z-[899] bg-gradient-to-r from-[#FF6347] to-[#FF8C6B] text-white px-4 py-2.5 flex items-center gap-2 shadow-md mc-slide-down";
+    banner.innerHTML = `
+        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path>
+        </svg>
+        <p class="flex-1 text-xs font-semibold leading-snug">${text}</p>
+        <button onclick="dismissAnnouncement('${dismissKey}')" aria-label="Dismiss" class="w-6 h-6 flex items-center justify-center rounded-full bg-white/20 hover:bg-white/30 transition-colors flex-shrink-0 text-sm leading-none">&times;</button>
+    `;
+    document.body.insertBefore(banner, document.body.firstChild);
+}
+window.dismissAnnouncement = function (key) {
+    localStorage.setItem(key, "1");
+    const b = document.getElementById("mcAnnouncementBanner");
+    if (b) b.remove();
+};
+
 // =================================================================
-// SUPABASE SYNC
+// SUPABASE SYNC & SMART REWARD DETECTION
 // =================================================================
 function hideSkeletonsAndRevealUI() {
-    document.querySelectorAll(".skeleton-loader, .skeleton, [data-skeleton]").forEach(el => {
-        el.classList.add("hidden");
-    });
-    document.querySelectorAll(".dashboard-content, .content-loaded, [data-content]").forEach(el => {
-        el.classList.remove("hidden");
-    });
-    if (typeof window.revealDashboard === 'function') {
-        window.revealDashboard();
+    document.querySelectorAll(".skeleton-loader, .skeleton, [data-skeleton]").forEach(el => el.classList.add("hidden"));
+    document.querySelectorAll(".dashboard-content, .content-loaded, [data-content]").forEach(el => el.classList.remove("hidden"));
+    if (typeof window.revealDashboard === 'function') window.revealDashboard();
+}
+
+function detectNewRewards(newTransactions) {
+    if (IS_FIRST_LOAD) {
+        newTransactions.forEach(t => SEEN_TX_IDS.add(t.id));
+        IS_FIRST_LOAD = false;
+        return;
+    }
+
+    const newRewards = newTransactions.filter(t => 
+        !SEEN_TX_IDS.has(t.id) && 
+        t.status === "Completed" && 
+        ["Welcome Bonus", "Referral Bonus", "Daily Earning"].includes(t.type)
+    );
+
+    newTransactions.forEach(t => SEEN_TX_IDS.add(t.id));
+
+    if (newRewards.length > 0) {
+        // Aggregate rewards if multiple
+        const totalAmount = newRewards.reduce((sum, t) => sum + t.amount, 0);
+        const title = newRewards.length === 1 ? newRewards[0].type : "Rewards Credited";
+        const message = newRewards.length === 1 
+            ? `You just earned UGX ${formatCurrency(totalAmount)} from your ${newRewards[0].type.toLowerCase()}.`
+            : `You received ${newRewards.length} new rewards totaling UGX ${formatCurrency(totalAmount)}!`;
+        
+        // Show a beautiful smart popup
+        window.showSmartReward(title, totalAmount, message);
     }
 }
+
+window.showSmartReward = function(title, amount, message) {
+    // If a modal is already open, use a toast to avoid interrupting
+    const isModalOpen = !document.getElementById("actionModal").classList.contains("hidden");
+    
+    if (isModalOpen) {
+        window.showRewardToast(title, amount, message);
+    } else {
+        // Show full modal for big rewards or welcome bonuses
+        window.showResultModal({
+            kind: "success",
+            title: title,
+            message: message,
+            rows: [
+                ["Amount Earned", `+ UGX ${formatCurrency(amount)}`],
+                ["New Balance", `UGX ${formatCurrency(CURRENT_USER.balance + CURRENT_USER.referralBalance)}`]
+            ],
+            buttonText: "Awesome!",
+            onDone: () => loadAllData()
+        });
+    }
+};
+
+window.showRewardToast = function(title, amount, message) {
+    let box = document.getElementById("rewardToastBox");
+    if (!box) {
+        box = document.createElement("div");
+        box.id = "rewardToastBox";
+        box.className = "fixed top-4 inset-x-0 z-[1100] flex flex-col items-center gap-2 pointer-events-none px-4";
+        document.body.appendChild(box);
+    }
+
+    const el = document.createElement("div");
+    el.className = "reward-toast pointer-events-auto max-w-sm w-full bg-gray-900 border border-gray-700 text-white rounded-2xl shadow-2xl p-4 flex items-center gap-4";
+    el.innerHTML = `
+        <div class="w-12 h-12 rounded-full bg-emerald-500/20 flex items-center justify-center flex-shrink-0">
+            <svg class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+        </div>
+        <div class="flex-1 min-w-0">
+            <p class="text-sm font-bold text-white">${title}</p>
+            <p class="text-[11px] text-gray-400 leading-tight mt-0.5">${message}</p>
+            <p class="text-sm font-extrabold text-emerald-400 mt-1">+ UGX ${formatCurrency(amount)}</p>
+        </div>
+        <button onclick="this.parentElement.remove()" class="text-gray-500 hover:text-white">&times;</button>
+    `;
+    box.appendChild(el);
+    setTimeout(() => {
+        if (el.parentElement) {
+            el.style.transition = "opacity .3s, transform .3s";
+            el.style.opacity = "0";
+            el.style.transform = "translateY(-10px)";
+            setTimeout(() => el.remove(), 300);
+        }
+    }, 6000);
+};
 
 async function loadAllData() {
     if (!currentSession) return false;
@@ -171,6 +315,14 @@ async function loadAllData() {
             supabase.from('settings').select('value').eq('key', 'global').maybeSingle()
         ]);
 
+        const newTxs = (txs || []).map(t => ({
+            id: t.id, type: t.type, amount: parseFloat(t.amount), status: t.status,
+            date: t.created_at, phone: t.phone, network: t.network, product: t.product,
+            note: t.note, fee: t.fee ? parseFloat(t.fee) : null,
+            netAmount: t.net_amount ? parseFloat(t.net_amount) : null,
+            failReason: t.fail_reason
+        }));
+
         CURRENT_USER = {
             uid: u.id,
             username: u.username || "User",
@@ -183,13 +335,7 @@ async function loadAllData() {
                 name: l.name, price: parseFloat(l.price),
                 duration: `${l.duration_days} Days`, purchasedAt: l.purchased_at, status: l.status
             })),
-            transactions: (txs || []).map(t => ({
-                id: t.id, type: t.type, amount: parseFloat(t.amount), status: t.status,
-                date: t.created_at, phone: t.phone, network: t.network, product: t.product,
-                note: t.note, fee: t.fee ? parseFloat(t.fee) : null,
-                netAmount: t.net_amount ? parseFloat(t.net_amount) : null,
-                failReason: t.fail_reason
-            })),
+            transactions: newTxs,
             teamMembers: (team || []).map(m => ({
                 name: m.name, level: m.level, earned: parseFloat(m.earned), joined: m.joined
             })),
@@ -200,6 +346,7 @@ async function loadAllData() {
         if (settingsData?.value) {
             SETTINGS = { ...DEFAULT_SETTINGS, ...settingsData.value };
         }
+        renderAnnouncementBanner();
 
         CURRENT_NOTIFICATIONS = (notifs || []).map(n => ({
             id: n.id, title: n.title, message: n.message, type: n.type, sentAt: n.sent_at
@@ -209,10 +356,11 @@ async function loadAllData() {
         refreshVisibleBalance();
         updateNotificationBadge();
 
+        // Detect and show new rewards
+        detectNewRewards(newTxs);
+
         if (document.getElementById("userFullName")) renderAccountPage();
-        if (document.getElementById("teamListContainer") && typeof window.renderTeam === 'function') {
-            window.renderTeam();
-        }
+        if (document.getElementById("teamListContainer") && typeof window.renderTeam === 'function') window.renderTeam();
         if (RECORDS) renderRecords();
         hideSkeletonsAndRevealUI();
         return true;
@@ -227,34 +375,27 @@ async function claimEarnings() {
     try {
         const { data, error } = await supabase.functions.invoke('api/earnings', { body: {} });
         if (error) throw error;
-        if (data?.credited > 0) {
-            await loadAllData();
-        }
+        if (data?.credited > 0) await loadAllData();
     } catch (e) { console.warn('Claim earnings:', e.message); }
 }
 
 function startPolling() {
     if (POLL_INTERVAL) clearInterval(POLL_INTERVAL);
-    POLL_INTERVAL = setInterval(() => {
-        if (currentSession) loadAllData();
-    }, 15000);
+    POLL_INTERVAL = setInterval(() => { if (currentSession) loadAllData(); }, 15000);
 }
-
 function stopPolling() {
     if (POLL_INTERVAL) { clearInterval(POLL_INTERVAL); POLL_INTERVAL = null; }
 }
-
 function refreshVisibleBalance() {
-    const main = CURRENT_USER.balance || 0;
     document.querySelectorAll("#walletBalance, .dynamic-balance").forEach(el => {
-        el.innerText = `UGX ${formatCurrency(main)}`;
+        el.innerText = `UGX ${formatCurrency(CURRENT_USER.balance || 0)}`;
     });
     const refEl = document.getElementById("referralBalance");
     if (refEl) refEl.innerText = `UGX ${formatCurrency(CURRENT_USER.referralBalance || 0)}`;
 }
 
 // =================================================================
-// TOASTS
+// TOASTS & MODALS
 // =================================================================
 window.showToast = function(message, type = "info") {
     let box = document.getElementById("toastBox");
@@ -276,33 +417,24 @@ window.showToast = function(message, type = "info") {
     }, 3200);
 };
 
-// =================================================================
-// NOTIFICATIONS SYSTEM
-// =================================================================
 function getSeenNotifIds() {
-    try { return JSON.parse(localStorage.getItem("seenNotifs") || "[]"); }
-    catch { return []; }
+    try { return JSON.parse(localStorage.getItem("seenNotifs") || "[]"); } catch { return []; }
 }
-
 function updateNotificationBadge() {
     const seen = getSeenNotifIds();
     const unread = CURRENT_NOTIFICATIONS.filter(n => !seen.includes(n.id)).length;
     const badge = document.getElementById("notifBadge");
     if (!badge) return;
     if (unread > 0) {
-        badge.classList.remove("hidden");
-        badge.classList.add("flex");
+        badge.classList.remove("hidden"); badge.classList.add("flex");
         badge.innerText = unread > 9 ? "9+" : unread;
     } else {
-        badge.classList.add("hidden");
-        badge.classList.remove("flex");
+        badge.classList.add("hidden"); badge.classList.remove("flex");
     }
 }
-
 window.openNotifications = function() {
     const seen = getSeenNotifIds();
     let html = "";
-
     if (CURRENT_NOTIFICATIONS.length === 0) {
         html = emptyState("No notifications yet", "Updates from Milecapita will appear here.");
     } else {
@@ -329,15 +461,11 @@ window.openNotifications = function() {
             `;
         });
     }
-
     window.openModal("Notifications", `<div class="max-h-[60vh] overflow-y-auto no-scrollbar">${html}</div>`);
     localStorage.setItem("seenNotifs", JSON.stringify(CURRENT_NOTIFICATIONS.map(n => n.id)));
     updateNotificationBadge();
 };
 
-// =================================================================
-// MODAL SYSTEM (bottom sheet, swipe down to close)
-// =================================================================
 const modalHTML = `
     <div id="actionModal" class="fixed inset-0 z-[999] hidden">
         <div id="modalBackdrop" class="absolute inset-0 bg-black/70 backdrop-blur-sm opacity-0 transition-opacity duration-300"></div>
@@ -402,10 +530,7 @@ function initModalSystem() {
     backdrop.addEventListener("click", window.closeModal);
 
     let startY = null, dy = 0;
-    drag.addEventListener("touchstart", (e) => {
-        startY = e.touches[0].clientY;
-        container.style.transition = "none";
-    }, { passive: true });
+    drag.addEventListener("touchstart", (e) => { startY = e.touches[0].clientY; container.style.transition = "none"; }, { passive: true });
     drag.addEventListener("touchmove", (e) => {
         if (startY === null) return;
         dy = Math.max(0, e.touches[0].clientY - startY);
@@ -417,7 +542,6 @@ function initModalSystem() {
         else container.style.transform = "";
         startY = null; dy = 0;
     });
-
     document.addEventListener("keydown", (e) => {
         if (e.key !== "Escape") return;
         if (!modal.classList.contains("hidden")) window.closeModal();
@@ -425,7 +549,6 @@ function initModalSystem() {
     });
 }
 
-// Result pop-up used for success / error / warning / info
 window.showResultModal = function({ kind = "info", title = "", message = "", rows = [], buttonText = "Done", onDone = null, key = null }) {
     const styles = {
         success: { bg: "bg-emerald-100", fg: "text-emerald-500", path: "M5 13l4 4L19 7", w: 3 },
@@ -460,11 +583,9 @@ window.showResultModal = function({ kind = "info", title = "", message = "", row
         if (typeof onDone === "function") onDone();
     });
 };
-
 window.showAlertModal = function(title, message) {
     window.showResultModal({ kind: "error", title: title || "Alert", message: message || "", buttonText: "OK" });
 };
-
 window.showLoadingModal = function(title = "Please Wait", message = "Loading your account...") {
     window.openModal("", `
         <div class="flex flex-col items-center justify-center py-8 space-y-5">
@@ -479,16 +600,6 @@ window.showLoadingModal = function(title = "Please Wait", message = "Loading you
         </div>
     `, { hideHeader: true });
 };
-
-function showSuccessModal(title, message, amount, txId) {
-    window.showResultModal({
-        kind: "success",
-        title: title || "Success",
-        message: message || "",
-        rows: [["Amount", `UGX ${formatCurrency(amount)}`], ["Transaction ID", txId || "\u2014"]],
-        onDone: () => loadAllData()
-    });
-}
 
 // =================================================================
 // RECORDS SCREENS (History and Earnings)
@@ -507,7 +618,6 @@ const ICON_COLORS = {
     income:   "text-amber-500 bg-amber-50",
     team:     "text-purple-500 bg-purple-50"
 };
-
 function iconBox(kind) {
     return `
         <div class="w-[68px] flex-shrink-0 rounded-xl bg-white flex items-center justify-center">
@@ -516,7 +626,6 @@ function iconBox(kind) {
             </div>
         </div>`;
 }
-
 function recordCard({ kind, title, amountText, amountClass = "text-gray-900", date, status = "success", statusText, extra = "" }) {
     const sc = { success: "text-emerald-600", pending: "text-amber-500", failed: "text-rose-500" }[status] || "text-gray-500";
     return `
@@ -537,7 +646,6 @@ function recordCard({ kind, title, amountText, amountClass = "text-gray-900", da
             </div>
         </div>`;
 }
-
 function emptyState(title, text, buttonHTML = "") {
     return `
         <div class="bg-white rounded-3xl p-8 text-center border border-gray-100 shadow-sm">
@@ -549,7 +657,6 @@ function emptyState(title, text, buttonHTML = "") {
             ${buttonHTML}
         </div>`;
 }
-
 function ensureRecordsScreen() {
     if (document.getElementById("recordsScreen")) return;
     document.body.insertAdjacentHTML("beforeend", `
@@ -570,9 +677,7 @@ function ensureRecordsScreen() {
         </div>
     `);
     document.getElementById("recordsBack").addEventListener("click", () => window.closeRecords());
-    document.getElementById("recordsScreen").addEventListener("click", (e) => {
-        if (e.target.id === "recordsScreen") window.closeRecords();
-    });
+    document.getElementById("recordsScreen").addEventListener("click", (e) => { if (e.target.id === "recordsScreen") window.closeRecords(); });
     document.getElementById("recordsTabs").addEventListener("click", (e) => {
         const btn = e.target.closest("[data-rtab]");
         if (!btn || !RECORDS) return;
@@ -580,7 +685,6 @@ function ensureRecordsScreen() {
         renderRecords();
     });
 }
-
 function renderRecords() {
     if (!RECORDS) return;
     const { cfg, tab } = RECORDS;
@@ -594,7 +698,6 @@ function renderRecords() {
         </div>`;
     document.getElementById("recordsList").innerHTML = cfg.render(tab);
 }
-
 window.openRecords = function(cfg) {
     ensureRecordsScreen();
     RECORDS = { cfg, tab: cfg.tabs[0].key };
@@ -602,57 +705,39 @@ window.openRecords = function(cfg) {
     const screen = document.getElementById("recordsScreen");
     const panel = document.getElementById("recordsPanel");
     document.getElementById("recordsBody").scrollTop = 0;
-    screen.classList.remove("hidden");
-    screen.classList.add("flex");
+    screen.classList.remove("hidden"); screen.classList.add("flex");
     requestAnimationFrame(() => requestAnimationFrame(() => panel.classList.remove("translate-x-full")));
 };
-
 window.closeRecords = function() {
     const screen = document.getElementById("recordsScreen");
     if (!screen) return;
     const panel = document.getElementById("recordsPanel");
     panel.classList.add("translate-x-full");
     RECORDS = null;
-    setTimeout(() => {
-        screen.classList.add("hidden");
-        screen.classList.remove("flex");
-    }, 300);
+    setTimeout(() => { screen.classList.add("hidden"); screen.classList.remove("flex"); }, 300);
 };
 
-// ---------- HISTORY ----------
 function transactionCards(list) {
-    if (!list.length) {
-        return emptyState("No records yet", "Your transactions will show up here as soon as you make one.");
-    }
+    if (!list.length) return emptyState("No records yet", "Your transactions will show up here as soon as you make one.");
     return list.map(tx => {
-        const isDeposit = tx.type === "Deposit";
-        const isWithdraw = tx.type === "Withdrawal";
-        const isPurchase = tx.type === "Purchase";
+        const isDeposit = tx.type === "Deposit", isWithdraw = tx.type === "Withdrawal", isPurchase = tx.type === "Purchase";
         const debit = isWithdraw || isPurchase;
         const kind = isDeposit ? "deposit" : isWithdraw ? "withdraw" : isPurchase ? "purchase" : "income";
         const title = isWithdraw ? "Withdraw" : (isPurchase && tx.product) ? `Purchase &bull; ${tx.product}` : (tx.type || "Income");
         const st = normStatus(tx.status);
         return recordCard({
-            kind,
-            title,
+            kind, title,
             amountText: `${debit ? "-" : "+"}UGX ${formatCurrency(tx.amount)}`,
             amountClass: debit ? "text-gray-900" : "text-emerald-600",
             date: formatDateTime(tx.date),
-            status: st,
-            statusText: STATUS_LABEL[st]
+            status: st, statusText: STATUS_LABEL[st]
         });
     }).join("");
 }
-
 window.handleHistory = function() {
     window.openRecords({
         title: "Transaction Records",
-        tabs: [
-            { key: "all", label: "All" },
-            { key: "deposit", label: "Deposit" },
-            { key: "withdraw", label: "Withdraw" },
-            { key: "purchase", label: "Purchase" }
-        ],
+        tabs: [{ key: "all", label: "All" }, { key: "deposit", label: "Deposit" }, { key: "withdraw", label: "Withdraw" }, { key: "purchase", label: "Purchase" }],
         render: (tab) => {
             const all = CURRENT_USER.transactions || [];
             const list = all.filter(t => {
@@ -665,18 +750,14 @@ window.handleHistory = function() {
         }
     });
 };
-
-// ---------- EARNINGS ----------
 function dailyIncome() {
     let daily = 0;
     (CURRENT_USER.activeLaptops || []).forEach(l => { daily += (parseFloat(l.price) || 0) * DAILY_RETURN_RATE(); });
     return daily;
 }
-
 function incomeTransactions() {
     return (CURRENT_USER.transactions || []).filter(t => !["Deposit", "Withdrawal", "Purchase"].includes(t.type));
 }
-
 window.handleEarnings = function() {
     window.openRecords({
         title: "Earnings",
@@ -690,34 +771,18 @@ window.handleEarnings = function() {
                     <p class="text-3xl font-extrabold text-white mt-1">UGX ${formatCurrency(dailyIncome())}</p>
                     <p class="text-[10px] text-white/50 mt-1">${(DAILY_RETURN_RATE() * 100)}% of your active laptops every day</p>
                     <div class="grid grid-cols-3 gap-2 mt-4">
-                        <div class="bg-white/10 rounded-2xl p-3 text-center">
-                            <p class="text-[9px] text-white/60 font-bold uppercase">Laptops</p>
-                            <p class="text-sm font-extrabold text-white mt-1">${(CURRENT_USER.activeLaptops || []).length}</p>
-                        </div>
-                        <div class="bg-white/10 rounded-2xl p-3 text-center">
-                            <p class="text-[9px] text-white/60 font-bold uppercase">Referral</p>
-                            <p class="text-sm font-extrabold text-white mt-1">${formatCurrency(CURRENT_USER.referralBalance || 0)}</p>
-                        </div>
-                        <div class="bg-white/10 rounded-2xl p-3 text-center">
-                            <p class="text-[9px] text-white/60 font-bold uppercase">Total Income</p>
-                            <p class="text-sm font-extrabold text-white mt-1">${formatCurrency(totalIncome)}</p>
-                        </div>
+                        <div class="bg-white/10 rounded-2xl p-3 text-center"><p class="text-[9px] text-white/60 font-bold uppercase">Laptops</p><p class="text-sm font-extrabold text-white mt-1">${(CURRENT_USER.activeLaptops || []).length}</p></div>
+                        <div class="bg-white/10 rounded-2xl p-3 text-center"><p class="text-[9px] text-white/60 font-bold uppercase">Referral</p><p class="text-sm font-extrabold text-white mt-1">${formatCurrency(CURRENT_USER.referralBalance || 0)}</p></div>
+                        <div class="bg-white/10 rounded-2xl p-3 text-center"><p class="text-[9px] text-white/60 font-bold uppercase">Total Income</p><p class="text-sm font-extrabold text-white mt-1">${formatCurrency(totalIncome)}</p></div>
                     </div>
                 </div>
             </div>`;
         },
-        tabs: [
-            { key: "income", label: "Income details" },
-            { key: "laptops", label: "My laptops" },
-            { key: "team", label: "Team income" }
-        ],
+        tabs: [{ key: "income", label: "Income" }, { key: "laptops", label: "Laptops" }, { key: "team", label: "Team" }],
         render: (tab) => {
             if (tab === "laptops") {
                 const list = CURRENT_USER.activeLaptops || [];
-                if (!list.length) {
-                    return emptyState("No active laptops", "Buy a laptop to start earning every day.",
-                        `<a href="laptops.html" class="inline-block mt-4 bg-tomato text-white text-xs font-bold px-6 py-2.5 rounded-xl">Browse Laptops</a>`);
-                }
+                if (!list.length) return emptyState("No active laptops", "Buy a laptop to start earning every day.", `<a href="laptops.html" class="inline-block mt-4 bg-tomato text-white text-xs font-bold px-6 py-2.5 rounded-xl">Browse Laptops</a>`);
                 return list.map(l => {
                     const total = parseInt(l.duration) || 60;
                     const start = toDate(l.purchasedAt);
@@ -725,57 +790,28 @@ window.handleEarnings = function() {
                     const pct = Math.round((elapsed / total) * 100);
                     const daily = (parseFloat(l.price) || 0) * DAILY_RETURN_RATE();
                     const st = normStatus(l.status || "active");
-                    const extra = `
-                        <div class="mt-3">
-                            <div class="flex justify-between text-[10px] text-gray-400 font-semibold mb-1"><span>Day ${elapsed} of ${total}</span><span>${pct}%</span></div>
-                            <div class="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-[#FF6347] to-[#FF8C6B] rounded-full" style="width:${pct}%"></div></div>
-                        </div>`;
-                    return recordCard({
-                        kind: "purchase",
-                        title: l.name || "Laptop",
-                        amountText: `+UGX ${formatCurrency(daily)}/day`,
-                        amountClass: "text-emerald-600",
-                        date: `Bought ${formatDateTime(l.purchasedAt)}`,
-                        status: st === "pending" ? "success" : st,
-                        statusText: st === "failed" ? "Stopped" : "Active",
-                        extra
-                    });
+                    const extra = `<div class="mt-3"><div class="flex justify-between text-[10px] text-gray-400 font-semibold mb-1"><span>Day ${elapsed} of ${total}</span><span>${pct}%</span></div><div class="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-[#FF6347] to-[#FF8C6B] rounded-full" style="width:${pct}%"></div></div></div>`;
+                    return recordCard({ kind: "purchase", title: l.name || "Laptop", amountText: `+UGX ${formatCurrency(daily)}/day`, amountClass: "text-emerald-600", date: `Bought ${formatDateTime(l.purchasedAt)}`, status: st === "pending" ? "success" : st, statusText: st === "failed" ? "Stopped" : "Active", extra });
                 }).join("");
             }
-
             if (tab === "team") {
                 const members = CURRENT_USER.teamMembers || [];
-                if (!members.length) {
-                    return emptyState("No team income yet", "Invite friends and earn commission when they invest.",
-                        `<button onclick="closeRecords(); handleInvite()" class="mt-4 bg-tomato text-white text-xs font-bold px-6 py-2.5 rounded-xl">Invite Now</button>`);
-                }
+                if (!members.length) return emptyState("No team income yet", "Invite friends and earn commission when they invest.", `<button onclick="closeRecords(); handleInvite()" class="mt-4 bg-tomato text-white text-xs font-bold px-6 py-2.5 rounded-xl">Invite Now</button>`);
                 return members.map(m => recordCard({
-                    kind: "team",
-                    title: m.name || "Member",
-                    amountText: `+UGX ${formatCurrency((parseFloat(m.earned) || 0) * (m.level === 1 ? LEVEL_1_COMMISSION() : 0))}`,
-                    amountClass: "text-emerald-600",
-                    date: `Joined ${formatDateTime(m.joined)}`,
-                    status: "success",
-                    statusText: `Level ${m.level || 1}`
+                    kind: "team", title: m.name || "Member", amountText: `+UGX ${formatCurrency((parseFloat(m.earned) || 0) * (m.level === 1 ? LEVEL_1_COMMISSION() : 0))}`, amountClass: "text-emerald-600", date: `Joined ${formatDateTime(m.joined)}`, status: "success", statusText: `Level ${m.level || 1}`
                 })).join("");
             }
-
             const list = incomeTransactions();
-            if (!list.length) {
-                return emptyState("No income yet", "Your daily returns and bonuses will be listed here.",
-                    `<a href="laptops.html" class="inline-block mt-4 bg-tomato text-white text-xs font-bold px-6 py-2.5 rounded-xl">Start Earning</a>`);
-            }
+            if (!list.length) return emptyState("No income yet", "Your daily returns and bonuses will be listed here.", `<a href="laptops.html" class="inline-block mt-4 bg-tomato text-white text-xs font-bold px-6 py-2.5 rounded-xl">Start Earning</a>`);
             return transactionCards(list);
         }
     });
 };
 
 // =================================================================
-// DEPOSIT TRACKING (checks every 3 seconds)
+// DEPOSIT TRACKING & SMART FAILURE HANDLING
 // =================================================================
-function stopDepositWatch() {
-    if (DEPOSIT_WATCH) { clearInterval(DEPOSIT_WATCH); DEPOSIT_WATCH = null; }
-}
+function stopDepositWatch() { if (DEPOSIT_WATCH) { clearInterval(DEPOSIT_WATCH); DEPOSIT_WATCH = null; } }
 
 function depositWaitHTML(amount, ref, timedOut) {
     const step = (state, label) => {
@@ -784,8 +820,7 @@ function depositWaitHTML(amount, ref, timedOut) {
             : state === "active"
             ? `<div class="w-7 h-7 rounded-full bg-tomato flex items-center justify-center flex-shrink-0 mc-pulse"><div class="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></div></div>`
             : `<div class="w-7 h-7 rounded-full bg-gray-200 flex-shrink-0"></div>`;
-        const text = state === "idle" ? "text-gray-400" : "text-gray-800";
-        return `<div class="flex items-center gap-3">${dot}<span class="text-xs font-bold ${text}">${label}</span></div>`;
+        return `<div class="flex items-center gap-3">${dot}<span class="text-xs font-bold ${state === 'idle' ? 'text-gray-400' : 'text-gray-800'}">${label}</span></div>`;
     };
     return `
         <div class="space-y-4 pt-1">
@@ -799,9 +834,7 @@ function depositWaitHTML(amount, ref, timedOut) {
                 ${step("idle", "Balance credited automatically")}
             </div>
             <p class="text-[11px] text-gray-400 text-center leading-relaxed px-2">
-                ${timedOut
-                    ? "Still waiting for confirmation. If you already approved, your balance will update as soon as the payment is confirmed."
-                    : "Keep this open, it updates on its own. You can also close it, we will notify you when the money arrives."}
+                ${timedOut ? "Still waiting for confirmation. If you already approved, your balance will update as soon as the payment is confirmed." : "Keep this open, it updates on its own. You can also close it, we will notify you when the money arrives."}
             </p>
             <div class="flex items-center justify-between bg-gray-50 rounded-xl px-4 py-3 border border-gray-100">
                 <span class="text-[11px] text-gray-400 font-medium">Reference</span>
@@ -827,17 +860,12 @@ function watchDeposit(reference, amount) {
             if (st === "completed") {
                 stopDepositWatch();
                 await loadAllData();
-                const inModal = MODAL_STATE.key === "deposit-wait";
-                if (inModal) {
+                if (MODAL_STATE.key === "deposit-wait") {
                     window.showResultModal({
                         kind: "success",
                         title: "Deposit Confirmed",
                         message: "Your money has been added to your balance.",
-                        rows: [
-                            ["Amount", `UGX ${formatCurrency(amount)}`],
-                            ["New balance", `UGX ${formatCurrency(CURRENT_USER.balance)}`],
-                            ["Reference", reference]
-                        ]
+                        rows: [["Amount", `UGX ${formatCurrency(amount)}`], ["New balance", `UGX ${formatCurrency(CURRENT_USER.balance)}`], ["Reference", reference]]
                     });
                 } else {
                     window.showToast(`Deposit of UGX ${formatCurrency(amount)} confirmed`, "success");
@@ -848,13 +876,19 @@ function watchDeposit(reference, amount) {
                 if (MODAL_STATE.key === "deposit-wait") {
                     window.showResultModal({
                         kind: "error",
-                        title: "Deposit Not Completed",
-                        message: `The payment was cancelled or declined${reason}. No money was taken.`,
-                        buttonText: "Try again",
+                        title: "Deposit Cancelled",
+                        message: `The transaction was cancelled, PIN was not entered, or it timed out${reason}. No money was deducted.`,
+                        buttonText: "Try Again",
                         onDone: () => setTimeout(() => window.handleDeposit(), 350)
                     });
                 } else {
-                    window.showToast("Deposit was not completed", "error");
+                    window.showResultModal({
+                        kind: "error",
+                        title: "Deposit Failed",
+                        message: `Your recent deposit attempt was not completed${reason}.`,
+                        buttonText: "Try Again",
+                        onDone: () => setTimeout(() => window.handleDeposit(), 350)
+                    });
                 }
             } else if (Date.now() - started > 180000) {
                 stopDepositWatch();
@@ -864,7 +898,7 @@ function watchDeposit(reference, amount) {
                     if (retry) retry.addEventListener("click", () => watchDeposit(reference, amount));
                 }
             }
-        } catch (e) { /* ignore and try again */ }
+        } catch (e) { /* ignore */ }
     }, 3000);
 }
 
@@ -924,35 +958,49 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // =================================================================
-    // DEPOSIT
+    // REDESIGNED DEPOSIT (Modern Fintech UI)
     // =================================================================
     window.handleDeposit = function() {
         if (!USER_READY || !CURRENT_USER.uid) return showLoadingModal();
 
-        window.openModal("Deposit Funds", `
-            <div class="space-y-4">
+        if (!DEPOSITS_ENABLED()) {
+            return window.showResultModal({
+                kind: "warning",
+                title: SETTINGS.maintenanceMode ? "System Maintenance" : "Deposits Paused",
+                message: SETTINGS.maintenanceMode ? "We are performing maintenance. Deposits will be back shortly." : "Deposits are temporarily unavailable. Please try again later."
+            });
+        }
+
+        const minDep = MIN_DEPOSIT(), maxDep = MAX_DEPOSIT();
+        const presets = (SETTINGS.depositPresets || DEFAULT_SETTINGS.depositPresets).filter(v => v >= minDep && v <= maxDep);
+        if (!presets.length) presets.push(minDep);
+
+        window.openModal("Add Money", `
+            <div class="space-y-5">
+                <div class="bg-gray-50 rounded-3xl p-6 text-center border border-gray-100 shadow-inner">
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Amount to Deposit</p>
+                    <div class="flex items-center justify-center gap-2">
+                        <span class="text-xl font-bold text-gray-400 mt-1">UGX</span>
+                        <input type="number" inputmode="numeric" id="depositAmount" placeholder="0" min="${minDep}" max="${maxDep}" class="amount-input bg-transparent text-gray-800 font-extrabold w-48 text-center focus:outline-none">
+                    </div>
+                    <p id="depositError" class="text-red-500 text-[10px] mt-2 hidden font-medium"></p>
+                </div>
+                <div class="flex flex-wrap gap-2 justify-center">
+                    ${presets.map(v => `<button onclick="document.getElementById('depositAmount').value=${v}" class="flex-1 min-w-[70px] bg-white text-gray-700 text-[12px] font-bold py-3.5 rounded-xl border border-gray-200 shadow-sm hover:bg-gray-50 active:scale-95 transition-all">${shortAmount(v)}</button>`).join("")}
+                </div>
                 <div>
-                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Amount (Min 15,000 UGX)</label>
+                    <label class="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2">Mobile Money Number</label>
                     <div class="relative">
                         <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                            <span class="text-gray-400 font-bold text-sm">UGX</span>
+                            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg>
                         </div>
-                        <input type="number" inputmode="numeric" id="depositAmount" placeholder="0" min="15000" class="w-full bg-gray-50 text-gray-800 text-lg font-bold rounded-2xl pl-14 pr-4 py-4 border border-gray-200 focus:outline-none focus:border-tomato">
+                        <input type="tel" id="depositPhone" placeholder="07XXXXXXXX" value="${CURRENT_USER.phone || ''}" class="w-full bg-white rounded-xl pl-12 pr-4 py-4 border border-gray-200 text-sm font-mono focus:outline-none focus:border-tomato focus:ring-1 focus:ring-tomato transition-all">
                     </div>
-                    <p id="depositError" class="text-red-500 text-[10px] mt-2 hidden font-medium">Minimum deposit is UGX 15,000.</p>
                 </div>
-                <div class="grid grid-cols-4 gap-2">
-                    <button onclick="document.getElementById('depositAmount').value=15000" class="bg-gray-50 text-gray-600 text-[11px] font-bold py-3 rounded-xl border border-gray-200 active:scale-95">15K</button>
-                    <button onclick="document.getElementById('depositAmount').value=20000" class="bg-gray-50 text-gray-600 text-[11px] font-bold py-3 rounded-xl border border-gray-200 active:scale-95">20K</button>
-                    <button onclick="document.getElementById('depositAmount').value=50000" class="bg-gray-50 text-gray-600 text-[11px] font-bold py-3 rounded-xl border border-gray-200 active:scale-95">50K</button>
-                    <button onclick="document.getElementById('depositAmount').value=100000" class="bg-gray-50 text-gray-600 text-[11px] font-bold py-3 rounded-xl border border-gray-200 active:scale-95">100K</button>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Mobile Money Number</label>
-                    <input type="tel" id="depositPhone" placeholder="07XXXXXXXX" value="${CURRENT_USER.phone || ''}" class="w-full bg-gray-50 rounded-2xl p-4 border border-gray-200 text-sm font-mono focus:outline-none focus:border-tomato">
-                    <p class="text-[10px] text-gray-400 mt-1.5">A PIN prompt will be sent to this number. Network charges may apply.</p>
-                </div>
-                <button id="proceedDepositBtn" class="w-full bg-gradient-to-r from-[#FF6347] to-[#FF8C6B] text-white font-bold py-4 rounded-2xl shadow-lg shadow-tomato/30 text-sm active:scale-95 transition-transform">Send PIN Prompt</button>
+                <button id="proceedDepositBtn" class="w-full bg-gradient-to-r from-[#FF6347] to-[#FF8C6B] text-white font-bold py-4 rounded-2xl shadow-lg shadow-tomato/30 text-sm active:scale-95 transition-transform flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                    Send PIN Prompt
+                </button>
             </div>
         `);
 
@@ -961,85 +1009,82 @@ document.addEventListener("DOMContentLoaded", () => {
             const phone = document.getElementById("depositPhone").value.trim();
             const errorEl = document.getElementById("depositError");
 
-            if (!amount || amount < 15000) { errorEl.classList.remove("hidden"); return; }
-            if (!/^0\d{9}$/.test(phone.replace(/\s/g, ''))) {
-                return showAlertModal("Invalid Phone", "Enter mobile money number as 07XXXXXXXX.");
-            }
+            const fail = (msg) => { errorEl.innerText = msg; errorEl.classList.remove("hidden"); };
             errorEl.classList.add("hidden");
 
+            if (!amount || amount < minDep) return fail(`Minimum deposit is UGX ${formatCurrency(minDep)}.`);
+            if (amount > maxDep) return fail(`Maximum deposit is UGX ${formatCurrency(maxDep)}.`);
+            if (!/^0\d{9}$/.test(phone.replace(/\s/g, ''))) return showAlertModal("Invalid Phone", "Enter mobile money number as 07XXXXXXXX.");
+
             const btn = this;
-            btn.disabled = true;
-            btn.classList.add("opacity-80");
-            btn.innerHTML = `${SPINNER_SVG}Sending PIN...`;
+            btn.disabled = true; btn.classList.add("opacity-80"); btn.innerHTML = `${SPINNER_SVG}Sending PIN...`;
 
             try {
-                const { data, error } = await supabase.functions.invoke('api/deposit', {
-                    body: { amount, phone }
-                });
+                const { data, error } = await supabase.functions.invoke('api/deposit', { body: { amount, phone } });
                 if (error) throw error;
                 if (!data.success) throw new Error(data.message || 'Deposit failed');
-
                 watchDeposit(data.reference, amount);
             } catch (err) {
-                btn.disabled = false;
-                btn.classList.remove("opacity-80");
-                btn.innerText = "Send PIN Prompt";
+                btn.disabled = false; btn.classList.remove("opacity-80");
+                btn.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg> Send PIN Prompt`;
                 showAlertModal("Deposit Failed", err.message);
             }
         });
     };
 
     // =================================================================
-    // WITHDRAW
+    // REDESIGNED WITHDRAWAL (Modern Fintech UI)
     // =================================================================
     window.handleWithdraw = function() {
         if (!USER_READY || !CURRENT_USER.uid) return showLoadingModal();
-        const minW = MIN_WITHDRAWAL();
+        const minW = MIN_WITHDRAWAL(), maxW = MAX_WITHDRAWAL();
 
-        if ((CURRENT_USER.totalDeposited || 0) <= 0) {
+        if (!WITHDRAWALS_ENABLED()) {
             return window.showResultModal({
                 kind: "warning",
-                title: "Deposit Required",
-                message: "You must make at least one deposit before you can withdraw.",
-                buttonText: "Deposit Now",
-                onDone: () => setTimeout(() => window.handleDeposit(), 350)
+                title: SETTINGS.maintenanceMode ? "System Maintenance" : "Withdrawals Paused",
+                message: SETTINGS.maintenanceMode ? "We are performing maintenance. Withdrawals will be back shortly." : "Withdrawals are temporarily unavailable. Please try again later."
+            });
+        }
+        if ((CURRENT_USER.totalDeposited || 0) <= 0) {
+            return window.showResultModal({
+                kind: "warning", title: "Deposit Required", message: "You must make at least one deposit before you can withdraw.", buttonText: "Deposit Now", onDone: () => setTimeout(() => window.handleDeposit(), 350)
             });
         }
 
         const availableForWithdrawal = getAvailableForWithdrawal();
+        const presets = [...new Set([minW, ...(SETTINGS.withdrawalPresets || DEFAULT_SETTINGS.withdrawalPresets)])].filter(v => v >= minW && v <= maxW).sort((a, b) => a - b);
+        if (!presets.length) presets.push(minW);
 
-        window.openModal("Withdraw Earnings", `
+        window.openModal("Withdraw Funds", `
             <div class="space-y-5">
+                <!-- Available Balance Card -->
+                <div class="bg-gradient-to-br from-gray-900 to-gray-800 rounded-3xl p-5 text-white shadow-xl relative overflow-hidden">
+                    <div class="absolute -top-10 -right-10 w-32 h-32 bg-[#FF6347]/20 rounded-full blur-2xl"></div>
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Available to Withdraw</p>
+                    <p class="text-3xl font-extrabold tracking-tight">UGX ${formatCurrency(availableForWithdrawal)}</p>
+                    <div class="flex gap-4 mt-3 pt-3 border-t border-white/10">
+                        <div><p class="text-[9px] text-gray-400">Main</p><p class="text-xs font-bold text-emerald-400">${formatCurrency(CURRENT_USER.balance || 0)}</p></div>
+                        <div><p class="text-[9px] text-gray-400">Referral</p><p class="text-xs font-bold text-purple-400">${formatCurrency(CURRENT_USER.referralBalance || 0)}</p></div>
+                    </div>
+                </div>
+
                 <div>
-                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Enter Amount (Min ${formatCurrency(minW)} UGX)</label>
+                    <label class="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2">Enter Amount</label>
                     <div class="relative">
                         <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                             <span class="text-gray-400 font-bold text-sm">UGX</span>
                         </div>
-                        <input type="number" inputmode="numeric" id="withdrawAmount" placeholder="0" class="w-full bg-gray-50 text-gray-800 text-lg font-bold rounded-2xl pl-14 pr-4 py-4 border border-gray-200 focus:outline-none focus:border-tomato">
+                        <input type="number" inputmode="numeric" id="withdrawAmount" placeholder="0" class="w-full bg-gray-50 text-gray-800 text-lg font-extrabold rounded-2xl pl-14 pr-20 py-4 border border-gray-200 focus:outline-none focus:border-tomato focus:ring-1 focus:ring-tomato transition-all">
+                        <button onclick="document.getElementById('withdrawAmount').value=${availableForWithdrawal}" class="absolute inset-y-2 right-2 px-3 bg-white border border-gray-200 rounded-xl text-xs font-bold text-tomato shadow-sm active:scale-95">MAX</button>
                     </div>
-                    <p class="text-[10px] text-gray-400 mt-2 font-medium">A standard ${(WITHDRAWAL_FEE_RATE()*100)}% fee applies.</p>
-                    <div class="bg-blue-50 border border-blue-100 rounded-2xl p-3 mt-3 space-y-1">
-                        <div class="flex justify-between items-center">
-                            <span class="text-[10px] text-blue-700 font-bold">Main Balance</span>
-                            <span class="text-xs font-bold text-blue-900">UGX ${formatCurrency(CURRENT_USER.balance || 0)}</span>
-                        </div>
-                        <div class="flex justify-between items-center">
-                            <span class="text-[10px] text-blue-700 font-bold">Referral Bonus</span>
-                            <span class="text-xs font-bold text-blue-900">UGX ${formatCurrency(CURRENT_USER.referralBalance || 0)}</span>
-                        </div>
-                        <div class="border-t border-blue-200 pt-1 flex justify-between items-center">
-                            <span class="text-[10px] text-blue-700 font-extrabold uppercase">Total Withdrawable</span>
-                            <span class="text-sm font-extrabold text-blue-900">UGX ${formatCurrency(availableForWithdrawal)}</span>
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2 mt-3">
-                        <button onclick="setWithdrawAmount(${minW})" class="bg-gray-50 text-gray-600 text-[11px] font-bold py-3 rounded-xl border border-gray-200 active:scale-95">UGX ${formatCurrency(minW)}</button>
-                        <button onclick="setWithdrawAmount(15000)" class="bg-gray-50 text-gray-600 text-[11px] font-bold py-3 rounded-xl border border-gray-200 active:scale-95">UGX 15,000</button>
-                        <button onclick="setWithdrawAmount(50000)" class="bg-gray-50 text-gray-600 text-[11px] font-bold py-3 rounded-xl border border-gray-200 active:scale-95">UGX 50,000</button>
-                        <button onclick="setWithdrawAmount(100000)" class="bg-gray-50 text-gray-600 text-[11px] font-bold py-3 rounded-xl border border-gray-200 active:scale-95">UGX 100,000</button>
-                    </div>
+                    <p class="text-[10px] text-gray-400 mt-2 font-medium">Fee: ${(WITHDRAWAL_FEE_RATE()*100)}% &bull; Min: ${formatCurrency(minW)}</p>
                 </div>
+
+                <div class="flex flex-wrap gap-2">
+                    ${presets.map(v => `<button onclick="setWithdrawAmount(${v})" class="flex-1 min-w-[70px] bg-white text-gray-700 text-[11px] font-bold py-3 rounded-xl border border-gray-200 shadow-sm active:scale-95">${shortAmount(v)}</button>`).join("")}
+                </div>
+
                 <button id="proceedWithdrawBtn" class="w-full bg-gradient-to-r from-[#FF6347] to-[#FF8C6B] text-white font-bold py-4 rounded-2xl shadow-lg shadow-tomato/30 text-sm active:scale-95 transition-transform">Proceed to Withdraw</button>
             </div>
         `);
@@ -1047,57 +1092,54 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("proceedWithdrawBtn").addEventListener("click", () => {
             const amount = parseFloat(document.getElementById("withdrawAmount").value);
             if (!amount || amount < minW) return showAlertModal("Minimum Withdrawal", `Minimum is UGX ${formatCurrency(minW)}.`);
-            const available = getAvailableForWithdrawal();
-            if (amount > available) return showAlertModal("Insufficient Balance", `You have UGX ${formatCurrency(available)} available to withdraw.`);
+            if (amount > maxW) return showAlertModal("Maximum Exceeded", `Maximum withdrawal is UGX ${formatCurrency(maxW)}.`);
+            if (amount > availableForWithdrawal) return showAlertModal("Insufficient Balance", `You only have UGX ${formatCurrency(availableForWithdrawal)} available.`);
             showWithdrawDetails(amount);
         });
     };
 
-    window.setWithdrawAmount = function(amount) {
-        document.getElementById("withdrawAmount").value = amount;
-    };
+    window.setWithdrawAmount = function(amount) { document.getElementById("withdrawAmount").value = amount; };
 
     function showWithdrawDetails(amount) {
         const fee = amount * WITHDRAWAL_FEE_RATE();
         const receive = amount - fee;
         let selectedNetwork = null;
 
-        window.openModal("Withdrawal Details", `
+        window.openModal("Confirm Withdrawal", `
             <div class="space-y-5">
-                <div class="bg-gray-50 rounded-2xl p-5 border border-gray-200">
-                    <div class="flex justify-between mb-2"><span class="text-xs text-gray-500">Amount</span><span class="font-bold">UGX ${formatCurrency(amount)}</span></div>
-                    <div class="flex justify-between mb-2"><span class="text-xs text-gray-500">Fee (${(WITHDRAWAL_FEE_RATE()*100)}%)</span><span class="font-bold text-red-500">- UGX ${formatCurrency(fee)}</span></div>
-                    <div class="border-t pt-2 flex justify-between"><span class="text-xs font-bold uppercase">You Receive</span><span class="font-extrabold text-emerald-600 text-lg">UGX ${formatCurrency(receive)}</span></div>
+                <div class="text-center">
+                    <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wider">You will receive</p>
+                    <p class="text-3xl font-extrabold text-emerald-500 mt-1">UGX ${formatCurrency(receive)}</p>
+                    <p class="text-[10px] text-gray-400 mt-1">(Amount UGX ${formatCurrency(amount)} - Fee UGX ${formatCurrency(fee)})</p>
                 </div>
+
                 <div>
-                    <label class="block text-xs font-bold text-gray-500 uppercase mb-3">Select Network</label>
+                    <label class="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2">Select Network</label>
                     <div class="grid grid-cols-2 gap-3">
-                        <button onclick="selectNet('MTN')" id="net-MTN" class="net-btn bg-gray-50 border-2 border-gray-200 rounded-2xl p-4 flex flex-col items-center gap-2 active:scale-95 transition-transform">
-                            <span class="bg-yellow-400 text-yellow-900 text-[12px] font-extrabold px-3 py-1 rounded">MTN</span>
-                            <span class="text-[10px] text-gray-500">Mobile Money</span>
+                        <button onclick="selectNet('MTN')" id="net-MTN" class="net-btn bg-white border-2 border-gray-100 rounded-2xl p-4 flex flex-col items-center gap-1 active:scale-95 transition-all">
+                            <span class="bg-yellow-400 text-yellow-900 text-[11px] font-extrabold px-3 py-1 rounded w-full text-center">MTN</span>
+                            <span class="text-[10px] text-gray-400 mt-1">Mobile Money</span>
                         </button>
-                        <button onclick="selectNet('Airtel')" id="net-Airtel" class="net-btn bg-gray-50 border-2 border-gray-200 rounded-2xl p-4 flex flex-col items-center gap-2 active:scale-95 transition-transform">
-                            <span class="bg-red-500 text-white text-[12px] font-extrabold px-3 py-1 rounded">Airtel</span>
-                            <span class="text-[10px] text-gray-500">Mobile Money</span>
+                        <button onclick="selectNet('Airtel')" id="net-Airtel" class="net-btn bg-white border-2 border-gray-100 rounded-2xl p-4 flex flex-col items-center gap-1 active:scale-95 transition-all">
+                            <span class="bg-red-500 text-white text-[11px] font-extrabold px-3 py-1 rounded w-full text-center">Airtel</span>
+                            <span class="text-[10px] text-gray-400 mt-1">Mobile Money</span>
                         </button>
                     </div>
                 </div>
+
                 <div>
-                    <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Receiving Number</label>
-                    <input type="tel" id="wPhone" placeholder="e.g. 0765 050 916" value="${CURRENT_USER.phone || ''}" class="w-full bg-gray-50 rounded-2xl p-4 border border-gray-200 text-sm font-mono focus:outline-none focus:border-tomato" />
+                    <label class="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2">Receiving Number</label>
+                    <input type="tel" id="wPhone" placeholder="e.g. 0765 050 916" value="${CURRENT_USER.phone || ''}" class="w-full bg-gray-50 rounded-xl p-4 border border-gray-200 text-sm font-mono focus:outline-none focus:border-tomato focus:ring-1 focus:ring-tomato transition-all" />
                 </div>
-                <button id="confirmWBtn" class="w-full bg-gradient-to-r from-[#FF6347] to-[#FF8C6B] text-white font-bold py-4 rounded-2xl shadow-lg text-sm opacity-50 cursor-not-allowed" disabled>Confirm Withdrawal</button>
+
+                <button id="confirmWBtn" class="w-full bg-gray-200 text-gray-400 font-bold py-4 rounded-2xl text-sm opacity-50 cursor-not-allowed" disabled>Confirm Withdrawal</button>
             </div>
         `);
 
         window.selectNet = function(n) {
             selectedNetwork = n;
-            document.querySelectorAll('.net-btn').forEach(b => {
-                b.classList.remove('border-yellow-400', 'border-red-500', 'bg-yellow-50', 'bg-red-50');
-                b.classList.add('border-gray-200', 'bg-gray-50');
-            });
+            document.querySelectorAll('.net-btn').forEach(b => b.classList.remove('border-yellow-400', 'border-red-500', 'bg-yellow-50', 'bg-red-50'));
             const btn = document.getElementById(`net-${n}`);
-            btn.classList.remove('border-gray-200', 'bg-gray-50');
             btn.classList.add(n === 'MTN' ? 'border-yellow-400' : 'border-red-500');
             btn.classList.add(n === 'MTN' ? 'bg-yellow-50' : 'bg-red-50');
             checkForm();
@@ -1108,10 +1150,12 @@ document.addEventListener("DOMContentLoaded", () => {
             const btn = document.getElementById('confirmWBtn');
             if (selectedNetwork && p.length > 9) {
                 btn.disabled = false;
-                btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                btn.classList.remove('bg-gray-200', 'text-gray-400', 'opacity-50', 'cursor-not-allowed');
+                btn.classList.add('bg-gradient-to-r', 'from-[#FF6347]', 'to-[#FF8C6B]', 'text-white', 'shadow-lg', 'shadow-tomato/30');
             } else {
                 btn.disabled = true;
-                btn.classList.add('opacity-50', 'cursor-not-allowed');
+                btn.classList.add('bg-gray-200', 'text-gray-400', 'opacity-50', 'cursor-not-allowed');
+                btn.classList.remove('bg-gradient-to-r', 'from-[#FF6347]', 'to-[#FF8C6B]', 'text-white', 'shadow-lg', 'shadow-tomato/30');
             }
         }
         document.getElementById('wPhone').addEventListener('input', checkForm);
@@ -1121,32 +1165,21 @@ document.addEventListener("DOMContentLoaded", () => {
             const phone = document.getElementById('wPhone').value.trim();
             if (!selectedNetwork || phone.length < 10) return;
 
-            this.disabled = true;
-            this.innerHTML = `${SPINNER_SVG}Submitting...`;
+            this.disabled = true; this.innerHTML = `${SPINNER_SVG}Submitting...`;
 
             try {
-                const { data, error } = await supabase.functions.invoke('api/withdraw', {
-                    body: { amount, phone, network: selectedNetwork }
-                });
+                const { data, error } = await supabase.functions.invoke('api/withdraw', { body: { amount, phone, network: selectedNetwork } });
                 if (error) throw error;
                 if (!data.success) throw new Error(data.message || 'Withdrawal failed');
 
                 window.showResultModal({
-                    kind: "success",
-                    title: "Withdrawal Submitted",
-                    message: `You'll receive UGX ${formatCurrency(receive)} on ${selectedNetwork}.`,
-                    rows: [
-                        ["Amount", `UGX ${formatCurrency(amount)}`],
-                        ["Fee", `UGX ${formatCurrency(fee)}`],
-                        ["You receive", `UGX ${formatCurrency(receive)}`],
-                        ["Reference", data.reference || "\u2014"]
-                    ],
+                    kind: "success", title: "Withdrawal Submitted", message: `You'll receive UGX ${formatCurrency(receive)} on ${selectedNetwork}.`,
+                    rows: [["Amount", `UGX ${formatCurrency(amount)}`], ["Fee", `UGX ${formatCurrency(fee)}`], ["You receive", `UGX ${formatCurrency(receive)}`], ["Reference", data.reference || "\u2014"]],
                     onDone: () => loadAllData()
                 });
                 loadAllData();
             } catch (err) {
-                this.disabled = false;
-                this.innerText = "Confirm Withdrawal";
+                this.disabled = false; this.innerText = "Confirm Withdrawal";
                 showAlertModal("Withdrawal Failed", err.message);
             }
         });
@@ -1158,8 +1191,11 @@ document.addEventListener("DOMContentLoaded", () => {
     window.handleSupport = function() {
         window.openModal("Customer Support", `
             <div class="space-y-4 text-center">
-                <p class="text-xs text-gray-500">Need help? Connect with our team.</p>
-                <button onclick="window.open('https://wa.me/256765050916', '_blank')" class="w-full bg-emerald-600 text-white font-bold py-4 rounded-2xl text-sm active:scale-95 transition-transform">Message Frank pro on WhatsApp</button>
+                <p class="text-xs text-gray-500">Need help? Connect with our team on WhatsApp.</p>
+                <button onclick="window.open('https://wa.me/${SUPPORT_WHATSAPP()}', '_blank')" class="w-full bg-emerald-600 text-white font-bold py-4 rounded-2xl text-sm active:scale-95 transition-transform flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+                    Message Support
+                </button>
             </div>
         `);
     };
@@ -1268,46 +1304,30 @@ document.addEventListener("DOMContentLoaded", () => {
     // INSTANT PURCHASE
     // =================================================================
     window.handlePurchase = async function(productName, price, durationDays = 60) {
-        if (!USER_READY || !CURRENT_USER.uid) {
-            return showLoadingModal();
-        }
-        if (!productName || !price || isNaN(price)) {
-            return showAlertModal("Error", "Invalid product. Please try again.");
-        }
+        if (!USER_READY || !CURRENT_USER.uid) return showLoadingModal();
+        if (!productName || !price || isNaN(price)) return showAlertModal("Error", "Invalid product. Please try again.");
 
         await loadAllData();
         const userBalance = parseFloat(CURRENT_USER.balance) || 0;
 
         if (userBalance < price) {
             const shortfall = price - userBalance;
-            const referralHint = (CURRENT_USER.referralBalance || 0) > 0
-                ? `<p class="text-[10px] text-amber-600 font-bold mt-2 text-center">Note: Your referral bonus (UGX ${formatCurrency(CURRENT_USER.referralBalance)}) cannot be used for purchases.</p>`
-                : '';
+            const referralHint = (CURRENT_USER.referralBalance || 0) > 0 ? `<p class="text-[10px] text-amber-600 font-bold mt-2 text-center">Note: Your referral bonus (UGX ${formatCurrency(CURRENT_USER.referralBalance)}) cannot be used for purchases.</p>` : '';
             return window.openModal("", `
                 <div class="flex flex-col items-center text-center space-y-4 pt-2">
                     <div class="w-20 h-20 bg-yellow-100 rounded-full flex items-center justify-center mb-2 shadow-inner">
-                        <svg class="w-10 h-10 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
-                        </svg>
+                        <svg class="w-10 h-10 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
                     </div>
                     <h3 class="text-lg font-bold text-gray-800">Insufficient Balance</h3>
-                    <p class="text-sm text-gray-500 leading-relaxed px-2">
-                        You need <b class="text-tomato">UGX ${formatCurrency(price)}</b> to purchase this laptop,
-                        but your main balance is only
-                        <b class="text-gray-800">UGX ${formatCurrency(userBalance)}</b>.
-                    </p>
+                    <p class="text-sm text-gray-500 leading-relaxed px-2">You need <b class="text-tomato">UGX ${formatCurrency(price)}</b> to purchase this laptop, but your main balance is only <b class="text-gray-800">UGX ${formatCurrency(userBalance)}</b>.</p>
                     <div class="bg-yellow-50 border border-yellow-100 rounded-2xl p-3 w-full mt-2">
                         <p class="text-[10px] text-yellow-700 font-bold uppercase tracking-wider mb-1">Shortfall</p>
                         <p class="text-base font-extrabold text-yellow-800">UGX ${formatCurrency(shortfall)}</p>
                     </div>
                     ${referralHint}
                     <div class="flex space-x-3 w-full mt-4">
-                        <button onclick="closeModal()" class="flex-1 bg-gray-100 text-gray-700 font-bold py-3.5 rounded-2xl text-sm hover:bg-gray-200 transition-colors">
-                            Later
-                        </button>
-                        <button onclick="closeModal(); setTimeout(handleDeposit, 350);" class="flex-1 bg-gradient-to-r from-[#FF6347] to-[#FF8C6B] text-white font-bold py-3.5 rounded-2xl text-sm shadow-lg shadow-tomato/30">
-                            Deposit Now
-                        </button>
+                        <button onclick="closeModal()" class="flex-1 bg-gray-100 text-gray-700 font-bold py-3.5 rounded-2xl text-sm">Later</button>
+                        <button onclick="closeModal(); setTimeout(handleDeposit, 350);" class="flex-1 bg-gradient-to-r from-[#FF6347] to-[#FF8C6B] text-white font-bold py-3.5 rounded-2xl text-sm shadow-lg shadow-tomato/30">Deposit Now</button>
                     </div>
                 </div>
             `, { hideHeader: true });
@@ -1316,90 +1336,43 @@ document.addEventListener("DOMContentLoaded", () => {
         window.openModal("", `
             <div class="flex flex-col items-center text-center space-y-4 pt-2">
                 <div class="w-20 h-20 bg-orange-50 rounded-full flex items-center justify-center mb-2">
-                    <svg class="w-10 h-10 text-tomato" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
-                    </svg>
+                    <svg class="w-10 h-10 text-tomato" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
                 </div>
                 <h3 class="text-lg font-bold text-gray-800">Confirm Purchase</h3>
-                <p class="text-sm text-gray-500 leading-relaxed px-3">
-                    You are about to purchase the
-                    <b class="text-gray-800">${productName}</b> for
-                    <b class="text-tomato">UGX ${formatCurrency(price)}</b>.
-                </p>
+                <p class="text-sm text-gray-500 leading-relaxed px-3">You are about to purchase the <b class="text-gray-800">${productName}</b> for <b class="text-tomato">UGX ${formatCurrency(price)}</b>.</p>
                 <div class="bg-gray-50 rounded-2xl p-4 w-full border border-gray-200 mt-3 space-y-2.5 text-left">
-                    <div class="flex justify-between items-center">
-                        <span class="text-[11px] text-gray-400 font-medium">Current Balance</span>
-                        <span class="font-bold text-gray-800 text-xs">UGX ${formatCurrency(userBalance)}</span>
-                    </div>
-                    <div class="flex justify-between items-center">
-                        <span class="text-[11px] text-gray-400 font-medium">Purchase Price</span>
-                        <span class="font-bold text-tomato text-xs">- UGX ${formatCurrency(price)}</span>
-                    </div>
+                    <div class="flex justify-between items-center"><span class="text-[11px] text-gray-400 font-medium">Current Balance</span><span class="font-bold text-gray-800 text-xs">UGX ${formatCurrency(userBalance)}</span></div>
+                    <div class="flex justify-between items-center"><span class="text-[11px] text-gray-400 font-medium">Purchase Price</span><span class="font-bold text-tomato text-xs">- UGX ${formatCurrency(price)}</span></div>
                     <div class="border-t border-dashed border-gray-200"></div>
-                    <div class="flex justify-between items-center">
-                        <span class="text-[11px] text-gray-400 font-bold uppercase">New Balance</span>
-                        <span class="font-extrabold text-emerald-600 text-sm">UGX ${formatCurrency(userBalance - price)}</span>
-                    </div>
+                    <div class="flex justify-between items-center"><span class="text-[11px] text-gray-400 font-bold uppercase">New Balance</span><span class="font-extrabold text-emerald-600 text-sm">UGX ${formatCurrency(userBalance - price)}</span></div>
                 </div>
-                <p class="text-[10px] text-gray-400 mt-1 leading-relaxed">
-                    Payment will be deducted instantly from your main balance.
-                </p>
                 <div class="flex space-x-3 w-full mt-4">
-                    <button onclick="closeModal()" class="flex-1 bg-gray-100 text-gray-700 font-bold py-3.5 rounded-2xl text-sm hover:bg-gray-200 transition-colors">
-                        Cancel
-                    </button>
-                    <button id="confirmPurchaseBtn" class="flex-1 bg-gradient-to-r from-[#FF6347] to-[#FF8C6B] text-white font-bold py-3.5 rounded-2xl text-sm shadow-lg shadow-tomato/30 flex justify-center items-center gap-2 active:scale-95 transition-transform">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
-                        Buy Now
-                    </button>
+                    <button onclick="closeModal()" class="flex-1 bg-gray-100 text-gray-700 font-bold py-3.5 rounded-2xl text-sm">Cancel</button>
+                    <button id="confirmPurchaseBtn" class="flex-1 bg-gradient-to-r from-[#FF6347] to-[#FF8C6B] text-white font-bold py-3.5 rounded-2xl text-sm shadow-lg shadow-tomato/30 flex justify-center items-center gap-2 active:scale-95 transition-transform"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>Buy Now</button>
                 </div>
             </div>
         `, { hideHeader: true });
 
         document.getElementById('confirmPurchaseBtn').addEventListener('click', async function() {
-            this.disabled = true;
-            this.classList.add("opacity-80", "cursor-not-allowed");
-            this.innerHTML = `
-                <svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-                Processing...
-            `;
+            this.disabled = true; this.classList.add("opacity-80", "cursor-not-allowed");
+            this.innerHTML = `<svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>Processing...`;
 
             try {
                 const txId = "BUY-" + Math.random().toString(36).substring(2, 8).toUpperCase();
-                const { data: rpcData, error: rpcErr } = await supabase.rpc('purchase_laptop', {
-                    p_uid: currentSession.user.id,
-                    p_tx_id: txId,
-                    p_product: productName,
-                    p_price: price,
-                    p_duration_days: durationDays
-                });
-
+                const { data: rpcData, error: rpcErr } = await supabase.rpc('purchase_laptop', { p_uid: currentSession.user.id, p_tx_id: txId, p_product: productName, p_price: price, p_duration_days: durationDays });
                 if (rpcErr) throw rpcErr;
                 if (!rpcData.success) throw new Error(rpcData.error || 'Purchase failed');
 
                 await loadAllData();
                 refreshVisibleBalance();
                 window.showResultModal({
-                    kind: "success",
-                    title: "Thank You!",
-                    message: `You've successfully purchased the ${productName}. It is now active and earning daily returns.`,
-                    rows: [
-                        ["Product", productName],
-                        ["Amount paid", `UGX ${formatCurrency(price)}`],
-                        ["Transaction ID", txId],
-                        ["Status", "Activated"]
-                    ],
-                    buttonText: "Continue",
-                    onDone: () => loadAllData()
+                    kind: "success", title: "Thank You!", message: `You've successfully purchased the ${productName}. It is now active and earning daily returns.`,
+                    rows: [["Product", productName], ["Amount paid", `UGX ${formatCurrency(price)}`], ["Transaction ID", txId], ["Status", "Activated"]],
+                    buttonText: "Continue", onDone: () => loadAllData()
                 });
             } catch (err) {
-                this.disabled = false;
-                this.classList.remove("opacity-80", "cursor-not-allowed");
-                this.innerText = "Buy Now";
-                showAlertModal("Purchase Failed", err.message);
+                this.disabled = false; this.classList.remove("opacity-80", "cursor-not-allowed");
+                this.innerText = "Buy Now"; showAlertModal("Purchase Failed", err.message);
             }
         });
     };
@@ -1421,12 +1394,7 @@ document.addEventListener("DOMContentLoaded", () => {
             document.getElementById("totalCommission").innerText = `UGX ${formatCurrency(totalCommission)}`;
             teamListContainer.innerHTML = "";
             if (members.length === 0) {
-                teamListContainer.innerHTML = `
-                    <div class="bg-white rounded-2xl p-8 shadow-sm border border-gray-100 text-center">
-                        <h4 class="font-bold text-gray-800 mb-1">No Team Members Yet</h4>
-                        <p class="text-xs text-gray-500 mb-4">Invite friends to start earning!</p>
-                        <button onclick="handleInvite()" class="bg-tomato text-white text-xs font-bold px-6 py-2.5 rounded-xl">Invite Now</button>
-                    </div>`;
+                teamListContainer.innerHTML = `<div class="bg-white rounded-2xl p-8 shadow-sm border border-gray-100 text-center"><h4 class="font-bold text-gray-800 mb-1">No Team Members Yet</h4><p class="text-xs text-gray-500 mb-4">Invite friends to start earning!</p><button onclick="handleInvite()" class="bg-tomato text-white text-xs font-bold px-6 py-2.5 rounded-xl">Invite Now</button></div>`;
             } else {
                 members.forEach(m => {
                     const name = m.name || "Unknown";
@@ -1434,18 +1402,10 @@ document.addEventListener("DOMContentLoaded", () => {
                     teamListContainer.insertAdjacentHTML("beforeend", `
                         <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex items-center justify-between">
                             <div class="flex items-center space-x-3">
-                                <div class="w-10 h-10 bg-orange-50 rounded-full flex items-center justify-center">
-                                    <span class="text-tomato font-bold text-sm">${initials}</span>
-                                </div>
-                                <div>
-                                    <h4 class="font-bold text-sm text-gray-800">${name}</h4>
-                                    <p class="text-[10px] text-gray-500">Level ${m.level || 1} &bull; Joined ${formatTxDate(m.joined)}</p>
-                                </div>
+                                <div class="w-10 h-10 bg-orange-50 rounded-full flex items-center justify-center"><span class="text-tomato font-bold text-sm">${initials}</span></div>
+                                <div><h4 class="font-bold text-sm text-gray-800">${name}</h4><p class="text-[10px] text-gray-500">Level ${m.level || 1} &bull; Joined ${formatTxDate(m.joined)}</p></div>
                             </div>
-                            <div class="text-right">
-                                <p class="text-[10px] text-gray-400">Earned</p>
-                                <p class="text-xs font-bold text-emerald-600">+UGX ${formatCurrency(m.earned || 0)}</p>
-                            </div>
+                            <div class="text-right"><p class="text-[10px] text-gray-400">Earned</p><p class="text-xs font-bold text-emerald-600">+UGX ${formatCurrency(m.earned || 0)}</p></div>
                         </div>
                     `);
                 });
@@ -1469,51 +1429,19 @@ function renderAccountPage() {
     refreshVisibleBalance();
 
     const earningsEl = document.getElementById("totalEarnings");
-    if (earningsEl) {
-        earningsEl.innerText = `UGX ${formatCurrency(dailyIncome())}`;
-    }
+    if (earningsEl) earningsEl.innerText = `UGX ${formatCurrency(dailyIncome())}`;
 
     window.showPersonalInfo = function() {
-        window.openModal("Personal Information", `
-            <div class="space-y-3">
-                <div class="bg-gray-50 rounded-2xl p-4 border border-gray-200">
-                    <p class="text-[10px] text-gray-400 font-bold uppercase mb-1">Username</p>
-                    <p class="text-sm font-bold text-gray-800">${CURRENT_USER.username || "\u2014"}</p>
-                </div>
-                <div class="bg-gray-50 rounded-2xl p-4 border border-gray-200">
-                    <p class="text-[10px] text-gray-400 font-bold uppercase mb-1">Email</p>
-                    <p class="text-sm font-bold text-gray-800 break-all">${CURRENT_USER.email || "\u2014"}</p>
-                </div>
-                <div class="bg-gray-50 rounded-2xl p-4 border border-gray-200">
-                    <p class="text-[10px] text-gray-400 font-bold uppercase mb-1">Phone</p>
-                    <p class="text-sm font-bold text-gray-800">${CURRENT_USER.phone || "\u2014"}</p>
-                </div>
-            </div>
-        `);
+        window.openModal("Personal Information", `<div class="space-y-3"><div class="bg-gray-50 rounded-2xl p-4 border border-gray-200"><p class="text-[10px] text-gray-400 font-bold uppercase mb-1">Username</p><p class="text-sm font-bold text-gray-800">${CURRENT_USER.username || "\u2014"}</p></div><div class="bg-gray-50 rounded-2xl p-4 border border-gray-200"><p class="text-[10px] text-gray-400 font-bold uppercase mb-1">Email</p><p class="text-sm font-bold text-gray-800 break-all">${CURRENT_USER.email || "\u2014"}</p></div><div class="bg-gray-50 rounded-2xl p-4 border border-gray-200"><p class="text-[10px] text-gray-400 font-bold uppercase mb-1">Phone</p><p class="text-sm font-bold text-gray-800">${CURRENT_USER.phone || "\u2014"}</p></div></div>`);
     };
-    window.showSecurity = function() {
-        window.openModal("Security", `<div class="text-center"><button onclick="handleSupport()" class="w-full bg-emerald-600 text-white font-bold py-3.5 rounded-2xl text-sm">Contact Support</button></div>`);
-    };
+    window.showSecurity = function() { window.openModal("Security", `<div class="text-center"><button onclick="handleSupport()" class="w-full bg-emerald-600 text-white font-bold py-3.5 rounded-2xl text-sm">Contact Support</button></div>`); };
     window.showPaymentMethods = function() {
         const providers = getProviders();
-        window.openModal("Payment Methods", `
-            <div class="space-y-3">
-                ${providers.map(p => `
-                    <div class="flex items-center justify-between bg-gray-50 p-4 rounded-2xl border border-gray-200">
-                        <div>
-                            <div class="flex items-center gap-2">${getNetworkBadge(p.network)}<p class="text-gray-800 font-mono font-bold text-lg">${p.number}</p></div>
-                            <p class="text-[11px] text-gray-500 mt-0.5">${p.name}</p>
-                        </div>
-                        <button class="copy-btn bg-tomato text-white text-xs font-bold px-4 py-2.5 rounded-xl" data-copy="${p.number}">Copy</button>
-                    </div>
-                `).join('')}
-            </div>
-        `);
+        window.openModal("Payment Methods", `<div class="space-y-3">${providers.map(p => `<div class="flex items-center justify-between bg-gray-50 p-4 rounded-2xl border border-gray-200"><div><div class="flex items-center gap-2">${getNetworkBadge(p.network)}<p class="text-gray-800 font-mono font-bold text-lg">${p.number}</p></div><p class="text-[11px] text-gray-500 mt-0.5">${p.name}</p></div><button class="copy-btn bg-tomato text-white text-xs font-bold px-4 py-2.5 rounded-xl" data-copy="${p.number}">Copy</button></div>`).join('')}</div>`);
         document.querySelectorAll('.copy-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 try { navigator.clipboard.writeText(e.target.getAttribute('data-copy')); } catch (err) { /* ignore */ }
-                e.target.innerText = "Copied!";
-                setTimeout(() => e.target.innerText = "Copy", 1500);
+                e.target.innerText = "Copied!"; setTimeout(() => e.target.innerText = "Copy", 1500);
             });
         });
     };
@@ -1521,25 +1449,9 @@ function renderAccountPage() {
     window.showTerms = function() { window.openModal("Terms", "<p class='text-xs text-gray-500'>Standard terms apply.</p>"); };
     window.showPrivacy = function() { window.openModal("Privacy", "<p class='text-xs text-gray-500'>Your data is secure.</p>"); };
     window.handleLogout = function() {
-        window.openModal("", `
-            <div class="flex flex-col items-center text-center space-y-4 pt-2">
-                <div class="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mb-2 shadow-inner">
-                    <svg class="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
-                </div>
-                <h3 class="text-xl font-bold text-gray-800">Log Out?</h3>
-                <p class="text-sm text-gray-500 leading-relaxed">Are you sure you want to log out of your Milecapita account?</p>
-                <div class="flex space-x-3 w-full mt-4">
-                    <button onclick="closeModal()" class="flex-1 bg-gray-100 text-gray-700 font-bold py-3.5 rounded-2xl text-sm">Cancel</button>
-                    <button onclick="confirmLogout()" class="flex-1 bg-gradient-to-r from-red-500 to-red-600 text-white font-bold py-3.5 rounded-2xl text-sm shadow-lg">Log Out</button>
-                </div>
-            </div>
-        `, { hideHeader: true });
+        window.openModal("", `<div class="flex flex-col items-center text-center space-y-4 pt-2"><div class="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mb-2 shadow-inner"><svg class="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg></div><h3 class="text-xl font-bold text-gray-800">Log Out?</h3><p class="text-sm text-gray-500 leading-relaxed">Are you sure you want to log out of your Milecapita account?</p><div class="flex space-x-3 w-full mt-4"><button onclick="closeModal()" class="flex-1 bg-gray-100 text-gray-700 font-bold py-3.5 rounded-2xl text-sm">Cancel</button><button onclick="confirmLogout()" class="flex-1 bg-gradient-to-r from-red-500 to-red-600 text-white font-bold py-3.5 rounded-2xl text-sm shadow-lg">Log Out</button></div></div>`, { hideHeader: true });
     };
-    window.confirmLogout = async function() {
-        try { await supabase.auth.signOut(); } catch(e) { console.error(e); }
-        window.location.replace("index.html");
-    };
+    window.confirmLogout = async function() { try { await supabase.auth.signOut(); } catch(e) { console.error(e); } window.location.replace("index.html"); };
 }
 
-// Expose loadAllData globally for modals and external calls
 window.loadAllData = loadAllData;
