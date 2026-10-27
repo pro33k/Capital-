@@ -172,7 +172,7 @@ main{flex:1;min-width:0;display:flex;flex-direction:column}
 
       <!-- PENDING -->
       <section id="tab-pending" class="tab-content hidden">
-        <h2 class="sec"><span class="pill warn">Deposits</span>Awaiting approval</h2>
+        <h2 class="sec"><span class="pill warn">Deposits</span>Waiting for PIN (automatic)</h2>
         <div id="pendingDeposits" class="cards"></div>
         <h2 class="sec"><span class="pill bad">Withdrawals</span>Awaiting payout</h2>
         <div id="pendingWithdrawals" class="cards"></div>
@@ -439,7 +439,7 @@ function renderPending() {
   $('pendingDeposits').innerHTML = !deps.length ? '<div class="card empty" style="grid-column:1/-1">No pending deposits.</div>' : deps.map(d => `
     <div class="card tx"><div class="h"><div><div style="font-weight:600">${esc(d.user)}</div><div class="m" style="font-size:12px;color:var(--dim)">${fmtDate(d.date)}</div></div>
       <span class="pill ok">UGX ${formatUGX(d.amount)}</span></div>
-      <div class="a"><button class="btn ok" onclick="approveTx('${d.id}')">Approve</button><button class="btn" onclick="rejectTx('${d.id}')">Reject</button></div></div>`).join('');
+      <div style="font-size:12px;color:var(--mut)">Confirms automatically when the user enters their PIN. If they don’t, it is marked failed on its own.</div></div>`).join('');
   $('pendingWithdrawals').innerHTML = !wds.length ? '<div class="card empty" style="grid-column:1/-1">No pending withdrawals.</div>' : wds.map(d => {
     const proc = d.status === 'Processing' || !!d.payout_reference;
     return `<div class="card tx"><div class="h"><div><div style="font-weight:600">${esc(d.user)}</div><div style="font-size:12px;color:var(--dim)">${fmtDate(d.date)}</div>
@@ -469,12 +469,10 @@ window.approveTx = async function (txId) {
 };
 window.rejectTx = async function (txId) {
   try {
-    const { data: tx } = await supabase.from('transactions').select('*').eq('id', txId).single();
-    if (!tx) throw new Error('Transaction not found');
-    if (tx.type === 'Withdrawal' && tx.payout_reference) return showAdminMessage('Cannot reject', 'The payout has already been sent to OB Pay.');
-    if (tx.type === 'Deposit') await supabase.rpc('fail_deposit', { p_reference: txId, p_reason: 'Rejected by admin' });
-    else if (tx.type === 'Withdrawal') await supabase.rpc('fail_withdraw', { p_reference: txId, p_reason: 'Rejected by admin' });
-    showAdminMessage('Rejected', 'Transaction rejected. Withdrawals are refunded automatically.');
+    const { data, error } = await supabase.functions.invoke('api/reject-withdrawal', { body: { tx_id: txId } });
+    if (error) throw new Error(error.message);
+    if (!data?.success) throw new Error(data?.error || 'Could not reject');
+    showAdminMessage('Rejected', 'Withdrawal rejected and the user has been refunded.');
     loadAdminData();
   } catch (e) { showAdminMessage('Error', e.message); }
 };
