@@ -1,8 +1,8 @@
 // =================================================================
-// MILEcapita USER SCRIPT - v21 (Smart Rewards + Redesigned UI)
-// - Redesigned Deposit & Withdrawal (Modern Fintech UI)
-// - Smart Reward Popups (Welcome, Referral, Daily Earnings)
-// - Smart Deposit Failure Handling (Cancel PIN / Timeout)
+// MILEcapita USER SCRIPT - v22
+// - Withdraw allowed after a deposit OR a laptop purchase
+// - Reward pop-ups (welcome bonus, referral, daily earnings), remembered per user
+// - Clearer laptop images with a built-in fallback
 // =================================================================
 import { supabase } from './supabase-config.js?v=2';
 
@@ -32,23 +32,26 @@ const DEFAULT_SETTINGS = {
     ]
 };
 
+const IMG = id => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=800&q=80`;
 const laptops = [
-    { series: 'Classic', price: 15000,  duration: '60 Days',  image: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=600&q=80' },
-    { series: 'Classic', price: 20000,  duration: '60 Days',  image: 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=600&q=80' },
-    { series: 'Classic', price: 25000,  duration: '60 Days',  image: 'https://images.unsplash.com/photo-1531297484001-80022131f5a1?auto=format&fit=crop&w=600&q=80' },
-    { series: 'Classic', price: 30000,  duration: '60 Days',  image: 'https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?auto=format&fit=crop&w=600&q=80' },
-    { series: 'Power',   price: 35000,  duration: '90 Days',  image: 'https://images.unsplash.com/photo-1593642702821-c8da6771f33a?auto=format&fit=crop&w=600&q=80' },
-    { series: 'Power',   price: 40000,  duration: '90 Days',  image: 'https://images.unsplash.com/photo-1603302576837-37561b2e2302?auto=format&fit=crop&w=600&q=80' },
-    { series: 'Power',   price: 50000,  duration: '90 Days',  image: 'https://images.unsplash.com/photo-1611078489935-0cb964de46d6?auto=format&fit=crop&w=600&q=80' },
-    { series: 'Power',   price: 80000,  duration: '90 Days',  image: 'https://images.unsplash.com/photo-1542393545-10f5cde2c810?auto=format&fit=crop&w=600&q=80' },
-    { series: 'Smart',   price: 130000, duration: '120 Days', image: 'https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?auto=format&fit=crop&w=600&q=80' },
-    { series: 'Smart',   price: 150000, duration: '120 Days', image: 'https://images.unsplash.com/photo-1525547719571-a2d4ac8945e2?auto=format&fit=crop&w=600&q=80' },
-    { series: 'Smart',   price: 200000, duration: '120 Days', image: 'https://images.unsplash.com/photo-1541807084-5c52b6b3adef?auto=format&fit=crop&w=600&q=80' },
-    { series: 'Smart',   price: 250000, duration: '120 Days', image: 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=600&q=80' },
-    { series: 'Elite',   price: 300000, duration: '180 Days', image: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=600&q=80' },
-    { series: 'Elite',   price: 500000, duration: '180 Days', image: 'https://images.unsplash.com/photo-1531297484001-80022131f5a1?auto=format&fit=crop&w=600&q=80' },
-    { series: 'Elite',   price: 1000000,duration: '180 Days', image: 'https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?auto=format&fit=crop&w=600&q=80' }
+    { series: 'Classic', price: 15000,  duration: '60 Days',  image: IMG('photo-1496181133206-80ce9b88a853') },
+    { series: 'Classic', price: 20000,  duration: '60 Days',  image: IMG('photo-1517336714731-489689fd1ca8') },
+    { series: 'Classic', price: 25000,  duration: '60 Days',  image: IMG('photo-1525547719571-a2d4ac8945e2') },
+    { series: 'Classic', price: 30000,  duration: '60 Days',  image: IMG('photo-1484788984921-03950022c9ef') },
+    { series: 'Power',   price: 35000,  duration: '90 Days',  image: IMG('photo-1593642632823-8f785ba67e45') },
+    { series: 'Power',   price: 40000,  duration: '90 Days',  image: IMG('photo-1603302576837-37561b2e2302') },
+    { series: 'Power',   price: 50000,  duration: '90 Days',  image: IMG('photo-1588872657578-7efd1f1555ed') },
+    { series: 'Power',   price: 80000,  duration: '90 Days',  image: IMG('photo-1498050108023-c5249f4df085') },
+    { series: 'Smart',   price: 130000, duration: '120 Days', image: IMG('photo-1541807084-5c52b6b3adef') },
+    { series: 'Smart',   price: 150000, duration: '120 Days', image: IMG('photo-1593642634367-d91a135587b5') },
+    { series: 'Smart',   price: 200000, duration: '120 Days', image: IMG('photo-1629131726692-1accd0c53ce0') },
+    { series: 'Smart',   price: 250000, duration: '120 Days', image: IMG('photo-1593305841991-05c297ba4575') },
+    { series: 'Elite',   price: 300000, duration: '180 Days', image: IMG('photo-1618424181497-157f25b6ddd5') },
+    { series: 'Elite',   price: 500000, duration: '180 Days', image: IMG('photo-1611078489935-0cb964de46d6') },
+    { series: 'Elite',   price: 1000000,duration: '180 Days', image: IMG('photo-1531297484001-80022131f5a1') }
 ];
+// Shown if a laptop photo fails to load
+window.LAPTOP_FALLBACK = "data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 260'><rect width='400' height='260' fill='#fff1ec'/><rect x='95' y='50' width='210' height='128' rx='10' fill='#1f2937'/><rect x='105' y='60' width='190' height='108' rx='4' fill='#FF6347'/><path d='M70 186h260l-18 22H88z' fill='#9ca3af'/></svg>");
 
 // =================================================================
 // STATE
@@ -68,8 +71,6 @@ let MODAL_STATE = { key: null, onClose: null };
 let MODAL_TIMER = null;
 let RECORDS = null;
 let DEPOSIT_WATCH = null;
-let SEEN_TX_IDS = new Set();
-let IS_FIRST_LOAD = true;
 
 // =================================================================
 // SHARED STYLES
@@ -90,13 +91,9 @@ let IS_FIRST_LOAD = true;
         .mc-pulse { animation: mcPulse 1.6s ease-in-out infinite; }
         @keyframes mcSlideDown { from { opacity: 0; transform: translateY(-100%); } to { opacity: 1; transform: translateY(0); } }
         .mc-slide-down { animation: mcSlideDown .35s ease-out both; }
-        
-        /* Smart Reward Toast */
         @keyframes slideInRight { from { opacity: 0; transform: translateX(100%); } to { opacity: 1; transform: translateX(0); } }
         .reward-toast { animation: slideInRight .4s cubic-bezier(0.175, 0.885, 0.32, 1.275) both; }
-        
-        /* Modern Number Input */
-        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-inner-spin-button,
         input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
         .amount-input { font-size: 2.5rem; letter-spacing: -1px; }
         .amount-input::placeholder { color: #D1D5DB; font-weight: 500; }
@@ -141,6 +138,12 @@ function normStatus(s) {
 }
 const STATUS_LABEL = { success: "Success", pending: "Pending", failed: "Failed" };
 
+// Edge Function errors hide the real reason behind a generic message; read it from the response body
+async function fnError(error) {
+    try { const b = await error.context.json(); return b.message || b.error || error.message; }
+    catch { return error.message; }
+}
+
 function getProviders()        { return SETTINGS.providers || DEFAULT_SETTINGS.providers; }
 function DAILY_RETURN_RATE()   { return SETTINGS.dailyReturnRate ?? DEFAULT_SETTINGS.dailyReturnRate; }
 function WITHDRAWAL_FEE_RATE() { return SETTINGS.withdrawalFeeRate ?? DEFAULT_SETTINGS.withdrawalFeeRate; }
@@ -153,8 +156,14 @@ function SUPPORT_WHATSAPP()    { return SETTINGS.supportWhatsApp || DEFAULT_SETT
 function DEPOSITS_ENABLED()    { return SETTINGS.depositEnabled !== false && !SETTINGS.maintenanceMode; }
 function WITHDRAWALS_ENABLED() { return SETTINGS.withdrawalEnabled !== false && !SETTINGS.maintenanceMode; }
 
+// A user may withdraw once they have deposited OR bought a laptop
+function hasPurchased() {
+    return (CURRENT_USER.activeLaptops || []).length > 0 ||
+           (CURRENT_USER.transactions || []).some(t => t.type === "Purchase");
+}
+function canWithdraw() { return (CURRENT_USER.totalDeposited || 0) > 0 || hasPurchased(); }
 function getAvailableForWithdrawal() {
-    if ((CURRENT_USER.totalDeposited || 0) <= 0) return 0;
+    if (!canWithdraw()) return 0;
     return Math.max(0, (CURRENT_USER.balance || 0) + (CURRENT_USER.referralBalance || 0));
 }
 
@@ -199,98 +208,13 @@ window.dismissAnnouncement = function (key) {
 };
 
 // =================================================================
-// SUPABASE SYNC & SMART REWARD DETECTION
+// SUPABASE SYNC
 // =================================================================
 function hideSkeletonsAndRevealUI() {
     document.querySelectorAll(".skeleton-loader, .skeleton, [data-skeleton]").forEach(el => el.classList.add("hidden"));
     document.querySelectorAll(".dashboard-content, .content-loaded, [data-content]").forEach(el => el.classList.remove("hidden"));
     if (typeof window.revealDashboard === 'function') window.revealDashboard();
 }
-
-function detectNewRewards(newTransactions) {
-    if (IS_FIRST_LOAD) {
-        newTransactions.forEach(t => SEEN_TX_IDS.add(t.id));
-        IS_FIRST_LOAD = false;
-        return;
-    }
-
-    const newRewards = newTransactions.filter(t => 
-        !SEEN_TX_IDS.has(t.id) && 
-        t.status === "Completed" && 
-        ["Welcome Bonus", "Referral Bonus", "Daily Earning"].includes(t.type)
-    );
-
-    newTransactions.forEach(t => SEEN_TX_IDS.add(t.id));
-
-    if (newRewards.length > 0) {
-        // Aggregate rewards if multiple
-        const totalAmount = newRewards.reduce((sum, t) => sum + t.amount, 0);
-        const title = newRewards.length === 1 ? newRewards[0].type : "Rewards Credited";
-        const message = newRewards.length === 1 
-            ? `You just earned UGX ${formatCurrency(totalAmount)} from your ${newRewards[0].type.toLowerCase()}.`
-            : `You received ${newRewards.length} new rewards totaling UGX ${formatCurrency(totalAmount)}!`;
-        
-        // Show a beautiful smart popup
-        window.showSmartReward(title, totalAmount, message);
-    }
-}
-
-window.showSmartReward = function(title, amount, message) {
-    // If a modal is already open, use a toast to avoid interrupting
-    const isModalOpen = !document.getElementById("actionModal").classList.contains("hidden");
-    
-    if (isModalOpen) {
-        window.showRewardToast(title, amount, message);
-    } else {
-        // Show full modal for big rewards or welcome bonuses
-        window.showResultModal({
-            kind: "success",
-            title: title,
-            message: message,
-            rows: [
-                ["Amount Earned", `+ UGX ${formatCurrency(amount)}`],
-                ["New Balance", `UGX ${formatCurrency(CURRENT_USER.balance + CURRENT_USER.referralBalance)}`]
-            ],
-            buttonText: "Awesome!",
-            onDone: () => loadAllData()
-        });
-    }
-};
-
-window.showRewardToast = function(title, amount, message) {
-    let box = document.getElementById("rewardToastBox");
-    if (!box) {
-        box = document.createElement("div");
-        box.id = "rewardToastBox";
-        box.className = "fixed top-4 inset-x-0 z-[1100] flex flex-col items-center gap-2 pointer-events-none px-4";
-        document.body.appendChild(box);
-    }
-
-    const el = document.createElement("div");
-    el.className = "reward-toast pointer-events-auto max-w-sm w-full bg-gray-900 border border-gray-700 text-white rounded-2xl shadow-2xl p-4 flex items-center gap-4";
-    el.innerHTML = `
-        <div class="w-12 h-12 rounded-full bg-emerald-500/20 flex items-center justify-center flex-shrink-0">
-            <svg class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-            </svg>
-        </div>
-        <div class="flex-1 min-w-0">
-            <p class="text-sm font-bold text-white">${title}</p>
-            <p class="text-[11px] text-gray-400 leading-tight mt-0.5">${message}</p>
-            <p class="text-sm font-extrabold text-emerald-400 mt-1">+ UGX ${formatCurrency(amount)}</p>
-        </div>
-        <button onclick="this.parentElement.remove()" class="text-gray-500 hover:text-white">&times;</button>
-    `;
-    box.appendChild(el);
-    setTimeout(() => {
-        if (el.parentElement) {
-            el.style.transition = "opacity .3s, transform .3s";
-            el.style.opacity = "0";
-            el.style.transform = "translateY(-10px)";
-            setTimeout(() => el.remove(), 300);
-        }
-    }, 6000);
-};
 
 async function loadAllData() {
     if (!currentSession) return false;
@@ -343,9 +267,7 @@ async function loadAllData() {
             lastEarningPaid: u.last_earning_paid
         };
 
-        if (settingsData?.value) {
-            SETTINGS = { ...DEFAULT_SETTINGS, ...settingsData.value };
-        }
+        if (settingsData?.value) SETTINGS = { ...DEFAULT_SETTINGS, ...settingsData.value };
         renderAnnouncementBanner();
 
         CURRENT_NOTIFICATIONS = (notifs || []).map(n => ({
@@ -355,8 +277,6 @@ async function loadAllData() {
         USER_READY = true;
         refreshVisibleBalance();
         updateNotificationBadge();
-
-        // Detect and show new rewards
         detectNewRewards(newTxs);
 
         if (document.getElementById("userFullName")) renderAccountPage();
@@ -395,7 +315,99 @@ function refreshVisibleBalance() {
 }
 
 // =================================================================
-// TOASTS & MODALS
+// REWARD POP-UPS (welcome bonus, referral bonus, daily earnings)
+// =================================================================
+const REWARD_SKIP = ["Deposit", "Withdrawal", "Purchase"];
+function isReward(t) {
+    if (REWARD_SKIP.includes(t.type) || !(t.amount > 0)) return false;
+    const s = String(t.status || "").toLowerCase();
+    return !s || normStatus(s) === "success";
+}
+function rewardTitle(type) {
+    const x = String(type || "").toLowerCase();
+    if (x.includes("welcome")) return "Welcome Bonus";
+    if (x.includes("referral") || x.includes("commission")) return "Referral Bonus";
+    if (/daily|earning|return|income/.test(x)) return "Daily Earnings";
+    return type || "Reward";
+}
+// Remembers which rewards each user has already seen (per user, survives reloads)
+function detectNewRewards(txs) {
+    if (!CURRENT_USER.uid) return;
+    const key = "mcSeenTx_" + CURRENT_USER.uid;
+    let stored = null;
+    try { stored = JSON.parse(localStorage.getItem(key)); } catch (e) { stored = null; }
+    const firstTime = !Array.isArray(stored);
+    const seen = new Set(firstTime ? [] : stored);
+    const cutoff = Date.now() - 48 * 3600 * 1000;
+
+    const fresh = txs.filter(t => isReward(t) && !seen.has(t.id) && (!firstTime || new Date(t.date).getTime() > cutoff));
+    txs.forEach(t => seen.add(t.id));
+    try { localStorage.setItem(key, JSON.stringify([...seen].slice(-300))); } catch (e) { /* ignore */ }
+    if (!fresh.length) return;
+
+    const total = fresh.reduce((s, t) => s + t.amount, 0);
+    const titles = [...new Set(fresh.map(t => rewardTitle(t.type)))];
+    const title = titles.length === 1 ? titles[0] : "Rewards Credited";
+    const message = title === "Welcome Bonus"
+        ? "Welcome to Milecapita! Your bonus has been added to your balance."
+        : fresh.length === 1 ? `You just received UGX ${formatCurrency(total)}.`
+        : `You received ${fresh.length} new rewards totalling UGX ${formatCurrency(total)}.`;
+    window.showSmartReward(title, total, message);
+}
+
+window.showSmartReward = function(title, amount, message) {
+    const modal = document.getElementById("actionModal");
+    const isModalOpen = modal && !modal.classList.contains("hidden");
+    if (isModalOpen || typeof window.showResultModal !== "function") {
+        window.showRewardToast(title, amount, message);
+    } else {
+        window.showResultModal({
+            kind: "success",
+            title: title,
+            message: message,
+            rows: [
+                ["Amount Earned", `+ UGX ${formatCurrency(amount)}`],
+                ["Balance", `UGX ${formatCurrency(CURRENT_USER.balance + CURRENT_USER.referralBalance)}`]
+            ],
+            buttonText: "Awesome!"
+        });
+    }
+};
+
+window.showRewardToast = function(title, amount, message) {
+    let box = document.getElementById("rewardToastBox");
+    if (!box) {
+        box = document.createElement("div");
+        box.id = "rewardToastBox";
+        box.className = "fixed top-4 inset-x-0 z-[1100] flex flex-col items-center gap-2 pointer-events-none px-4";
+        document.body.appendChild(box);
+    }
+    const el = document.createElement("div");
+    el.className = "reward-toast pointer-events-auto max-w-sm w-full bg-gray-900 border border-gray-700 text-white rounded-2xl shadow-2xl p-4 flex items-center gap-4";
+    el.innerHTML = `
+        <div class="w-12 h-12 rounded-full bg-emerald-500/20 flex items-center justify-center flex-shrink-0">
+            <svg class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+        </div>
+        <div class="flex-1 min-w-0">
+            <p class="text-sm font-bold text-white">${title}</p>
+            <p class="text-[11px] text-gray-400 leading-tight mt-0.5">${message}</p>
+            <p class="text-sm font-extrabold text-emerald-400 mt-1">+ UGX ${formatCurrency(amount)}</p>
+        </div>
+        <button onclick="this.parentElement.remove()" class="text-gray-500 hover:text-white">&times;</button>
+    `;
+    box.appendChild(el);
+    setTimeout(() => {
+        if (el.parentElement) {
+            el.style.transition = "opacity .3s, transform .3s";
+            el.style.opacity = "0";
+            el.style.transform = "translateY(-10px)";
+            setTimeout(() => el.remove(), 300);
+        }
+    }, 6000);
+};
+
+// =================================================================
+// TOASTS, NOTIFICATIONS, MODALS
 // =================================================================
 window.showToast = function(message, type = "info") {
     let box = document.getElementById("toastBox");
@@ -809,7 +821,7 @@ window.handleEarnings = function() {
 };
 
 // =================================================================
-// DEPOSIT TRACKING & SMART FAILURE HANDLING
+// DEPOSIT TRACKING & FAILURE HANDLING
 // =================================================================
 function stopDepositWatch() { if (DEPOSIT_WATCH) { clearInterval(DEPOSIT_WATCH); DEPOSIT_WATCH = null; } }
 
@@ -882,13 +894,7 @@ function watchDeposit(reference, amount) {
                         onDone: () => setTimeout(() => window.handleDeposit(), 350)
                     });
                 } else {
-                    window.showResultModal({
-                        kind: "error",
-                        title: "Deposit Failed",
-                        message: `Your recent deposit attempt was not completed${reason}.`,
-                        buttonText: "Try Again",
-                        onDone: () => setTimeout(() => window.handleDeposit(), 350)
-                    });
+                    window.showToast("Deposit was not completed", "error");
                 }
             } else if (Date.now() - started > 180000) {
                 stopDepositWatch();
@@ -898,7 +904,7 @@ function watchDeposit(reference, amount) {
                     if (retry) retry.addEventListener("click", () => watchDeposit(reference, amount));
                 }
             }
-        } catch (e) { /* ignore */ }
+        } catch (e) { /* ignore and try again */ }
     }, 3000);
 }
 
@@ -958,7 +964,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // =================================================================
-    // REDESIGNED DEPOSIT (Modern Fintech UI)
+    // DEPOSIT
     // =================================================================
     window.handleDeposit = function() {
         if (!USER_READY || !CURRENT_USER.uid) return showLoadingModal();
@@ -974,6 +980,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const minDep = MIN_DEPOSIT(), maxDep = MAX_DEPOSIT();
         const presets = (SETTINGS.depositPresets || DEFAULT_SETTINGS.depositPresets).filter(v => v >= minDep && v <= maxDep);
         if (!presets.length) presets.push(minDep);
+        const sendIcon = `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>`;
 
         window.openModal("Add Money", `
             <div class="space-y-5">
@@ -997,10 +1004,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         <input type="tel" id="depositPhone" placeholder="07XXXXXXXX" value="${CURRENT_USER.phone || ''}" class="w-full bg-white rounded-xl pl-12 pr-4 py-4 border border-gray-200 text-sm font-mono focus:outline-none focus:border-tomato focus:ring-1 focus:ring-tomato transition-all">
                     </div>
                 </div>
-                <button id="proceedDepositBtn" class="w-full bg-gradient-to-r from-[#FF6347] to-[#FF8C6B] text-white font-bold py-4 rounded-2xl shadow-lg shadow-tomato/30 text-sm active:scale-95 transition-transform flex items-center justify-center gap-2">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-                    Send PIN Prompt
-                </button>
+                <button id="proceedDepositBtn" class="w-full bg-gradient-to-r from-[#FF6347] to-[#FF8C6B] text-white font-bold py-4 rounded-2xl shadow-lg shadow-tomato/30 text-sm active:scale-95 transition-transform flex items-center justify-center gap-2">${sendIcon} Send PIN Prompt</button>
             </div>
         `);
 
@@ -1014,26 +1018,26 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (!amount || amount < minDep) return fail(`Minimum deposit is UGX ${formatCurrency(minDep)}.`);
             if (amount > maxDep) return fail(`Maximum deposit is UGX ${formatCurrency(maxDep)}.`);
-            if (!/^0\d{9}$/.test(phone.replace(/\s/g, ''))) return showAlertModal("Invalid Phone", "Enter mobile money number as 07XXXXXXXX.");
+            if (!/^07\d{8}$/.test(phone.replace(/\s/g, ''))) return showAlertModal("Invalid Phone", "Enter mobile money number as 07XXXXXXXX.");
 
             const btn = this;
             btn.disabled = true; btn.classList.add("opacity-80"); btn.innerHTML = `${SPINNER_SVG}Sending PIN...`;
 
             try {
                 const { data, error } = await supabase.functions.invoke('api/deposit', { body: { amount, phone } });
-                if (error) throw error;
+                if (error) throw new Error(await fnError(error));
                 if (!data.success) throw new Error(data.message || 'Deposit failed');
                 watchDeposit(data.reference, amount);
             } catch (err) {
                 btn.disabled = false; btn.classList.remove("opacity-80");
-                btn.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg> Send PIN Prompt`;
+                btn.innerHTML = `${sendIcon} Send PIN Prompt`;
                 showAlertModal("Deposit Failed", err.message);
             }
         });
     };
 
     // =================================================================
-    // REDESIGNED WITHDRAWAL (Modern Fintech UI)
+    // WITHDRAWAL (allowed after a deposit OR a laptop purchase)
     // =================================================================
     window.handleWithdraw = function() {
         if (!USER_READY || !CURRENT_USER.uid) return showLoadingModal();
@@ -1046,9 +1050,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 message: SETTINGS.maintenanceMode ? "We are performing maintenance. Withdrawals will be back shortly." : "Withdrawals are temporarily unavailable. Please try again later."
             });
         }
-        if ((CURRENT_USER.totalDeposited || 0) <= 0) {
+        if (!canWithdraw()) {
             return window.showResultModal({
-                kind: "warning", title: "Deposit Required", message: "You must make at least one deposit before you can withdraw.", buttonText: "Deposit Now", onDone: () => setTimeout(() => window.handleDeposit(), 350)
+                kind: "warning", title: "Deposit Required", message: "Make a deposit or buy a laptop before you can withdraw.", buttonText: "Deposit Now", onDone: () => setTimeout(() => window.handleDeposit(), 350)
             });
         }
 
@@ -1058,7 +1062,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         window.openModal("Withdraw Funds", `
             <div class="space-y-5">
-                <!-- Available Balance Card -->
                 <div class="bg-gradient-to-br from-gray-900 to-gray-800 rounded-3xl p-5 text-white shadow-xl relative overflow-hidden">
                     <div class="absolute -top-10 -right-10 w-32 h-32 bg-[#FF6347]/20 rounded-full blur-2xl"></div>
                     <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Available to Withdraw</p>
@@ -1072,9 +1075,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 <div>
                     <label class="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2">Enter Amount</label>
                     <div class="relative">
-                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                            <span class="text-gray-400 font-bold text-sm">UGX</span>
-                        </div>
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"><span class="text-gray-400 font-bold text-sm">UGX</span></div>
                         <input type="number" inputmode="numeric" id="withdrawAmount" placeholder="0" class="w-full bg-gray-50 text-gray-800 text-lg font-extrabold rounded-2xl pl-14 pr-20 py-4 border border-gray-200 focus:outline-none focus:border-tomato focus:ring-1 focus:ring-tomato transition-all">
                         <button onclick="document.getElementById('withdrawAmount').value=${availableForWithdrawal}" class="absolute inset-y-2 right-2 px-3 bg-white border border-gray-200 rounded-xl text-xs font-bold text-tomato shadow-sm active:scale-95">MAX</button>
                     </div>
@@ -1148,14 +1149,14 @@ document.addEventListener("DOMContentLoaded", () => {
         function checkForm() {
             const p = document.getElementById('wPhone').value.trim();
             const btn = document.getElementById('confirmWBtn');
+            const on = ['bg-gradient-to-r', 'from-[#FF6347]', 'to-[#FF8C6B]', 'text-white', 'shadow-lg', 'shadow-tomato/30'];
+            const off = ['bg-gray-200', 'text-gray-400', 'opacity-50', 'cursor-not-allowed'];
             if (selectedNetwork && p.length > 9) {
                 btn.disabled = false;
-                btn.classList.remove('bg-gray-200', 'text-gray-400', 'opacity-50', 'cursor-not-allowed');
-                btn.classList.add('bg-gradient-to-r', 'from-[#FF6347]', 'to-[#FF8C6B]', 'text-white', 'shadow-lg', 'shadow-tomato/30');
+                btn.classList.remove(...off); btn.classList.add(...on);
             } else {
                 btn.disabled = true;
-                btn.classList.add('bg-gray-200', 'text-gray-400', 'opacity-50', 'cursor-not-allowed');
-                btn.classList.remove('bg-gradient-to-r', 'from-[#FF6347]', 'to-[#FF8C6B]', 'text-white', 'shadow-lg', 'shadow-tomato/30');
+                btn.classList.add(...off); btn.classList.remove(...on);
             }
         }
         document.getElementById('wPhone').addEventListener('input', checkForm);
@@ -1169,7 +1170,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             try {
                 const { data, error } = await supabase.functions.invoke('api/withdraw', { body: { amount, phone, network: selectedNetwork } });
-                if (error) throw error;
+                if (error) throw new Error(await fnError(error));
                 if (!data.success) throw new Error(data.message || 'Withdrawal failed');
 
                 window.showResultModal({
@@ -1248,8 +1249,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 gridContainer.insertAdjacentHTML("beforeend", `
                     <div class="bg-white rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-gray-100 overflow-hidden relative flex flex-col mb-4 transform transition-transform hover:scale-[1.01]">
                         <div class="w-full h-52 bg-slate-50 relative overflow-hidden">
-                            <img src="${laptop.image}" class="w-full h-full object-cover">
-                            <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+                            <img src="${laptop.image}" loading="lazy" alt="${laptop.series} laptop" onerror="this.onerror=null;this.src=window.LAPTOP_FALLBACK" class="w-full h-full object-cover">
                             <div class="absolute top-4 right-4 bg-white/95 backdrop-blur-sm border border-emerald-100 text-emerald-600 text-[10px] font-extrabold px-3 py-1.5 rounded-full shadow-sm z-20">
                                 +${roiPercent}% ROI
                             </div>
@@ -1355,7 +1355,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         document.getElementById('confirmPurchaseBtn').addEventListener('click', async function() {
             this.disabled = true; this.classList.add("opacity-80", "cursor-not-allowed");
-            this.innerHTML = `<svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>Processing...`;
+            this.innerHTML = `${SPINNER_SVG}Processing...`;
 
             try {
                 const txId = "BUY-" + Math.random().toString(36).substring(2, 8).toUpperCase();
@@ -1366,7 +1366,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 await loadAllData();
                 refreshVisibleBalance();
                 window.showResultModal({
-                    kind: "success", title: "Thank You!", message: `You've successfully purchased the ${productName}. It is now active and earning daily returns.`,
+                    kind: "success", title: "Thank You!", message: `You've successfully purchased the ${productName}. It is now active and earning daily returns. You can withdraw any time.`,
                     rows: [["Product", productName], ["Amount paid", `UGX ${formatCurrency(price)}`], ["Transaction ID", txId], ["Status", "Activated"]],
                     buttonText: "Continue", onDone: () => loadAllData()
                 });
