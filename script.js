@@ -52,24 +52,10 @@ const DEPOSIT_TIMEOUT_MS = 180000;
 const REWARD_LOOKBACK_MS = 48 * 3600 * 1000;
 const NON_INCOME_TYPES = ['Deposit', 'Withdrawal', 'Purchase'];
 
-const PHOTO_IDS = [
-  'photo-1496181133206-80ce9b88a853',
-  'photo-1517336714731-489689fd1ca8',
-  'photo-1499951360447-b19be8fe80f5',
-  'photo-1519389950473-47ba0277781c',
-  'photo-1484788984921-03950022c9ef',
-  'photo-1497366754035-f200968a6e72',
-  'photo-1486312338219-ce68d2c6f44d',
-  'photo-1512499617640-c74ae3a79d37'
-];
-
-const photoUrl = (id) =>
-  `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1200&q=90`;
-
 const SERIES_DAYS = { Classic: 60, Power: 90, Smart: 120, Elite: 180 };
 const SERIES_NAMES = Object.keys(SERIES_DAYS);
 
-// Each series cycles through the photo set, so no two cards in one tab share an image.
+// Laptop N uses img/imageN.jpg (image1.jpg to image15.jpg).
 const CATALOG = [
   ['Classic', 15000], ['Classic', 20000], ['Classic', 25000], ['Classic', 30000],
   ['Power', 35000], ['Power', 40000], ['Power', 50000], ['Power', 80000],
@@ -79,7 +65,7 @@ const CATALOG = [
   series,
   price,
   durationDays: SERIES_DAYS[series],
-  image: photoUrl(PHOTO_IDS[i % PHOTO_IDS.length])
+  image: `img/image${i + 1}.jpg`
 }));
 
 const CARD_BADGES = [
@@ -221,6 +207,15 @@ function hasPurchased() {
 const canWithdraw = () => state.user.totalDeposited > 0 || hasPurchased();
 const availableForWithdrawal = () =>
   canWithdraw() ? Math.max(0, state.user.balance + state.user.referralBalance) : 0;
+
+/* Bonuses cannot buy products. The referral bonus lives in its own balance;
+   the welcome bonus is credited to the main balance, so it is held back here. */
+function welcomeBonusHeld() {
+  return state.user.transactions
+    .filter((t) => String(t.type || '').toLowerCase().includes('welcome') && t.amount > 0)
+    .reduce((sum, t) => sum + t.amount, 0);
+}
+const purchasableBalance = () => Math.max(0, state.user.balance - welcomeBonusHeld());
 
 function dailyIncome() {
   return state.user.activeLaptops.reduce((sum, l) => sum + (parseFloat(l.price) || 0) * cfg.dailyRate, 0);
@@ -1465,15 +1460,17 @@ const LAPTOP_ICON = '<svg class="w-10 h-10 text-tomato" fill="none" stroke="curr
 
 function showInsufficientBalance(price, balance) {
   const referral = state.user.referralBalance;
-  const referralHint = referral > 0
-    ? `<p class="text-[10px] text-amber-600 font-bold mt-2 text-center">Note: Your referral bonus (UGX ${formatCurrency(referral)}) cannot be used for purchases.</p>`
+  const welcome = Math.min(welcomeBonusHeld(), state.user.balance);
+  const bonusTotal = referral + welcome;
+  const referralHint = bonusTotal > 0
+    ? `<p class="text-[10px] text-amber-600 font-bold mt-2 text-center">Note: Bonuses (UGX ${formatCurrency(bonusTotal)}) cannot be used for purchases. Only deposited money can buy a laptop.</p>`
     : '';
 
   window.openModal('', `
     <div class="flex flex-col items-center text-center space-y-4 pt-2">
       <div class="w-20 h-20 bg-yellow-100 rounded-full flex items-center justify-center mb-2 shadow-inner mc-pop">${WARNING_ICON}</div>
       <h3 class="text-lg font-bold text-gray-800">Insufficient Balance</h3>
-      <p class="text-sm text-gray-500 leading-relaxed px-2">You need <b class="text-tomato">UGX ${formatCurrency(price)}</b> to purchase this laptop, but your main balance is only <b class="text-gray-800">UGX ${formatCurrency(balance)}</b>.</p>
+      <p class="text-sm text-gray-500 leading-relaxed px-2">You need <b class="text-tomato">UGX ${formatCurrency(price)}</b> to purchase this laptop, but your available deposit balance is only <b class="text-gray-800">UGX ${formatCurrency(balance)}</b>.</p>
       <div class="bg-yellow-50 border border-yellow-100 rounded-2xl p-3 w-full mt-2">
         <p class="text-[10px] text-yellow-700 font-bold uppercase tracking-wider mb-1">Shortfall</p>
         <p class="text-base font-extrabold text-yellow-800">UGX ${formatCurrency(price - balance)}</p>
@@ -1491,7 +1488,7 @@ window.handlePurchase = async function (productName, price, durationDays = 60) {
   if (!productName || !price || isNaN(price)) return window.showAlertModal('Error', 'Invalid product. Please try again.');
 
   await loadAllData();
-  const balance = parseFloat(state.user.balance) || 0;
+  const balance = purchasableBalance();
   if (balance < price) return showInsufficientBalance(price, balance);
 
   window.openModal('', `
@@ -1500,7 +1497,7 @@ window.handlePurchase = async function (productName, price, durationDays = 60) {
       <h3 class="text-lg font-bold text-gray-800">Confirm Purchase</h3>
       <p class="text-sm text-gray-500 leading-relaxed px-3">You are about to purchase the <b class="text-gray-800">${esc(productName)}</b> for <b class="text-tomato">UGX ${formatCurrency(price)}</b>.</p>
       <div class="bg-gray-50 rounded-2xl p-4 w-full border border-gray-200 mt-3 space-y-2.5 text-left">
-        <div class="flex justify-between items-center"><span class="text-[11px] text-gray-400 font-medium">Current Balance</span><span class="font-bold text-gray-800 text-xs">UGX ${formatCurrency(balance)}</span></div>
+        <div class="flex justify-between items-center"><span class="text-[11px] text-gray-400 font-medium">Available to Buy</span><span class="font-bold text-gray-800 text-xs">UGX ${formatCurrency(balance)}</span></div>
         <div class="flex justify-between items-center"><span class="text-[11px] text-gray-400 font-medium">Purchase Price</span><span class="font-bold text-tomato text-xs">- UGX ${formatCurrency(price)}</span></div>
         <div class="border-t border-dashed border-gray-200"></div>
         <div class="flex justify-between items-center"><span class="text-[11px] text-gray-400 font-bold uppercase">New Balance</span><span class="font-extrabold text-emerald-600 text-sm">UGX ${formatCurrency(balance - price)}</span></div>
