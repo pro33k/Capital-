@@ -11,6 +11,7 @@
 
   var SEEN_KEY = 'mcWelcomePopupSeen';
   var CLOSE_MS = 300;
+  var HERO_IMAGE = 'img/image1.jpg'; // laptop photo shown at the top of the card
 
   var CONTACTS = {
     whatsapp: 'https://chat.whatsapp.com/CIZxCpM0G000wMPUU4RnMt?s=cl&p=a&mlu=4&ilr=4&iam=2',
@@ -26,8 +27,15 @@
   var CSS = '' +
     '.mcw-root{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:20px;}' +
     '.mcw-backdrop{position:absolute;inset:0;background:rgba(17,24,39,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:mcwFade .35s ease both;}' +
-    '.mcw-card{position:relative;width:100%;max-width:380px;background:#fff;border-radius:28px;padding:28px 22px 22px;box-shadow:0 30px 70px rgba(0,0,0,.35);text-align:center;animation:mcwCardIn .5s cubic-bezier(.34,1.56,.64,1) both;}' +
-    '.mcw-badge{width:64px;height:64px;margin:-60px auto 14px;border-radius:50%;background:linear-gradient(135deg,#FF6347,#FF8C6B);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 24px rgba(255,99,71,.45);}' +
+    '.mcw-card{position:relative;width:100%;max-width:380px;max-height:calc(100vh - 40px);overflow:hidden auto;background:#fff;border-radius:28px;padding:0;box-shadow:0 30px 70px rgba(0,0,0,.35);text-align:center;animation:mcwCardIn .5s cubic-bezier(.34,1.56,.64,1) both;scrollbar-width:none;}' +
+    '.mcw-card::-webkit-scrollbar{display:none;}' +
+    '.mcw-hero{position:relative;width:100%;height:170px;overflow:hidden;background:linear-gradient(135deg,#FF6347,#FF8C6B);}' +
+    '.mcw-hero img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transform:scale(1.12);transition:opacity .6s ease;}' +
+    '.mcw-hero img.is-loaded{opacity:1;animation:mcwZoom 6s cubic-bezier(.22,1,.36,1) both;}' +
+    '.mcw-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.05) 35%,rgba(255,255,255,.0) 60%,#fff 100%);pointer-events:none;}' +
+    '.mcw-body{padding:0 22px 22px;}' +
+    '.mcw-badge{position:relative;z-index:2;width:60px;height:60px;margin:-34px auto 12px;border-radius:50%;background:linear-gradient(135deg,#FF6347,#FF8C6B);display:flex;align-items:center;justify-content:center;border:4px solid #fff;box-shadow:0 10px 24px rgba(255,99,71,.45);}' +
+    '.mcw-badge svg{width:26px;height:26px;}' +
     '.mcw-title{margin:0;font-size:20px;font-weight:800;color:#1f2937;letter-spacing:-.2px;}' +
     '.mcw-sub{margin:6px 0 18px;font-size:12px;line-height:1.5;color:#6b7280;}' +
     '.mcw-list{display:flex;flex-direction:column;gap:10px;}' +
@@ -41,6 +49,7 @@
     '.mcw-go:active{transform:scale(.97);}' +
     '.mcw-root.mcw-out .mcw-backdrop{animation:mcwFadeOut ' + CLOSE_MS + 'ms ease both;}' +
     '.mcw-root.mcw-out .mcw-card{animation:mcwCardOut ' + CLOSE_MS + 'ms cubic-bezier(.4,0,1,1) both;}' +
+    '@keyframes mcwZoom{from{transform:scale(1.12)}to{transform:scale(1)}}' +
     '@keyframes mcwFade{from{opacity:0}to{opacity:1}}' +
     '@keyframes mcwFadeOut{from{opacity:1}to{opacity:0}}' +
     '@keyframes mcwCardIn{from{opacity:0;transform:translateY(28px) scale(.92)}to{opacity:1;transform:none}}' +
@@ -77,6 +86,10 @@
     root.innerHTML =
       '<div class="mcw-backdrop"></div>' +
       '<div class="mcw-card">' +
+        '<div class="mcw-hero">' +
+          '<img src="' + HERO_IMAGE + '" alt="" decoding="async" onload="this.classList.add(\'is-loaded\')" onerror="this.style.display=\'none\'">' +
+        '</div>' +
+        '<div class="mcw-body">' +
         '<div class="mcw-badge">' + ICONS.support + '</div>' +
         '<h2 class="mcw-title" id="mcwTitle">Support &amp; Community</h2>' +
         '<p class="mcw-sub">Get help, news and updates from the Milecapita team.</p>' +
@@ -86,6 +99,7 @@
           link(2, CONTACTS.phoneLink, '#FF6347', ICONS.phone, 'Customer Service', CONTACTS.phoneDisplay, false) +
         '</div>' +
         '<button type="button" class="mcw-go" id="mcwContinue">Continue to App</button>' +
+        '</div>' +
       '</div>';
 
     document.body.appendChild(root);
