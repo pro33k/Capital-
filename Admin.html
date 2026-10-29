@@ -1,866 +1,1071 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Milecapita | Admin Console</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style>
-/* ═══════════ THEME TOKENS ═══════════ */
-:root{
-  --bg:#070b12;
-  --panel:#0f1622;
-  --panel-2:#131c2a;
-  --raise:#1a2536;
-  --line:rgba(148,163,184,.10);
-  --line2:rgba(148,163,184,.18);
-  --tx:#eef2f7;
-  --tx-2:#b8c4d4;
-  --mut:#7d8a9e;
-  --dim:#54607a;
-  --brand:#ff6b4a;
-  --brand2:#ff9478;
-  --brand-s:rgba(255,107,74,.15);
-  --ok:#3ddc97;
-  --ok-s:rgba(61,220,151,.12);
-  --warn:#fbbf24;
-  --warn-s:rgba(251,191,36,.12);
-  --bad:#fb7185;
-  --bad-s:rgba(251,113,133,.12);
-  --info:#60a5fa;
-  --info-s:rgba(96,165,250,.12);
-  --r:22px;
-  --grad:linear-gradient(135deg,#ff6b4a 0%,#ff9478 100%);
-  --shadow-card:0 1px 0 rgba(255,255,255,.04) inset, 0 20px 40px -22px rgba(0,0,0,.65);
-}
-*{box-sizing:border-box;margin:0}
-html,body{height:100%}
-body{
-  font-family:Inter,system-ui,sans-serif;color:var(--tx);font-size:14px;line-height:1.5;
-  -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
-  background:
-    radial-gradient(1200px 620px at 82% -12%, rgba(255,107,74,.14), transparent 62%),
-    radial-gradient(900px 480px at -8% 108%, rgba(255,148,120,.08), transparent 62%),
-    linear-gradient(180deg,#070b12 0%,#0a101a 45%,#070b12 100%);
-  background-attachment: fixed;
-}
-button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:none}
-.hidden{display:none!important}
-svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
-:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:8px}
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Milecapita Admin Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: { extend: { colors: { tomato: '#FF6347' } } }
+    }
+  </script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-/* ═══════════ FIELDS ═══════════ */
-.field{display:block;margin-bottom:16px}
-.field>span{display:block;font-size:12.5px;font-weight:600;color:var(--mut);margin-bottom:8px;letter-spacing:.15px}
-.inp{
-  width:100%;background:#0a0f1a;border:1.5px solid var(--line2);border-radius:14px;
-  padding:12px 14px;color:var(--tx);transition:border-color .15s,box-shadow .15s,background .15s;
-}
-.inp::placeholder{color:#4a5568}
-.inp:hover{border-color:rgba(148,163,184,.28)}
-.inp:focus{outline:0;border-color:var(--brand);background:#0a101c;box-shadow:0 0 0 4px var(--brand-s)}
-select.inp option{background:var(--panel)}
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in-up { animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
-/* ═══════════ BUTTONS ═══════════ */
-.btn{
-  display:inline-flex;align-items:center;justify-content:center;gap:8px;
-  padding:10px 18px;border-radius:14px;font-weight:700;font-size:13px;
-  border:1.5px solid var(--line2);background:var(--raise);color:var(--tx);
-  transition:background .15s,transform .1s,border-color .15s,box-shadow .15s;
-  letter-spacing:.1px;
-}
-.btn:hover{background:#22304a;border-color:rgba(148,163,184,.32)}
-.btn:active{transform:scale(.97)}
-.btn:disabled{opacity:.45;cursor:not-allowed}
-.btn.pri{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 12px 24px -12px rgba(255,107,74,.85),0 1px 0 rgba(255,255,255,.18) inset}
-.btn.pri:hover{filter:brightness(1.06);box-shadow:0 14px 28px -12px rgba(255,107,74,.9)}
-.btn.ok{background:var(--ok-s);border-color:rgba(61,220,151,.35);color:var(--ok)}
-.btn.ok:hover{background:rgba(61,220,151,.22)}
-.btn.warn{background:var(--warn-s);border-color:rgba(251,191,36,.35);color:var(--warn)}
-.btn.warn:hover{background:rgba(251,191,36,.22)}
-.btn.bad{background:var(--bad-s);border-color:rgba(251,113,133,.35);color:var(--bad)}
-.btn.bad:hover{background:rgba(251,113,133,.22)}
-.btn.sm{padding:7px 14px;font-size:12px;border-radius:12px}
-.btn.full{width:100%;padding:12px}
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.08); opacity: 0.85; }
+    }
+    .animate-pulse-glow { animation: pulseGlow 2s infinite ease-in-out; }
 
-/* ═══════════ PILLS ═══════════ */
-.pill{
-  display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:99px;
-  font-size:11.5px;font-weight:700;letter-spacing:.15px;
-}
-.pill.ok{background:var(--ok-s);color:var(--ok)}
-.pill.warn{background:var(--warn-s);color:var(--warn)}
-.pill.bad{background:var(--bad-s);color:var(--bad)}
-.pill.info{background:var(--info-s);color:var(--info)}
+    .glass-card {
+      background: rgba(17, 24, 39, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 99, 71, 0.25);
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+    }
+    .glass-card:hover {
+      border-color: rgba(255, 99, 71, 0.5);
+      box-shadow: 0 15px 30px -5px rgba(255, 99, 71, 0.15), 0 10px 12px -5px rgba(0, 0, 0, 0.4);
+    }
 
-/* ═══════════ CARDS ═══════════ */
-.card{
-  background:linear-gradient(180deg,var(--panel-2) 0%,var(--panel) 100%);
-  border:1px solid var(--line);
-  border-radius:var(--r);
-  box-shadow:var(--shadow-card);
-}
-.card-h{
-  padding:18px 24px;border-bottom:1px solid var(--line);
-  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
-}
-.card-h h3{font-size:14.5px;font-weight:700;letter-spacing:.1px}
-.card-b{padding:24px}
-.empty{padding:48px 16px;text-align:center;color:var(--dim);font-size:13px}
+    .custom-select {
+      background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%239ca3af' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+      background-position: right 0.75rem center;
+      background-repeat: no-repeat;
+      background-size: 1.25em 1.25em;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+    .custom-select option { background-color: #111827; color: #f3f4f6; padding: 12px; }
 
-/* ═══════════ SWITCH ═══════════ */
-.switch{position:relative;display:inline-block;width:46px;height:26px;cursor:pointer;flex-shrink:0}
-.switch input{opacity:0;width:0;height:0;position:absolute}
-.switch span{position:absolute;inset:0;background:var(--line2);border-radius:99px;transition:background .25s}
-.switch span::before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:transform .25s;box-shadow:0 2px 4px rgba(0,0,0,.3)}
-.switch input:checked+span{background:var(--grad)}
-.switch input:checked+span::before{transform:translateX(20px)}
-
-/* ═══════════ SETTINGS ROW ═══════════ */
-.trow{
-  display:flex;align-items:center;justify-content:space-between;gap:16px;
-  padding:16px 0;border-bottom:1px solid var(--line);cursor:pointer;
-  transition:padding-left .15s;
-}
-.trow:hover{padding-left:4px}
-.trow:last-of-type{border:0}
-.trow b{display:block;font-weight:700;font-size:13.5px}
-.trow small{color:var(--mut);font-size:12px;display:block;margin-top:2px}
-
-/* ═══════════ CHIPS ═══════════ */
-.chips{display:flex;flex-wrap:wrap;gap:6px;min-height:32px}
-.chip{
-  display:inline-flex;align-items:center;gap:6px;
-  background:rgba(255,255,255,.03);border:1px solid var(--line2);
-  border-radius:99px;padding:6px 14px;font-size:12px;font-weight:600;color:var(--mut);
-  transition:all .15s;
-}
-.chip:hover{background:rgba(255,255,255,.06);color:var(--tx-2)}
-.chip.on{background:var(--brand-s);border-color:var(--brand);color:var(--brand);font-weight:700}
-
-/* ═══════════ LOGIN ═══════════ */
-#loginScreen{
-  position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;
-  background:
-    radial-gradient(900px 500px at 50% -10%, rgba(255,107,74,.28), transparent 62%),
-    radial-gradient(700px 420px at 100% 105%, rgba(255,148,120,.12), transparent 60%),
-    linear-gradient(180deg,#070b12 0%,#0d131e 55%,#070b12 100%);
-}
-.login{
-  width:100%;max-width:400px;padding:36px;border-radius:26px;
-  background:linear-gradient(180deg,#101a2a 0%,#0c1320 100%);
-  border:1px solid rgba(255,255,255,.07);
-  box-shadow:0 30px 60px -22px rgba(0,0,0,.75),0 1px 0 rgba(255,255,255,.06) inset;
-}
-.logo{
-  width:60px;height:60px;border-radius:18px;background:var(--grad);
-  display:grid;place-items:center;margin-bottom:22px;
-  box-shadow:0 14px 28px -12px rgba(255,107,74,.85),0 1px 0 rgba(255,255,255,.24) inset;
-  color:#fff;font-weight:800;font-size:26px;letter-spacing:-.02em;
-}
-.logo img{width:40px;height:40px;object-fit:contain}
-.login h2{font-size:24px;font-weight:800;letter-spacing:-.025em}
-.login p.s{color:var(--mut);margin:6px 0 26px;font-size:13px}
-#loginError{background:var(--bad-s);color:var(--bad);font-size:12.5px;padding:11px 14px;border-radius:12px;margin-bottom:14px;border:1px solid rgba(251,113,133,.22)}
-
-/* ═══════════ APP SHELL ═══════════ */
-#adminPanel{display:flex;height:100%;overflow:hidden}
-aside{
-  width:264px;flex:none;margin:16px 0 16px 16px;
-  background:linear-gradient(180deg,#0f1622 0%,#0b121d 100%);
-  border:1px solid var(--line);
-  border-radius:26px;display:flex;flex-direction:column;overflow:hidden;
-  box-shadow:0 20px 40px -20px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.03) inset;
-}
-.brand{
-  height:74px;display:flex;align-items:center;gap:12px;padding:0 22px;
-  font-weight:800;font-size:16px;letter-spacing:-.01em;
-  border-bottom:1px solid var(--line);
-}
-.brand-mark{
-  width:34px;height:34px;border-radius:10px;background:var(--grad);
-  display:grid;place-items:center;color:#fff;font-weight:800;font-size:16px;
-  box-shadow:0 10px 20px -10px rgba(255,107,74,.9);
-}
-.brand img{width:34px;height:34px;border-radius:10px;background:#fff;padding:2px}
-nav{flex:1;padding:10px 12px;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
-nav::-webkit-scrollbar{width:6px}
-nav::-webkit-scrollbar-thumb{background:rgba(148,163,184,.16);border-radius:6px}
-.tab{
-  display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:14px;
-  color:var(--mut);font-weight:600;font-size:13.5px;text-align:left;width:100%;
-  transition:background .15s,color .15s;
-}
-.tab:hover{background:rgba(255,255,255,.04);color:var(--tx)}
-.tab.on{background:var(--grad);color:#fff;box-shadow:0 12px 24px -14px rgba(255,107,74,.9),0 1px 0 rgba(255,255,255,.2) inset}
-.tab .n{margin-left:auto;background:#fff;color:var(--brand);font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px}
-.tab svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.side-f{padding:14px;border-top:1px solid var(--line)}
-.side-user{
-  padding:2px 8px 12px;font-size:12px;color:var(--mut);word-break:break-all;
-  display:flex;align-items:center;gap:8px;
-}
-.side-user::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);flex:none}
-
-main{flex:1;min-width:0;display:flex;flex-direction:column;height:100%}
-.top{
-  height:76px;flex:none;display:flex;align-items:center;justify-content:space-between;
-  padding:0 36px;gap:12px;
-}
-.top h1{font-size:24px;font-weight:800;color:#fff;letter-spacing:-.025em}
-.content{
-  flex:1;min-height:0;overflow-y:auto;
-  padding:8px 36px 28px;display:flex;flex-direction:column;gap:16px;
-}
-.content::-webkit-scrollbar{width:8px}
-.content::-webkit-scrollbar-thumb{background:rgba(148,163,184,.14);border-radius:8px}
-.content::-webkit-scrollbar-thumb:hover{background:rgba(148,163,184,.24)}
-
-/* ═══════════ ROW ITEMS ═══════════ */
-.row-item{
-  padding:16px 22px;border-bottom:1px solid var(--line);
-  display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;
-  transition:background .15s;
-}
-.row-item:hover{background:rgba(255,255,255,.02)}
-.row-item:last-child{border-bottom:0}
-.row-main{min-width:0;flex:1 1 260px}
-.row-amt{font-weight:800;font-size:16px;letter-spacing:-.015em}
-.row-sub{color:var(--mut);font-size:12px;margin-top:3px}
-.row-sub2{color:var(--dim);font-size:11.5px;margin-top:2px}
-.row-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-
-/* ═══════════ TOASTS ═══════════ */
-#toasts{
-  position:fixed;bottom:22px;right:22px;z-index:60;
-  display:flex;flex-direction:column;gap:10px;pointer-events:none;max-width:calc(100vw - 32px);
-}
-.toast{
-  background:#111a29;border:1px solid var(--line2);border-left:3px solid var(--ok);
-  padding:13px 17px;border-radius:14px;font-size:13px;font-weight:600;
-  box-shadow:0 16px 34px -14px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.04) inset;
-  animation:tin .22s cubic-bezier(.4,0,.2,1);max-width:340px;
-}
-.toast.bad{border-left-color:var(--bad)}
-.toast.warn{border-left-color:var(--warn)}
-@keyframes tin{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
-
-/* ═══════════ MOBILE SIDEBAR ═══════════ */
-.menu-toggle{
-  display:none;align-items:center;justify-content:center;
-  width:42px;height:42px;border-radius:14px;
-  background:rgba(255,255,255,.04);border:1px solid var(--line2);
-  color:#fff;flex:none;backdrop-filter:blur(8px);transition:background .15s;
-}
-.menu-toggle:hover{background:rgba(255,255,255,.09)}
-.menu-toggle svg{width:20px;height:20px}
-.backdrop{
-  display:none;position:fixed;inset:0;z-index:44;
-  background:rgba(0,0,0,.65);backdrop-filter:blur(3px);
-  opacity:0;transition:opacity .25s ease;
-}
-.backdrop.show{display:block;opacity:1}
-body.sidebar-open{overflow:hidden}
-
-@media (max-width:900px){
-  #adminPanel{display:block;height:100%;overflow:hidden}
-  aside{
-    position:fixed;top:12px;left:12px;bottom:12px;margin:0;
-    width:min(288px,86vw);z-index:45;
-    transform:translateX(calc(-100% - 24px));
-    transition:transform .32s cubic-bezier(.4,0,.2,1);
-    box-shadow:0 30px 60px -20px rgba(0,0,0,.9);
-  }
-  aside.open{transform:translateX(0)}
-  main{height:100%;overflow:hidden}
-  .content{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 16px 24px}
-  .menu-toggle{display:inline-flex}
-  .top{height:64px;padding:0 16px;gap:12px}
-  .top h1{font-size:19px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .card{border-radius:20px}
-  .card-b{padding:18px}
-  .card-h{padding:16px 18px}
-  .row-item{padding:14px 16px}
-}
-
-@media (max-width:480px){
-  .top h1{font-size:17px}
-  .brand{padding:0 16px;height:64px;font-size:15px}
-  nav{padding:6px 10px}
-  .tab{padding:11px 12px;font-size:13px}
-  .login{padding:28px;border-radius:22px}
-  #toasts{left:16px;right:16px;bottom:16px}
-  .toast{max-width:none}
-}
-</style>
+    /* Sidebar drawer: sits inside the phone-width column, slides in from the left */
+    .sb-wrap { position: fixed; top: 0; bottom: 0; left: max(0px, calc((100vw - 28rem) / 2)); width: min(100vw, 28rem); z-index: 40; overflow: hidden; pointer-events: none; }
+    .sb-wrap.open { pointer-events: auto; }
+    .sb-backdrop { position: absolute; inset: 0; background: rgba(3, 7, 18, 0.66); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); opacity: 0; transition: opacity .3s ease; }
+    .sb-wrap.open .sb-backdrop { opacity: 1; }
+    .sb-panel { position: absolute; top: 0; bottom: 0; left: 0; width: min(288px, 84%); background: rgba(10, 14, 24, 0.97); border-right: 1px solid rgba(255, 99, 71, 0.28); border-radius: 0 28px 28px 0; box-shadow: 18px 0 40px -12px rgba(0, 0, 0, 0.6); transform: translateX(-104%); transition: transform .38s cubic-bezier(0.32, 0.72, 0, 1); will-change: transform; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .sb-wrap.open .sb-panel { transform: none; }
+    body.sb-lock { overflow: hidden; }
+    #menuBtn line { transform-origin: 12px 12px; transition: transform .3s ease, opacity .2s ease; }
+    #menuBtn[aria-expanded="true"] .mb-l1 { transform: translateY(6px) rotate(45deg); }
+    #menuBtn[aria-expanded="true"] .mb-l2 { opacity: 0; }
+    #menuBtn[aria-expanded="true"] .mb-l3 { transform: translateY(-6px) rotate(-45deg); }
+    @media (prefers-reduced-motion: reduce) {
+      .sb-panel, .sb-backdrop, #menuBtn line { transition-duration: .01ms !important; }
+    }
+  </style>
 </head>
-<body>
+<body class="bg-gray-950 flex justify-center min-h-screen font-sans">
 
-<!-- ═══════════════ LOGIN ═══════════════ -->
-<div id="loginScreen">
-  <form class="login card" id="loginForm">
-    <div class="logo">M</div>
-    <h2>Admin console</h2>
-    <p class="s">Milecapita back office · staff only</p>
-    <div id="loginError" class="hidden"></div>
-    <label class="field">
-      <span>Email</span>
-      <input class="inp" id="email" type="email" autocomplete="username" required placeholder="admin@melicapita.com">
-    </label>
-    <label class="field">
-      <span>Password</span>
-      <input class="inp" id="password" type="password" autocomplete="current-password" required placeholder="••••••••">
-    </label>
-    <button class="btn pri full" type="submit" id="loginBtn">Sign in</button>
-  </form>
-</div>
+  <div class="w-full max-w-md bg-gradient-to-b from-[#FF6347] via-[#FF8C6B] to-gray-950 text-gray-900 flex flex-col min-h-screen relative shadow-2xl overflow-x-hidden">
 
-<!-- ═══════════════ ADMIN PANEL ═══════════════ -->
-<div id="adminPanel" class="hidden">
+    <!-- LOGIN SCREEN -->
+    <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 w-full">
+      <div class="glass-card rounded-3xl p-6 w-full max-w-sm space-y-4 text-center shadow-2xl fade-in-up">
+        <div class="w-16 h-16 bg-gradient-to-br from-[#FF8C6B] to-[#FF6347] rounded-2xl flex items-center justify-center mx-auto shadow-lg shadow-tomato/30 border border-white/20">
+          <img src="https://i.ibb.co/wZXxTC0g/ei-1790277686905-removebg-preview.png" alt="Logo" class="w-10 h-10 object-contain drop-shadow">
+        </div>
+        <div>
+          <h2 class="text-lg font-bold text-white">Milecapita Admin</h2>
+          <p class="text-[11px] text-gray-400">Sign in with Supabase credentials</p>
+        </div>
 
-  <aside id="sidebar">
-    <div class="brand">
-      <span class="brand-mark">M</span>
-      Milecapita
-    </div>
-    <nav>
-      <button class="tab on" data-tab="withdrawals">
-        <svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-        Withdrawals
-        <span class="n hidden" id="navPending">0</span>
-      </button>
-      <button class="tab" data-tab="deposits">
-        <svg viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
-        Deposits
-      </button>
-      <button class="tab" data-tab="users">
-        <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13A4 4 0 0 1 16 11"/></svg>
-        Users
-      </button>
-      <button class="tab" data-tab="settings">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-        Settings
-      </button>
-    </nav>
-    <div class="side-f">
-      <div class="side-user" id="sideUser"></div>
-      <button class="btn bad full" id="signOutBtn">Sign out</button>
-    </div>
-  </aside>
+        <div class="space-y-3 text-left pt-2">
+          <div>
+            <label class="text-[10px] uppercase font-bold text-gray-400 ml-1">Email</label>
+            <input type="email" id="adminUser" placeholder="email" class="w-full bg-gray-900/80 border border-gray-700/80 text-white rounded-xl p-3 text-xs focus:outline-none focus:border-tomato focus:ring-1 focus:ring-tomato transition-all mt-1">
+          </div>
+          <div>
+            <label class="text-[10px] uppercase font-bold text-gray-400 ml-1">Password</label>
+            <input type="password" id="adminPass" placeholder="••••••••" class="w-full bg-gray-900/80 border border-gray-700/80 text-white rounded-xl p-3 text-xs focus:outline-none focus:border-tomato focus:ring-1 focus:ring-tomato transition-all mt-1">
+          </div>
+        </div>
 
-  <div class="backdrop" id="backdrop"></div>
+        <p id="loginError" class="text-xs text-rose-400 hidden font-medium"></p>
 
-  <main>
-    <div class="top">
-      <div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1">
-        <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu" aria-expanded="false">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-            <path d="M4 7h16M4 12h16M4 17h16"/>
-          </svg>
-        </button>
-        <h1 id="pageTitle">Withdrawals</h1>
-      </div>
-      <div style="display:flex;align-items:center;gap:10px">
-        <button class="btn sm" id="refreshBtn">
-          <svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg>
-          Refresh
-        </button>
+        <button id="loginBtn" onclick="adminLogin()" class="w-full bg-gradient-to-r from-tomato to-orange-500 hover:from-orange-500 hover:to-tomato text-white font-bold py-3 rounded-xl text-xs shadow-lg shadow-tomato/30 transition-all transform active:scale-95">Login to Admin</button>
       </div>
     </div>
 
-    <div class="content">
+    <!-- ADMIN PANEL -->
+    <div id="adminPanel" class="hidden min-h-screen flex-col w-full">
+      <header class="flex-shrink-0 flex justify-between items-center py-3 px-4 bg-white/10 backdrop-blur-md z-30 border-b border-white/20 shadow-sm sticky top-0">
+        <div class="flex items-center space-x-3">
+          <button id="menuBtn" onclick="toggleSidebar()" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false" class="relative w-10 h-10 flex-shrink-0 flex items-center justify-center rounded-xl bg-white/20 hover:bg-white/30 border border-white/30 text-white transition-all active:scale-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line class="mb-l1" x1="4" y1="6" x2="20" y2="6"/><line class="mb-l2" x1="4" y1="12" x2="20" y2="12"/><line class="mb-l3" x1="4" y1="18" x2="20" y2="18"/></svg>
+            <span id="menuDot" class="hidden absolute -top-1 -right-1 w-3 h-3 rounded-full bg-white border-2 border-tomato"></span>
+          </button>
+          <div>
+            <h1 class="font-bold text-sm text-white tracking-tight drop-shadow-sm">Admin Dashboard</h1>
+            <p class="text-[9px] text-emerald-300 font-bold flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> Live System Active
+            </p>
+          </div>
+        </div>
+        <span id="navTitle" class="text-[11px] font-bold text-white bg-white/15 border border-white/25 px-3 py-1 rounded-xl max-w-[40%] truncate">Overview</span>
+      </header>
 
-      <!-- Withdrawals -->
-      <section id="view-withdrawals">
-        <div class="card">
-          <div class="card-h">
-            <h3>Withdrawal requests</h3>
-            <div class="chips" id="wdFilters">
-              <button class="chip on" data-filter="Pending">Pending</button>
-              <button class="chip" data-filter="Completed">Completed</button>
-              <button class="chip" data-filter="Failed">Failed</button>
-              <button class="chip" data-filter="all">All</button>
+      <!-- SIDEBAR (slide-out drawer) -->
+      <div id="sidebarWrap" class="sb-wrap">
+        <div class="sb-backdrop"></div>
+        <aside id="sidebar" class="sb-panel flex flex-col" aria-label="Admin menu">
+          <div class="flex items-center justify-between px-4 pt-5 pb-4">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#FF8C6B] to-[#FF6347] border border-white/20 flex items-center justify-center shadow-lg shadow-tomato/30">
+                <img src="https://i.ibb.co/wZXxTC0g/ei-1790277686905-removebg-preview.png" alt="Milecapita" class="w-7 h-7 object-contain">
+              </div>
+              <div>
+                <p class="text-sm font-extrabold text-white leading-tight">Milecapita</p>
+                <p class="text-[10px] text-gray-400 font-medium">Admin console</p>
+              </div>
+            </div>
+            <button onclick="closeSidebar()" aria-label="Close menu" class="w-9 h-9 flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 text-gray-300 transition-all active:scale-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+          </div>
+
+          <nav class="flex-1 overflow-y-auto no-scrollbar px-3 py-2 space-y-1.5">
+          <button data-tab="overview" onclick="switchAdminTab('overview')" class="admin-tab bg-tomato text-white shadow-md flex items-center gap-3 w-full px-3.5 py-3 rounded-2xl text-[13px] font-bold text-left transition-all active:scale-[.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70">
+            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+            <span>Overview</span>
+          </button>
+          <button data-tab="pending" onclick="switchAdminTab('pending')" class="admin-tab text-white/80 hover:text-white flex items-center gap-3 w-full px-3.5 py-3 rounded-2xl text-[13px] font-bold text-left transition-all active:scale-[.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70">
+            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            <span>Pending transactions</span><span id="navBadgePending" class="hidden ml-auto min-w-[20px] text-center bg-white text-tomato text-[10px] font-extrabold px-1.5 py-0.5 rounded-full">0</span>
+          </button>
+          <button data-tab="users" onclick="switchAdminTab('users')" class="admin-tab text-white/80 hover:text-white flex items-center gap-3 w-full px-3.5 py-3 rounded-2xl text-[13px] font-bold text-left transition-all active:scale-[.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70">
+            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+            <span>Users</span>
+          </button>
+          <button data-tab="notifs" onclick="switchAdminTab('notifs')" class="admin-tab text-white/80 hover:text-white flex items-center gap-3 w-full px-3.5 py-3 rounded-2xl text-[13px] font-bold text-left transition-all active:scale-[.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70">
+            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+            <span>Notifications</span>
+          </button>
+          <button data-tab="settings" onclick="switchAdminTab('settings')" class="admin-tab text-white/80 hover:text-white flex items-center gap-3 w-full px-3.5 py-3 rounded-2xl text-[13px] font-bold text-left transition-all active:scale-[.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70">
+            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+            <span>Settings</span>
+          </button>
+          </nav>
+
+          <div class="p-4 border-t border-white/10 space-y-3">
+            <div class="min-w-0">
+              <p class="text-[10px] text-gray-500 font-medium">Signed in as</p>
+              <p id="sbEmail" class="text-xs font-bold text-white truncate"></p>
+            </div>
+            <button onclick="adminLogout()" class="w-full flex items-center justify-center gap-2 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 py-2.5 rounded-xl text-xs font-bold transition-all active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+              Logout
+            </button>
+          </div>
+        </aside>
+      </div>
+
+      <main class="p-4 flex-1 w-full space-y-5 pb-10">
+
+        <!-- TAB: OVERVIEW -->
+        <div id="tab-overview" class="tab-content space-y-4 fade-in-up">
+          <div class="grid grid-cols-2 gap-3.5">
+            <div class="glass-card rounded-2xl p-4 shadow-xl transition-all duration-200 transform hover:-translate-y-1 relative overflow-hidden group">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Total Users</span>
+                <div class="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-400 shadow-inner group-hover:scale-110 transition-transform">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                </div>
+              </div>
+              <p id="statTotalUsers" class="text-2xl font-black text-white">0</p>
+            </div>
+
+            <div class="glass-card rounded-2xl p-4 shadow-xl transition-all duration-200 transform hover:-translate-y-1 relative overflow-hidden group">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Total Balances</span>
+                <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-400 shadow-inner group-hover:scale-110 transition-transform">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </div>
+              </div>
+              <p id="statTotalBalance" class="text-base font-black text-emerald-400">UGX 0</p>
+            </div>
+
+            <div class="glass-card rounded-2xl p-4 shadow-xl transition-all duration-200 transform hover:-translate-y-1 relative overflow-hidden group">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Pending Deposits</span>
+                <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-400 shadow-inner group-hover:scale-110 transition-transform">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                </div>
+              </div>
+              <p id="statPendingDeposits" class="text-2xl font-black text-amber-400">0</p>
+            </div>
+
+            <div class="glass-card rounded-2xl p-4 shadow-xl transition-all duration-200 transform hover:-translate-y-1 relative overflow-hidden group">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Pending Withdrawals</span>
+                <div class="w-9 h-9 rounded-xl bg-rose-500/20 border border-rose-400/30 flex items-center justify-center text-rose-400 shadow-inner group-hover:scale-110 transition-transform">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                </div>
+              </div>
+              <p id="statPendingWithdrawals" class="text-2xl font-black text-rose-400">0</p>
+            </div>
+
+            <div class="glass-card rounded-2xl p-4 shadow-xl transition-all duration-200 transform hover:-translate-y-1 relative overflow-hidden group">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Active Laptops</span>
+                <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-sky-400 shadow-inner group-hover:scale-110 transition-transform">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                </div>
+              </div>
+              <p id="statActiveInvestments" class="text-2xl font-black text-sky-400">0</p>
+            </div>
+
+            <div class="glass-card rounded-2xl p-4 shadow-xl transition-all duration-200 transform hover:-translate-y-1 relative overflow-hidden group">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Ref Balances</span>
+                <div class="w-9 h-9 rounded-xl bg-purple-500/20 border border-purple-400/30 flex items-center justify-center text-purple-400 shadow-inner group-hover:scale-110 transition-transform">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path></svg>
+                </div>
+              </div>
+              <p id="statReferral" class="text-base font-black text-purple-400">UGX 0</p>
             </div>
           </div>
-          <div id="wdList"></div>
-        </div>
-      </section>
 
-      <!-- Deposits -->
-      <section id="view-deposits" class="hidden">
-        <div class="card">
-          <div class="card-h"><h3>Deposits</h3><span class="pill info" id="depCount">—</span></div>
-          <div id="depList"></div>
+          <div class="glass-card rounded-2xl p-4 shadow-xl space-y-3">
+            <h3 class="text-xs font-bold text-gray-300 uppercase tracking-wider flex items-center justify-between">
+              <span class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-tomato" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                Recent System Activity
+              </span>
+              <span class="w-2 h-2 rounded-full bg-tomato animate-ping"></span>
+            </h3>
+            <div id="recentActivity" class="space-y-2"></div>
+          </div>
         </div>
-      </section>
 
-      <!-- Users -->
-      <section id="view-users" class="hidden">
-        <div class="card">
-          <div class="card-h"><h3>Users</h3><span class="pill info" id="userCount">—</span></div>
-          <div id="userList"></div>
+        <!-- TAB: PENDING TRANSACTIONS -->
+        <div id="tab-pending" class="tab-content hidden space-y-5 fade-in-up">
+          <div class="space-y-3">
+            <h3 class="text-xs font-bold text-amber-300 uppercase tracking-wider flex items-center gap-2">
+              <div class="w-6 h-6 rounded-lg bg-amber-500/20 border border-amber-400/30 flex items-center justify-center">
+                <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+              </div>
+              Pending Deposits
+            </h3>
+            <div id="pendingDeposits" class="space-y-2.5"></div>
+          </div>
+
+          <div class="space-y-3">
+            <h3 class="text-xs font-bold text-rose-300 uppercase tracking-wider flex items-center gap-2">
+              <div class="w-6 h-6 rounded-lg bg-rose-500/20 border border-rose-400/30 flex items-center justify-center">
+                <svg class="w-3.5 h-3.5 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+              </div>
+              Pending Withdrawals
+            </h3>
+            <div id="pendingWithdrawals" class="space-y-2.5"></div>
+          </div>
         </div>
-      </section>
 
-      <!-- Settings -->
-      <section id="view-settings" class="hidden">
-        <div class="card">
-          <div class="card-h"><h3>Global settings</h3></div>
-          <div class="card-b" id="settingsBody"></div>
+        <!-- TAB: USERS -->
+        <div id="tab-users" class="tab-content hidden space-y-3.5 fade-in-up">
+          <div class="relative">
+            <input type="text" id="userSearch" oninput="renderUsers()" placeholder="Search username or email..." class="w-full bg-gray-900/90 border border-tomato/30 text-white rounded-xl py-3 pl-10 pr-4 text-xs focus:outline-none focus:border-tomato transition-all shadow-md">
+            <svg class="w-4 h-4 text-gray-400 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+          </div>
+          <div id="usersList" class="space-y-3"></div>
         </div>
-      </section>
 
+        <!-- TAB: NOTIFICATIONS -->
+        <div id="tab-notifs" class="tab-content hidden space-y-4 fade-in-up">
+          <div class="glass-card p-4 rounded-2xl shadow-xl space-y-4">
+            <h3 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2 border-b border-gray-800 pb-2">
+              <svg class="w-4 h-4 text-tomato" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path></svg>
+              Broadcast Notification
+            </h3>
+
+            <div>
+              <label class="text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-1.5 block">Recipient</label>
+              <div class="relative">
+                <select id="notifTarget" class="custom-select w-full bg-gray-900/90 border border-gray-700/80 text-white text-xs font-medium rounded-xl p-3 focus:outline-none focus:border-tomato focus:ring-1 focus:ring-tomato transition-all pr-8 shadow-sm cursor-pointer">
+                  <option value="all">🌐 All Users</option>
+                  <option value="__custom">👤 Specific User</option>
+                </select>
+              </div>
+            </div>
+
+            <input type="text" id="notifCustomUser" placeholder="Enter username..." class="hidden w-full bg-gray-900 border border-gray-700/80 text-white text-xs rounded-xl p-3 focus:outline-none focus:border-tomato">
+
+            <div>
+              <label class="text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-1.5 block">Notification Type</label>
+              <input type="hidden" id="notifType" value="info">
+              <div class="grid grid-cols-3 gap-2">
+                <label onclick="selectNotifType('info')" id="type-info" class="flex flex-col items-center justify-center p-2.5 rounded-xl border border-sky-500/50 bg-sky-950/30 text-sky-400 cursor-pointer transition-all active:scale-95 text-center">
+                  <div class="w-2.5 h-2.5 rounded-full bg-sky-400 mb-1 shadow-sm shadow-sky-400/50"></div>
+                  <span class="text-[11px] font-bold">Info</span>
+                  <span class="text-[9px] text-gray-400">Blue</span>
+                </label>
+
+                <label onclick="selectNotifType('success')" id="type-success" class="flex flex-col items-center justify-center p-2.5 rounded-xl border border-gray-800 bg-gray-900/60 text-gray-400 hover:border-emerald-500/40 cursor-pointer transition-all active:scale-95 text-center">
+                  <div class="w-2.5 h-2.5 rounded-full bg-emerald-400 mb-1 opacity-40"></div>
+                  <span class="text-[11px] font-bold">Success</span>
+                  <span class="text-[9px] text-gray-500">Green</span>
+                </label>
+
+                <label onclick="selectNotifType('warning')" id="type-warning" class="flex flex-col items-center justify-center p-2.5 rounded-xl border border-gray-800 bg-gray-900/60 text-gray-400 hover:border-rose-500/40 cursor-pointer transition-all active:scale-95 text-center">
+                  <div class="w-2.5 h-2.5 rounded-full bg-rose-400 mb-1 opacity-40"></div>
+                  <span class="text-[11px] font-bold">Warning</span>
+                  <span class="text-[9px] text-gray-500">Red</span>
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label class="text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-1.5 block">Title</label>
+              <input type="text" id="notifTitle" placeholder="Announcement title" class="w-full bg-gray-900 border border-gray-700/80 text-white text-xs rounded-xl p-3 focus:outline-none focus:border-tomato">
+            </div>
+
+            <div>
+              <label class="text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-1.5 block">Message</label>
+              <textarea id="notifMessage" rows="3" placeholder="Message content..." class="w-full bg-gray-900 border border-gray-700/80 text-white text-xs rounded-xl p-3 focus:outline-none focus:border-tomato"></textarea>
+            </div>
+
+            <button onclick="sendNotification()" class="w-full bg-gradient-to-r from-tomato to-orange-500 hover:from-orange-500 hover:to-tomato text-white text-xs font-bold py-3 rounded-xl shadow-lg shadow-tomato/20 transition-all active:scale-95">Broadcast Message</button>
+          </div>
+
+          <div class="glass-card p-4 rounded-2xl shadow-xl space-y-3">
+            <div class="flex justify-between items-center">
+              <h3 class="text-xs font-bold text-white uppercase tracking-wider">History</h3>
+              <button onclick="openConfirmModal('clearNotifs')" class="text-rose-400 text-xs hover:underline">Clear All</button>
+            </div>
+            <div id="notifHistory" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- TAB: SETTINGS -->
+        <div id="tab-settings" class="tab-content hidden space-y-4 fade-in-up">
+          <div class="glass-card p-4 rounded-2xl shadow-xl space-y-3.5">
+            <h3 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
+              <svg class="w-4 h-4 text-tomato" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+              Global Financial Settings
+            </h3>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-[9px] text-gray-400 uppercase font-bold">Welcome Bonus (UGX)</label>
+                <input type="number" id="setWelcomeBonus" class="w-full bg-gray-900 border border-gray-700/80 text-white text-xs rounded-xl p-2.5 mt-1 focus:outline-none focus:border-tomato">
+              </div>
+              <div>
+                <label class="text-[9px] text-gray-400 uppercase font-bold">Daily Rate (0.20 = 20%)</label>
+                <input type="number" step="0.01" id="setDailyRate" class="w-full bg-gray-900 border border-gray-700/80 text-white text-xs rounded-xl p-2.5 mt-1 focus:outline-none focus:border-tomato">
+              </div>
+              <div>
+                <label class="text-[9px] text-gray-400 uppercase font-bold">Ref Rate (0.15 = 15%)</label>
+                <input type="number" step="0.01" id="setLevel1" class="w-full bg-gray-900 border border-gray-700/80 text-white text-xs rounded-xl p-2.5 mt-1 focus:outline-none focus:border-tomato">
+              </div>
+              <div>
+                <label class="text-[9px] text-gray-400 uppercase font-bold">Min Withdrawal (UGX)</label>
+                <input type="number" id="setMinWithdrawal" class="w-full bg-gray-900 border border-gray-700/80 text-white text-xs rounded-xl p-2.5 mt-1 focus:outline-none focus:border-tomato">
+              </div>
+              <div class="col-span-2">
+                <label class="text-[9px] text-gray-400 uppercase font-bold">Signup Referral Bonus (UGX)</label>
+                <input type="number" id="setReferralBonus" class="w-full bg-gray-900 border border-gray-700/80 text-white text-xs rounded-xl p-2.5 mt-1 focus:outline-none focus:border-tomato">
+              </div>
+            </div>
+
+            <hr class="border-gray-800 my-3">
+
+            <div class="space-y-3">
+              <div class="flex justify-between items-center">
+                <h4 class="text-xs font-bold text-white uppercase">Payment Providers</h4>
+                <button onclick="addProvider()" class="bg-gray-800 text-emerald-400 hover:bg-gray-700 text-xs px-3 py-1 rounded-lg border border-gray-700 transition-all">+ Add</button>
+              </div>
+              <div id="providersList" class="space-y-2.5"></div>
+            </div>
+
+            <button onclick="saveAllSettings()" class="w-full bg-gradient-to-r from-tomato to-orange-500 hover:from-orange-500 hover:to-tomato text-white text-xs font-bold py-3 rounded-xl shadow-lg shadow-tomato/20 transition-all active:scale-95">Save Global Settings</button>
+          </div>
+        </div>
+
+      </main>
     </div>
-  </main>
-</div>
+  </div>
 
-<div id="toasts"></div>
-
-<script>
-/* ═══════════════════════════════════════════════════════════
-   EDIT THESE TWO LINES
-   ═══════════════════════════════════════════════════════════ */
-const SUPABASE_URL      = 'https://YOUR-PROJECT-ref.supabase.co';
-const SUPABASE_ANON_KEY = 'YOUR-ANON-PUBLIC-KEY';
-/* ═══════════════════════════════════════════════════════════ */
-
-const ADMIN_EMAIL = 'admin@melicapita.com';
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-// ── helpers ─────────────────────────────────────────────────
-const $  = (s, r=document) => r.querySelector(s);
-const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
-const ugx = (n) => 'UGX ' + Math.round(Number(n) || 0).toLocaleString();
-const when = (iso) => iso
-  ? new Date(iso).toLocaleString([], { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' })
-  : '—';
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const pillClass = (s) => ({
-  pending:'warn', completed:'ok', failed:'bad', processing:'info',
-}[String(s||'').toLowerCase()] || 'info');
-
-function toast(msg, kind = 'ok') {
-  const el = document.createElement('div');
-  el.className = 'toast' + (kind !== 'ok' ? ' ' + kind : '');
-  el.textContent = msg;
-  $('#toasts').appendChild(el);
-  setTimeout(() => el.remove(), 3800);
-}
-
-// ── state ───────────────────────────────────────────────────
-const state = {
-  user: null,
-  tab: 'withdrawals',
-  wdFilter: 'Pending',
-  tx: [],
-  users: [],
-  settings: {},
-  userMap: new Map(),
-  loading: false,
-};
-
-// ── auth ────────────────────────────────────────────────────
-async function init() {
-  const { data: { session } } = await sb.auth.getSession();
-  if (session?.user) handleUser(session.user);
-  else showLogin();
-
-  sb.auth.onAuthStateChange((_e, s) => {
-    if (s?.user) handleUser(s.user);
-    else showLogin();
-  });
-}
-
-function handleUser(user) {
-  if (user.email !== ADMIN_EMAIL) {
-    $('#loginError').textContent = 'This account is not an admin.';
-    $('#loginError').classList.remove('hidden');
-    sb.auth.signOut();
-    return;
-  }
-  state.user = user;
-  $('#sideUser').textContent = user.email;
-  $('#loginScreen').classList.add('hidden');
-  $('#adminPanel').classList.remove('hidden');
-  loadAll();
-}
-
-function showLogin() {
-  state.user = null;
-  $('#adminPanel').classList.add('hidden');
-  $('#loginScreen').classList.remove('hidden');
-}
-
-$('#loginForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const btn = $('#loginBtn');
-  const err = $('#loginError');
-  btn.disabled = true; btn.textContent = 'Signing in…';
-  err.classList.add('hidden');
-  const { error } = await sb.auth.signInWithPassword({
-    email: $('#email').value.trim(),
-    password: $('#password').value,
-  });
-  btn.disabled = false; btn.textContent = 'Sign in';
-  if (error) {
-    err.textContent = error.message;
-    err.classList.remove('hidden');
-  }
-});
-
-$('#signOutBtn').addEventListener('click', () => sb.auth.signOut());
-$('#refreshBtn').addEventListener('click', () => loadAll());
-
-// ── data loading ────────────────────────────────────────────
-async function loadAll() {
-  state.loading = true;
-  $('#refreshBtn').disabled = true;
-  try {
-    const [txR, usR, stR] = await Promise.all([
-      sb.from('transactions').select('*')
-        .in('type', ['Withdrawal','Deposit'])
-        .order('created_at', { ascending: false })
-        .limit(500),
-      sb.from('users').select('*').limit(2000),
-      sb.from('settings').select('value').eq('key','global').maybeSingle(),
-    ]);
-    if (txR.error) throw txR.error;
-    if (usR.error) throw usR.error;
-    state.tx = txR.data || [];
-    state.users = usR.data || [];
-    state.settings = stR.data?.value || {};
-    state.userMap = new Map(state.users.map(u => [u.id, u]));
-    renderNavBadge();
-    renderCurrentView();
-  } catch (e) {
-    toast('Load failed: ' + e.message, 'bad');
-  } finally {
-    state.loading = false;
-    $('#refreshBtn').disabled = false;
-  }
-}
-
-function renderNavBadge() {
-  const pending = state.tx.filter(t =>
-    t.type === 'Withdrawal' && String(t.status).toLowerCase() === 'pending'
-  ).length;
-  const badge = $('#navPending');
-  badge.textContent = pending;
-  badge.classList.toggle('hidden', pending === 0);
-}
-
-// ── routing ─────────────────────────────────────────────────
-function setTab(tab) {
-  state.tab = tab;
-  $$('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === tab));
-  ['withdrawals','deposits','users','settings'].forEach(k => {
-    $('#view-' + k).classList.toggle('hidden', k !== tab);
-  });
-  const titles = { withdrawals:'Withdrawals', deposits:'Deposits', users:'Users', settings:'Settings' };
-  $('#pageTitle').textContent = titles[tab] || '';
-  renderCurrentView();
-  if (window.matchMedia('(max-width:900px)').matches) closeSidebar();
-}
-
-function renderCurrentView() {
-  if (state.tab === 'withdrawals') renderWithdrawals();
-  else if (state.tab === 'deposits') renderDeposits();
-  else if (state.tab === 'users') renderUsers();
-  else if (state.tab === 'settings') renderSettings();
-}
-
-// ── Withdrawals ─────────────────────────────────────────────
-function renderWithdrawals() {
-  const el = $('#wdList');
-  let rows = state.tx.filter(t => t.type === 'Withdrawal');
-  if (state.wdFilter !== 'all') {
-    rows = rows.filter(t => String(t.status).toLowerCase() === state.wdFilter.toLowerCase());
-  }
-  if (!rows.length) {
-    el.innerHTML = '<div class="empty">No withdrawals here.</div>';
-    return;
-  }
-  el.innerHTML = rows.slice(0, 300).map(wdRow).join('');
-  $$('[data-approve]', el).forEach(b => b.addEventListener('click', () => approveWd(b.dataset.approve)));
-  $$('[data-reject]',  el).forEach(b => b.addEventListener('click', () => rejectWd(b.dataset.reject)));
-}
-
-function wdRow(t) {
-  const st = String(t.status || '');
-  const isPending = st.toLowerCase() === 'pending';
-  const net = Number(t.net_amount) || (Number(t.amount) - Number(t.fee || 0)) || 0;
-  const u = state.userMap.get(t.user_id);
-  const who = u?.email || u?.phone || (t.user_id ? t.user_id.slice(0,8) : '—');
-  return `
-    <div class="row-item">
-      <div class="row-main">
-        <div class="row-amt">${ugx(net)}</div>
-        <div class="row-sub">${esc(t.id)} · ${esc(t.phone || '')} · ${esc(t.network || '')}</div>
-        <div class="row-sub2">${esc(who)} · ${when(t.created_at)} · fee ${ugx(t.fee)}</div>
+  <!-- CREDIT/DEBIT MODAL -->
+  <div id="creditModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl p-6 w-full max-w-sm space-y-4 shadow-2xl fade-in-up">
+      <div class="flex justify-between items-center">
+        <h3 id="creditModalTitle" class="text-sm font-bold text-white">Adjust Balance</h3>
+        <button onclick="document.getElementById('creditModal').classList.add('hidden')" class="text-gray-400 hover:text-white">✕</button>
       </div>
-      <div class="row-actions">
-        <span class="pill ${pillClass(st)}">${esc(st)}</span>
-        ${isPending ? `
-          <button class="btn sm ok" data-approve="${t.id}">Approve</button>
-          <button class="btn sm bad" data-reject="${t.id}">Reject</button>
-        ` : ''}
-      </div>
-    </div>`;
-}
-
-async function approveWd(id) {
-  const tx = state.tx.find(t => t.id === id);
-  if (!tx) return;
-  const net = Number(tx.net_amount) || (Number(tx.amount) - Number(tx.fee || 0)) || 0;
-  const ok = confirm(
-    `MARK AS PAID?\n\n` +
-    `Send ${ugx(net)} to:\n${tx.phone}  (${tx.network || 'network'})\n\n` +
-    `Only click OK after you've already sent the money.\n` +
-    `This marks the withdrawal Completed and cannot be undone.`
-  );
-  if (!ok) return;
-  try {
-    await callEdge('approve-withdrawal', { tx_id: id });
-    toast('Withdrawal marked Completed ✓', 'ok');
-    loadAll();
-  } catch (e) {
-    toast('Approve failed: ' + e.message, 'bad');
-  }
-}
-
-async function rejectWd(id) {
-  const tx = state.tx.find(t => t.id === id);
-  if (!tx) return;
-  const reason = prompt(
-    `Reject this withdrawal and refund ${ugx(tx.amount)} to the user?\n\nReason (internal only):`,
-    'Rejected by admin'
-  );
-  if (reason === null) return;
-  try {
-    await callEdge('reject-withdrawal', { tx_id: id, reason });
-    toast('Withdrawal rejected & refunded', 'ok');
-    loadAll();
-  } catch (e) {
-    toast('Reject failed: ' + e.message, 'bad');
-  }
-}
-
-// ── Deposits ────────────────────────────────────────────────
-function renderDeposits() {
-  const el = $('#depList');
-  const rows = state.tx.filter(t => t.type === 'Deposit').slice(0, 300);
-  $('#depCount').textContent = rows.length + ' shown';
-  if (!rows.length) {
-    el.innerHTML = '<div class="empty">No deposits yet.</div>';
-    return;
-  }
-  el.innerHTML = rows.map(t => {
-    const st = String(t.status || '');
-    const u = state.userMap.get(t.user_id);
-    const who = u?.email || u?.phone || (t.user_id ? t.user_id.slice(0,8) : '—');
-    return `
-      <div class="row-item">
-        <div class="row-main">
-          <div class="row-amt">${ugx(t.amount)}</div>
-          <div class="row-sub">${esc(t.id)} · ${esc(t.phone || '')}</div>
-          <div class="row-sub2">${esc(who)} · ${when(t.created_at)}</div>
+      <div class="text-center py-1">
+        <div id="creditModalIcon" class="w-12 h-12 rounded-2xl bg-tomato/20 border border-tomato/30 flex items-center justify-center mx-auto text-tomato text-xl">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
         </div>
-        <div class="row-actions">
-          <span class="pill ${pillClass(st)}">${esc(st)}</span>
-        </div>
-      </div>`;
-  }).join('');
-}
-
-// ── Users ───────────────────────────────────────────────────
-function renderUsers() {
-  const el = $('#userList');
-  const rows = state.users.slice(0, 300);
-  $('#userCount').textContent = rows.length + ' shown';
-  if (!rows.length) {
-    el.innerHTML = '<div class="empty">No users yet.</div>';
-    return;
-  }
-  el.innerHTML = rows.map(u => `
-    <div class="row-item">
-      <div class="row-main">
-        <div style="font-weight:700">${esc(u.email || '—')}</div>
-        <div class="row-sub">${esc(u.phone || '')} · ${esc(u.id?.slice(0,8) || '')}</div>
-        <div class="row-sub2">joined ${when(u.created_at)}</div>
+        <p id="creditModalUser" class="text-xs text-gray-300 mt-2 font-medium"></p>
       </div>
-      <div class="row-actions" style="flex-direction:column;align-items:flex-end;gap:2px">
-        <span class="pill ok">Bal ${ugx(u.balance)}</span>
-        <span class="pill info" style="font-size:11px">Ref ${ugx(u.referral_balance)}</span>
-        <span class="pill warn" style="font-size:11px">Dep ${ugx(u.total_deposited)}</span>
+      <div>
+        <label class="text-[10px] text-gray-400 uppercase font-bold">Amount (UGX)</label>
+        <input type="number" id="creditAmount" placeholder="Enter amount..." class="w-full bg-gray-900 border border-gray-700/80 text-white text-sm rounded-xl p-3 mt-1 focus:outline-none focus:border-tomato">
       </div>
-    </div>`).join('');
-}
+      <div class="flex gap-2">
+        <button onclick="document.getElementById('creditModal').classList.add('hidden')" class="flex-1 bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold py-3 rounded-xl text-xs transition-all">Cancel</button>
+        <button id="creditConfirmBtn" onclick="confirmCredit()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-xs transition-all shadow-md active:scale-95">Confirm</button>
+      </div>
+    </div>
+  </div>
 
-// ── Settings ────────────────────────────────────────────────
-function renderSettings() {
-  const S = state.settings;
-  const el = $('#settingsBody');
-  el.innerHTML = `
-    <div class="trow" data-toggle="maintenanceMode">
-      <div><b>Maintenance mode</b><small>Block all deposits & withdrawals</small></div>
-      <label class="switch"><input type="checkbox" ${S.maintenanceMode ? 'checked' : ''}><span></span></label>
+  <!-- GENERIC CONFIRMATION MODAL -->
+  <div id="confirmModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl p-6 w-full max-w-sm space-y-4 text-center shadow-2xl fade-in-up">
+      <h3 id="confirmTitle" class="text-sm font-bold text-white">Are you sure?</h3>
+      <p id="confirmBody" class="text-xs text-gray-300 leading-relaxed"></p>
+      <div class="flex gap-2 pt-1">
+        <button onclick="document.getElementById('confirmModal').classList.add('hidden')" class="flex-1 bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold py-3 rounded-xl text-xs transition-all">Cancel</button>
+        <button id="confirmActionBtn" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white font-bold py-3 rounded-xl text-xs transition-all shadow-md active:scale-95">Proceed</button>
+      </div>
     </div>
-    <div class="trow" data-toggle="depositEnabled">
-      <div><b>Deposits enabled</b><small>Users can start new deposits</small></div>
-      <label class="switch"><input type="checkbox" ${S.depositEnabled !== false ? 'checked' : ''}><span></span></label>
-    </div>
-    <div class="trow" data-toggle="withdrawalEnabled">
-      <div><b>Withdrawals enabled</b><small>Users can request withdrawals</small></div>
-      <label class="switch"><input type="checkbox" ${S.withdrawalEnabled !== false ? 'checked' : ''}><span></span></label>
-    </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-top:22px">
-      <label class="field"><span>Min deposit (UGX)</span>
-        <input class="inp" type="number" id="minDeposit" value="${S.minDeposit || 15000}">
-      </label>
-      <label class="field"><span>Min withdrawal (UGX)</span>
-        <input class="inp" type="number" id="minWithdrawal" value="${S.minWithdrawal || 7000}">
-      </label>
-      <label class="field"><span>Withdrawal fee rate (0–1)</span>
-        <input class="inp" type="number" step="0.01" id="withdrawalFeeRate" value="${S.withdrawalFeeRate ?? 0.10}">
-      </label>
-    </div>
-    <button class="btn pri" id="saveSettingsBtn">Save settings</button>
-  `;
+  </div>
 
-  $$('[data-toggle]', el).forEach(row => {
-    const cb = row.querySelector('input[type=checkbox]');
-    row.addEventListener('click', (ev) => {
-      if (ev.target !== cb && ev.target.tagName !== 'LABEL' && ev.target.tagName !== 'SPAN') {
-        cb.checked = !cb.checked;
+  <!-- ALERT MODAL -->
+  <div id="adminMessage" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl p-6 w-full max-w-sm text-center space-y-4 shadow-2xl fade-in-up">
+      <h3 id="adminMsgTitle" class="text-sm font-bold text-white">Notification</h3>
+      <p id="adminMsgBody" class="text-xs text-gray-300 leading-relaxed"></p>
+      <button onclick="document.getElementById('adminMessage').classList.add('hidden')" class="w-full bg-gradient-to-r from-tomato to-orange-500 text-white font-bold py-3 rounded-xl text-xs shadow-md transition-all active:scale-95">OK</button>
+    </div>
+  </div>
+
+  <!-- SCRIPT LOGIC -->
+  <script type="module">
+    import { supabase } from './supabase-config.js';
+
+    const ADMIN_EMAIL = 'admin@melicapita.com'; // Make sure this matches the email you create in Supabase Auth
+
+    let ADMIN_DATA = null;
+    let ALL_USERS = {};
+    let ALL_SETTINGS = {};
+    let ALL_NOTIFS = [];
+    let POLL_INTERVAL = null;
+    let currentActionUid = null, currentActionType = null;
+
+    function updateNavBadges(count) {
+      const badge = document.getElementById("navBadgePending");
+      const dot = document.getElementById("menuDot");
+      badge.textContent = count > 99 ? "99+" : String(count);
+      badge.classList.toggle("hidden", !count);
+      dot.classList.toggle("hidden", !count);
+    }
+
+    function formatUGX(n) { return parseFloat(n || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }); }
+    function showAdminMessage(t, b) {
+      document.getElementById("adminMsgTitle").innerText = t;
+      document.getElementById("adminMsgBody").innerText = b;
+      document.getElementById("adminMessage").classList.remove("hidden");
+    }
+
+    // =================================================================
+    // DATA LOAD (polling every 15s)
+    // =================================================================
+    async function loadAdminData() {
+      try {
+        // 1. Fetch Users
+        const { data: users, error: uErr } = await supabase.from('users').select('*');
+        if (uErr) throw uErr;
+        
+        ALL_USERS = {};
+        (users || []).forEach(u => {
+          ALL_USERS[u.id] = {
+            uid: u.id, username: u.username, email: u.email, phone: u.phone,
+            balance: parseFloat(u.balance) || 0, referralBalance: parseFloat(u.referral_balance) || 0,
+            totalDeposited: parseFloat(u.total_deposited) || 0, referredBy: u.referred_by
+          };
+        });
+
+        // 2. Fetch Transactions
+        const { data: txs } = await supabase.from('transactions').select('*').order('created_at', { ascending: false }).limit(500);
+        
+        // 3. Fetch Notifications
+        const { data: notifs } = await supabase.from('notifications').select('*').order('sent_at', { ascending: false }).limit(100);
+        ALL_NOTIFS = notifs || [];
+
+        // 4. Fetch Active Laptops Count
+        const { count: laptopCount } = await supabase.from('active_laptops').select('id', { count: 'exact', head: true });
+
+        // 5. Fetch Settings
+        const { data: settingsData } = await supabase.from('settings').select('value').eq('key', 'global').single();
+        ALL_SETTINGS = settingsData?.value || {};
+
+        // Process Pending
+        const pending = { deposits: [], withdrawals: [] };
+        (txs || []).forEach(t => {
+          if (t.status === 'Pending' || t.status === 'Processing') {
+            const item = {
+              id: t.id, user_id: t.user_id, type: t.type,
+              amount: parseFloat(t.amount), status: t.status,
+              phone: t.phone, network: t.network,
+              date: t.created_at,
+              user: ALL_USERS[t.user_id]?.username || '?'
+            };
+            if (t.type === 'Deposit') pending.deposits.push(item);
+            if (t.type === 'Withdrawal') pending.withdrawals.push(item);
+          }
+        });
+
+        // Calculate Stats
+        const usersOut = Object.values(ALL_USERS);
+        const totalBalance = usersOut.reduce((s, u) => s + u.balance + u.referralBalance, 0);
+        const totalReferral = usersOut.reduce((s, u) => s + u.referralBalance, 0);
+
+        ADMIN_DATA = {
+          users: usersOut,
+          pending,
+          recentActivity: (txs || []).slice(0, 20).map(t => ({
+            id: t.id, type: t.type, amount: parseFloat(t.amount), status: t.status,
+            date: t.created_at, user: ALL_USERS[t.user_id]?.username || '?'
+          })),
+          notifications: ALL_NOTIFS,
+          settings: ALL_SETTINGS,
+          stats: {
+            totalUsers: usersOut.length,
+            totalBalance,
+            totalReferral,
+            activeLaptops: laptopCount || 0,
+            pendingDeposits: pending.deposits.length,
+            pendingWithdrawals: pending.withdrawals.length
+          }
+        };
+
+        updateNavBadges(pending.deposits.length + pending.withdrawals.length);
+        renderDashboard();
+        renderUsers();
+        renderPending();
+        renderNotifHistory();
+        loadSettingsForm();
+      } catch (e) {
+        console.error('Load admin data:', e);
       }
-      ev.preventDefault();
-      commitToggle(row.dataset.toggle, cb.checked, cb);
+    }
+
+    function startPolling() {
+      if (POLL_INTERVAL) clearInterval(POLL_INTERVAL);
+      POLL_INTERVAL = setInterval(loadAdminData, 15000);
+    }
+    function stopPolling() {
+      if (POLL_INTERVAL) { clearInterval(POLL_INTERVAL); POLL_INTERVAL = null; }
+    }
+
+    // =================================================================
+    // AUTH
+    // =================================================================
+    window.adminLogin = async function () {
+      const email = document.getElementById("adminUser").value.trim();
+      const pass = document.getElementById("adminPass").value.trim();
+      const btn = document.getElementById("loginBtn");
+      const err = document.getElementById("loginError");
+
+      if (!email || !pass) { 
+        err.innerText = "Enter email and password"; 
+        err.classList.remove("hidden"); 
+        return; 
+      }
+      
+      btn.innerText = "Verifying..."; 
+      btn.disabled = true; 
+      err.classList.add("hidden");
+
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password: pass });
+        
+        if (error) throw new Error(error.message);
+        
+        if (data.user.email !== ADMIN_EMAIL) {
+          await supabase.auth.signOut();
+          throw new Error('Not an admin account');
+        }
+
+        // FORCE OPEN PANEL ON SUCCESS
+        document.getElementById("loginScreen").classList.add("hidden");
+        document.getElementById("adminPanel").classList.remove("hidden");
+        document.getElementById("adminPanel").classList.add("flex");
+        
+        await loadAdminData();
+        startPolling();
+
+      } catch (e) {
+        err.innerText = e.message; 
+        err.classList.remove("hidden");
+        btn.innerText = "Login to Admin";
+        btn.disabled = false;
+      }
+    };
+
+    window.adminLogout = async function () {
+      stopPolling();
+      await supabase.auth.signOut();
+      location.reload();
+    };
+
+    supabase.auth.onAuthStateChange(async (event, session) => {
+      if (session && session.user.email === ADMIN_EMAIL) {
+        document.getElementById("loginScreen").classList.add("hidden");
+        document.getElementById("adminPanel").classList.remove("hidden");
+        document.getElementById("adminPanel").classList.add("flex");
+        await loadAdminData();
+        startPolling();
+      } else {
+        document.getElementById("loginScreen").classList.remove("hidden");
+        document.getElementById("adminPanel").classList.add("hidden");
+        stopPolling();
+      }
     });
-  });
 
-  $('#saveSettingsBtn').addEventListener('click', saveNumericSettings);
-}
+    // =================================================================
+    // SIDEBAR
+    // =================================================================
+    const SECTION_TITLES = { overview: "Overview", pending: "Pending transactions", users: "Users", notifs: "Notifications", settings: "Settings" };
+    const sbWrap = document.getElementById("sidebarWrap");
+    const sbPanel = document.getElementById("sidebar");
+    const menuBtn = document.getElementById("menuBtn");
+    const sidebarOpen = () => sbWrap.classList.contains("open");
 
-async function commitToggle(key, val, cb) {
-  const prev = state.settings;
-  const next = { ...prev, [key]: val };
-  try {
-    const { error } = await sb.from('settings').upsert({ key:'global', value: next });
-    if (error) throw error;
-    state.settings = next;
-    toast(`${labelFor(key)} ${val ? 'ON' : 'OFF'}`, 'ok');
-  } catch (e) {
-    cb.checked = !val;
-    toast(e.message, 'bad');
-  }
-}
+    function setSidebar(open) {
+      sbWrap.classList.toggle("open", open);
+      document.body.classList.toggle("sb-lock", open);
+      menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+      if (open) {
+        sbPanel.removeAttribute("inert");
+        const active = sbPanel.querySelector(".admin-tab.bg-tomato");
+        if (active) active.focus({ preventScroll: true });
+      } else {
+        sbPanel.setAttribute("inert", "");
+      }
+    }
+    window.toggleSidebar = () => setSidebar(!sidebarOpen());
+    window.closeSidebar = () => setSidebar(false);
 
-async function saveNumericSettings() {
-  const next = {
-    ...state.settings,
-    minDeposit: Number($('#minDeposit').value) || 15000,
-    minWithdrawal: Number($('#minWithdrawal').value) || 7000,
-    withdrawalFeeRate: Math.max(0, Math.min(1, Number($('#withdrawalFeeRate').value) || 0.10)),
-  };
-  try {
-    const { error } = await sb.from('settings').upsert({ key:'global', value: next });
-    if (error) throw error;
-    state.settings = next;
-    toast('Settings saved ✓', 'ok');
-  } catch (e) {
-    toast(e.message, 'bad');
-  }
-}
+    sbPanel.setAttribute("inert", "");
+    document.getElementById("sbEmail").textContent = ADMIN_EMAIL;
+    sbWrap.addEventListener("click", (e) => { if (e.target.classList.contains("sb-backdrop")) setSidebar(false); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && sidebarOpen()) { setSidebar(false); menuBtn.focus(); }
+    });
 
-function labelFor(key) {
-  return {
-    maintenanceMode: 'Maintenance',
-    depositEnabled: 'Deposits',
-    withdrawalEnabled: 'Withdrawals',
-  }[key] || key;
-}
+    // Swipe the drawer to the left to close it
+    let swipeStartX = null;
+    sbPanel.addEventListener("touchstart", (e) => { swipeStartX = e.touches[0].clientX; }, { passive: true });
+    sbPanel.addEventListener("touchend", (e) => {
+      if (swipeStartX === null) return;
+      if (e.changedTouches[0].clientX - swipeStartX < -60) setSidebar(false);
+      swipeStartX = null;
+    }, { passive: true });
 
-// ── Edge function calls ─────────────────────────────────────
-async function callEdge(route, body) {
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session) throw new Error('Session expired — sign in again.');
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/api/${route}`, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${session.access_token}`,
-      'apikey': SUPABASE_ANON_KEY,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(body),
-  });
-  const out = await res.json().catch(() => ({}));
-  if (!res.ok || out.success === false) {
-    throw new Error(out.error || out.message || `Request failed (${res.status})`);
-  }
-  return out;
-}
+    // =================================================================
+    // TABS
+    // =================================================================
+    window.switchAdminTab = function (tab) {
+      document.querySelectorAll(".admin-tab").forEach(b => {
+        b.classList.remove("bg-tomato", "text-white", "shadow-md");
+        b.classList.add("text-white/80");
+        if (b.dataset.tab === tab) {
+          b.classList.add("bg-tomato", "text-white", "shadow-md");
+          b.classList.remove("text-white/80");
+        }
+      });
+      document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
+      const current = document.getElementById("tab-" + tab);
+      current.classList.remove("hidden");
+      current.classList.remove("fade-in-up");
+      void current.offsetWidth;
+      current.classList.add("fade-in-up");
+      document.getElementById("navTitle").textContent = SECTION_TITLES[tab] || "";
+      setSidebar(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
 
-// ── Sidebar toggle (mobile) ─────────────────────────────────
-const aside = $('#sidebar');
-const toggle = $('#menuToggle');
-const backdrop = $('#backdrop');
+    // =================================================================
+    // NOTIFICATION TYPE PICKER
+    // =================================================================
+    window.selectNotifType = function (type) {
+      document.getElementById("notifType").value = type;
+      const types = ['info', 'success', 'warning'];
+      types.forEach(t => {
+        const el = document.getElementById("type-" + t);
+        const dot = el.querySelector("div");
+        const subtext = el.querySelectorAll("span")[1];
+        if (t === type) {
+          if (t === 'info') el.className = "flex flex-col items-center justify-center p-2.5 rounded-xl border border-sky-500/50 bg-sky-950/30 text-sky-400 cursor-pointer transition-all active:scale-95 text-center";
+          else if (t === 'success') el.className = "flex flex-col items-center justify-center p-2.5 rounded-xl border border-emerald-500/50 bg-emerald-950/30 text-emerald-400 cursor-pointer transition-all active:scale-95 text-center";
+          else if (t === 'warning') el.className = "flex flex-col items-center justify-center p-2.5 rounded-xl border border-rose-500/50 bg-rose-950/30 text-rose-400 cursor-pointer transition-all active:scale-95 text-center";
+          dot.classList.remove("opacity-40");
+          if (subtext) subtext.classList.remove("text-gray-500");
+        } else {
+          el.className = "flex flex-col items-center justify-center p-2.5 rounded-xl border border-gray-800 bg-gray-900/60 text-gray-400 cursor-pointer transition-all active:scale-95 text-center";
+          dot.classList.add("opacity-40");
+          if (subtext) subtext.classList.add("text-gray-500");
+        }
+      });
+    };
 
-const isMobile = () => window.matchMedia('(max-width:900px)').matches;
+    // =================================================================
+    // DASHBOARD
+    // =================================================================
+    function renderDashboard() {
+      if (!ADMIN_DATA) return;
+      const s = ADMIN_DATA.stats;
+      document.getElementById("statTotalUsers").innerText = s.totalUsers;
+      document.getElementById("statTotalBalance").innerText = "UGX " + formatUGX(s.totalBalance);
+      document.getElementById("statPendingDeposits").innerText = s.pendingDeposits;
+      document.getElementById("statPendingWithdrawals").innerText = s.pendingWithdrawals;
+      document.getElementById("statActiveInvestments").innerText = s.activeLaptops;
+      document.getElementById("statReferral").innerText = "UGX " + formatUGX(s.totalReferral);
 
-function openSidebar() {
-  aside.classList.add('open');
-  backdrop.classList.add('show');
-  document.body.classList.add('sidebar-open');
-  toggle.setAttribute('aria-expanded', 'true');
-}
-function closeSidebar() {
-  aside.classList.remove('open');
-  backdrop.classList.remove('show');
-  document.body.classList.remove('sidebar-open');
-  toggle.setAttribute('aria-expanded', 'false');
-}
-function toggleSidebar() {
-  aside.classList.contains('open') ? closeSidebar() : openSidebar();
-}
+      const allTx = ADMIN_DATA.recentActivity || [];
+      const el = document.getElementById("recentActivity");
+      el.innerHTML = allTx.length === 0
+        ? `<p class="text-xs text-gray-500 text-center py-4">No activity</p>`
+        : allTx.map(tx => `
+            <div class="flex justify-between items-center bg-gray-900/60 hover:bg-gray-900/90 p-2.5 rounded-xl border border-gray-800 transition-all">
+              <div>
+                <p class="text-xs font-bold text-white">${tx.type} • ${tx.user}</p>
+                <p class="text-[10px] text-gray-400">${new Date(tx.date).toLocaleDateString()} • ${tx.id}</p>
+              </div>
+              <span class="text-xs font-bold ${tx.type === 'Deposit' ? 'text-emerald-400' : 'text-rose-400'}">UGX ${formatUGX(tx.amount)}</span>
+            </div>
+          `).join("");
+    }
 
-toggle.addEventListener('click', toggleSidebar);
-backdrop.addEventListener('click', closeSidebar);
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
-window.addEventListener('resize', () => { if (!isMobile()) closeSidebar(); });
+    // =================================================================
+    // USERS
+    // =================================================================
+    window.renderUsers = function () {
+      const search = (document.getElementById("userSearch").value || "").toLowerCase();
+      const c = document.getElementById("usersList");
+      const filtered = Object.keys(ALL_USERS).filter(uid => {
+        const u = ALL_USERS[uid];
+        return !search || (u.username || "").toLowerCase().includes(search) || (u.email || "").toLowerCase().includes(search);
+      });
+      if (filtered.length === 0) { c.innerHTML = `<p class="text-xs text-gray-400 text-center py-4">No users found</p>`; return; }
+      c.innerHTML = filtered.map(uid => {
+        const u = ALL_USERS[uid];
+        const total = (u.balance || 0) + (u.referralBalance || 0);
+        return `
+          <div class="glass-card rounded-2xl p-3.5 border border-tomato/30 shadow-md space-y-3">
+            <div class="flex justify-between items-start">
+              <div>
+                <h4 class="font-bold text-xs text-white">${u.username || 'No name'}</h4>
+                <p class="text-[10px] text-gray-400">${u.email || ''}<br>${u.phone || ''}</p>
+              </div>
+              <span class="text-xs text-emerald-400 font-bold bg-emerald-950/60 border border-emerald-800/50 px-2 py-0.5 rounded-lg">UGX ${formatUGX(total)}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="openCreditModal('${uid}','credit')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold py-2 rounded-xl shadow-sm transition-all active:scale-95">+ Credit</button>
+              <button onclick="openCreditModal('${uid}','debit')" class="bg-amber-600 hover:bg-amber-500 text-white text-[10px] font-bold py-2 rounded-xl shadow-sm transition-all active:scale-95">- Debit</button>
+              <button onclick="openConfirmModal('deleteUser','${uid}')" class="bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-bold py-2 rounded-xl shadow-sm transition-all active:scale-95">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    };
 
-// Swipe-left to close
-let tsx = 0, tsy = 0, tracking = false;
-aside.addEventListener('touchstart', (e) => {
-  if (!isMobile()) return;
-  const t = e.touches[0]; tsx = t.clientX; tsy = t.clientY; tracking = true;
-}, { passive: true });
-aside.addEventListener('touchend', (e) => {
-  if (!tracking) return; tracking = false;
-  const t = e.changedTouches[0];
-  const dx = t.clientX - tsx, dy = Math.abs(t.clientY - tsy);
-  if (dx < -60 && dy < 60) closeSidebar();
-});
+    // =================================================================
+    // CREDIT / DEBIT
+    // =================================================================
+    window.openCreditModal = function (uid, type) {
+      currentActionUid = uid;
+      currentActionType = type;
+      const u = ALL_USERS[uid];
+      document.getElementById("creditModalUser").innerText = u.username + " • Balance UGX " + formatUGX(u.balance || 0);
+      document.getElementById("creditAmount").value = "";
+      if (type === 'credit') {
+        document.getElementById("creditModalTitle").innerText = "Credit User";
+        document.getElementById("creditConfirmBtn").innerText = "Credit Now";
+        document.getElementById("creditConfirmBtn").className = "flex-1 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-bold py-3 rounded-xl text-xs shadow-md transition-all active:scale-95";
+      } else {
+        document.getElementById("creditModalTitle").innerText = "Debit User";
+        document.getElementById("creditConfirmBtn").innerText = "Debit Now";
+        document.getElementById("creditConfirmBtn").className = "flex-1 bg-gradient-to-r from-amber-500 to-amber-600 text-white font-bold py-3 rounded-xl text-xs shadow-md transition-all active:scale-95";
+      }
+      document.getElementById("creditModal").classList.remove("hidden");
+    };
 
-// ── Nav & filter wiring ─────────────────────────────────────
-$$('.tab').forEach(t => t.addEventListener('click', () => setTab(t.dataset.tab)));
+    window.confirmCredit = async function () {
+      const amount = parseFloat(document.getElementById("creditAmount").value);
+      if (!amount || amount <= 0) return showAdminMessage("Error", "Enter a valid amount");
+      const uid = currentActionUid;
+      const u = ALL_USERS[uid];
+      try {
+        const delta = currentActionType === 'credit' ? amount : -amount;
+        const newBal = Math.max(0, (u.balance || 0) + delta);
+        
+        const { error } = await supabase.from('users').update({ balance: newBal, last_updated: new Date().toISOString() }).eq('id', uid);
+        if (error) throw error;
 
-$$('#wdFilters .chip').forEach(btn => {
-  btn.addEventListener('click', () => {
-    $$('#wdFilters .chip').forEach(b => b.classList.toggle('on', b === btn));
-    state.wdFilter = btn.dataset.filter;
-    if (state.tab === 'withdrawals') renderWithdrawals();
-  });
-});
+        showAdminMessage(currentActionType === 'credit' ? "Credited" : "Debited", `Adjusted ${u.username} balance by UGX ${formatUGX(amount)}`);
+        document.getElementById("creditModal").classList.add("hidden");
+        loadAdminData();
+      } catch (e) {
+        showAdminMessage("Error", e.message);
+      }
+    };
 
-// ── Boot ────────────────────────────────────────────────────
-init();
+    // =================================================================
+    // CONFIRM DELETE / CLEAR NOTIFS
+    // =================================================================
+    window.openConfirmModal = function (action, uid = null) {
+      currentActionUid = uid;
+      currentActionType = action;
+      const titleEl = document.getElementById("confirmTitle");
+      const bodyEl = document.getElementById("confirmBody");
+      const btnEl = document.getElementById("confirmActionBtn");
+      if (action === 'deleteUser') {
+        const u = ALL_USERS[uid];
+        titleEl.innerText = "Delete " + (u.username || "user") + "?";
+        bodyEl.innerText = "This will permanently delete the user and all associated data.";
+        btnEl.innerText = "Delete User";
+        btnEl.onclick = confirmDeleteUser;
+      } else if (action === 'clearNotifs') {
+        titleEl.innerText = "Clear all notifications?";
+        bodyEl.innerText = "All sent notifications will be deleted permanently.";
+        btnEl.innerText = "Clear All";
+        btnEl.onclick = confirmClearNotifs;
+      }
+      document.getElementById("confirmModal").classList.remove("hidden");
+    };
 
-// Auto-refresh every 25s while signed in
-setInterval(() => {
-  if (state.user && !state.loading && !document.hidden) loadAll();
-}, 25000);
-</script>
+    window.confirmDeleteUser = async function () {
+      document.getElementById("confirmModal").classList.add("hidden");
+      if (!currentActionUid) return;
+      try {
+        const { error } = await supabase.from('users').delete().eq('id', currentActionUid);
+        if (error) throw error;
+        showAdminMessage("Deleted", "User deleted successfully");
+        loadAdminData();
+      } catch (e) {
+        showAdminMessage("Error", e.message);
+      }
+    };
+
+    window.confirmClearNotifs = async function () {
+      document.getElementById("confirmModal").classList.add("hidden");
+      try {
+        const { error } = await supabase.from('notifications').delete().not('id', 'is', null);
+        if (error) throw error;
+        showAdminMessage("Cleared", "All notifications deleted");
+        loadAdminData();
+      } catch (e) {
+        showAdminMessage("Error", e.message);
+      }
+    };
+
+    // =================================================================
+    // PENDING TX
+    // =================================================================
+    function renderPending() {
+      if (!ADMIN_DATA) return;
+      const depEl = document.getElementById("pendingDeposits");
+      const wdEl = document.getElementById("pendingWithdrawals");
+      const deps = ADMIN_DATA.pending.deposits || [];
+      const wds = ADMIN_DATA.pending.withdrawals || [];
+
+      depEl.innerHTML = deps.length === 0
+        ? `<p class="text-xs text-gray-400 text-center py-3 bg-gray-900/60 rounded-xl border border-gray-800">No pending deposits</p>`
+        : deps.map(d => `
+            <div class="glass-card rounded-2xl p-3 border border-amber-500/30 shadow-md space-y-2">
+              <div class="flex justify-between items-start">
+                <div>
+                  <p class="text-xs font-bold text-white">${d.user} - ${d.id}</p>
+                  <p class="text-[10px] text-gray-400">${new Date(d.date).toLocaleString()}</p>
+                </div>
+                <span class="text-xs font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-800/50 px-2 py-0.5 rounded-lg">UGX ${formatUGX(d.amount)}</span>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="approveTx('${d.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold py-2 rounded-xl transition-all active:scale-95">Approve</button>
+                <button onclick="rejectTx('${d.id}')" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-bold py-2 rounded-xl transition-all active:scale-95">Reject</button>
+              </div>
+            </div>
+          `).join("");
+
+      wdEl.innerHTML = wds.length === 0
+        ? `<p class="text-xs text-gray-400 text-center py-3 bg-gray-900/60 rounded-xl border border-gray-800">No pending withdrawals</p>`
+        : wds.map(d => `
+            <div class="glass-card rounded-2xl p-3 border border-rose-500/30 shadow-md space-y-2">
+              <div class="flex justify-between items-start">
+                <div>
+                  <p class="text-xs font-bold text-white">${d.user} - ${d.id}</p>
+                  <p class="text-[10px] text-gray-400">${new Date(d.date).toLocaleString()}</p>
+                </div>
+                <span class="text-xs font-bold text-rose-400 bg-rose-950/60 border border-rose-800/50 px-2 py-0.5 rounded-lg">UGX ${formatUGX(d.amount)}</span>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="approveTx('${d.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold py-2 rounded-xl transition-all active:scale-95">Mark as paid</button>
+                <button onclick="rejectTx('${d.id}')" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-bold py-2 rounded-xl transition-all active:scale-95">Reject + Refund</button>
+              </div>
+            </div>
+          `).join("");
+    }
+
+    // Approve / reject run on the server (admin check + service role), not from the browser.
+    async function adminAction(route, txId) {
+      const { data, error } = await supabase.functions.invoke("api/" + route, { body: { tx_id: txId } });
+      if (error) {
+        let msg = error.message;
+        try { const b = await error.context.json(); msg = b.error || b.message || msg; } catch (_) { /* keep default */ }
+        throw new Error(msg);
+      }
+      if (!data || !data.success) throw new Error((data && (data.error || data.message)) || "Action failed");
+      return data;
+    }
+
+    async function transactionType(txId) {
+      const { data: tx, error } = await supabase.from('transactions').select('type').eq('id', txId).single();
+      if (error || !tx) throw new Error("Transaction not found");
+      return tx.type;
+    }
+
+    window.approveTx = async function (txId) {
+      try {
+        const type = await transactionType(txId);
+        await adminAction(type === 'Deposit' ? 'approve-deposit' : 'approve-withdrawal', txId);
+        showAdminMessage(
+          type === 'Deposit' ? "Deposit credited" : "Marked as paid",
+          type === 'Deposit' ? "The deposit was added to the user's balance." : "The withdrawal is now Completed."
+        );
+        loadAdminData();
+      } catch (e) {
+        showAdminMessage("Error", e.message);
+      }
+    };
+
+    window.rejectTx = async function (txId) {
+      try {
+        const type = await transactionType(txId);
+        await adminAction(type === 'Deposit' ? 'reject-deposit' : 'reject-withdrawal', txId);
+        showAdminMessage("Rejected", type === 'Withdrawal' ? "Withdrawal rejected and the money was refunded." : "Deposit rejected.");
+        loadAdminData();
+      } catch (e) {
+        showAdminMessage("Error", e.message);
+      }
+    };
+
+    // =================================================================
+    // NOTIFICATIONS
+    // =================================================================
+    window.sendNotification = async function () {
+      const target = document.getElementById("notifTarget").value === "__custom"
+        ? document.getElementById("notifCustomUser").value.trim()
+        : "all";
+      const type = document.getElementById("notifType").value;
+      const title = document.getElementById("notifTitle").value.trim();
+      const message = document.getElementById("notifMessage").value.trim();
+      if (!target || !title || !message) return showAdminMessage("Error", "Fill all fields");
+      try {
+        const { error } = await supabase.from('notifications').insert({ target, type, title, message });
+        if (error) throw error;
+        
+        showAdminMessage("Sent", "Notification sent to " + target);
+        document.getElementById("notifTitle").value = "";
+        document.getElementById("notifMessage").value = "";
+        loadAdminData();
+      } catch (e) {
+        showAdminMessage("Error", e.message);
+      }
+    };
+
+    function renderNotifHistory() {
+      const c = document.getElementById("notifHistory");
+      if (ALL_NOTIFS.length === 0) {
+        c.innerHTML = `<p class="text-xs text-gray-400 text-center py-3">No notifications</p>`;
+        return;
+      }
+      c.innerHTML = ALL_NOTIFS.map(n => `
+        <div class="bg-gray-900/80 rounded-xl p-2.5 border border-gray-800">
+          <p class="text-xs font-bold text-white">${n.title}</p>
+          <p class="text-[10px] text-gray-300 mt-0.5">${n.message}</p>
+          <p class="text-[9px] text-gray-400 mt-1">To: ${n.target} • ${new Date(n.sent_at).toLocaleString()}</p>
+        </div>
+      `).join("");
+    }
+
+    // =================================================================
+    // SETTINGS
+    // =================================================================
+    function loadSettingsForm() {
+      document.getElementById("setWelcomeBonus").value = ALL_SETTINGS.welcomeBonus || 3000;
+      document.getElementById("setDailyRate").value = ALL_SETTINGS.dailyReturnRate || 0.20;
+      document.getElementById("setLevel1").value = ALL_SETTINGS.level1Commission || 0.15;
+      document.getElementById("setMinWithdrawal").value = ALL_SETTINGS.minWithdrawal || 7000;
+      document.getElementById("setReferralBonus").value = ALL_SETTINGS.referralBonus || 500;
+      renderProviders(ALL_SETTINGS.providers || []);
+    }
+
+    function renderProviders(providers) {
+      document.getElementById("providersList").innerHTML = providers.map((p, i) => `
+        <div class="bg-gray-900/80 rounded-xl p-3 border border-gray-800 space-y-2">
+          <div class="flex justify-between items-center">
+            <span class="text-[10px] font-bold text-tomato uppercase tracking-wider">Provider ${i + 1}</span>
+            <button onclick="removeProvider(${i})" class="text-rose-400 hover:text-rose-300 text-[10px]">Remove</button>
+          </div>
+          <input type="text" value="${p.number || ''}" onchange="updateProvider(${i},'number',this.value)" class="w-full bg-gray-950 border border-gray-800 text-white text-xs rounded-lg p-2 focus:outline-none focus:border-tomato" placeholder="Phone number">
+          <input type="text" value="${p.name || ''}" onchange="updateProvider(${i},'name',this.value)" class="w-full bg-gray-950 border border-gray-800 text-white text-xs rounded-lg p-2 focus:outline-none focus:border-tomato" placeholder="Account name">
+          <select onchange="updateProvider(${i},'network',this.value)" class="custom-select w-full bg-gray-950 border border-gray-800 text-white text-xs rounded-lg p-2 focus:outline-none focus:border-tomato">
+            <option value="MTN" ${p.network === "MTN" ? "selected" : ""}>MTN</option>
+            <option value="Airtel" ${p.network === "Airtel" ? "selected" : ""}>Airtel</option>
+          </select>
+        </div>
+      `).join("");
+    }
+
+    window.addProvider = function () {
+      if (!ALL_SETTINGS.providers) ALL_SETTINGS.providers = [];
+      ALL_SETTINGS.providers.push({ number: "", name: "", network: "MTN" });
+      renderProviders(ALL_SETTINGS.providers);
+    };
+    window.removeProvider = function (i) {
+      ALL_SETTINGS.providers.splice(i, 1);
+      renderProviders(ALL_SETTINGS.providers);
+    };
+    window.updateProvider = function (i, k, v) {
+      ALL_SETTINGS.providers[i][k] = v;
+    };
+
+    window.saveAllSettings = async function () {
+      const payload = {
+        welcomeBonus: parseFloat(document.getElementById("setWelcomeBonus").value) || 3000,
+        dailyReturnRate: parseFloat(document.getElementById("setDailyRate").value) || 0.20,
+        level1Commission: parseFloat(document.getElementById("setLevel1").value) || 0.15,
+        minWithdrawal: parseFloat(document.getElementById("setMinWithdrawal").value) || 7000,
+        referralBonus: parseFloat(document.getElementById("setReferralBonus").value) || 500,
+        providers: ALL_SETTINGS.providers || []
+      };
+      try {
+        const { error } = await supabase.from('settings').upsert({ key: 'global', value: payload }, { onConflict: 'key' });
+        if (error) throw error;
+        
+        showAdminMessage("Saved", "Global settings saved successfully");
+        loadAdminData();
+      } catch (e) {
+        showAdminMessage("Error", e.message);
+      }
+    };
+
+    // =================================================================
+    // INIT
+    // =================================================================
+    document.addEventListener("DOMContentLoaded", () => {
+      const sel = document.getElementById("notifTarget");
+      const inp = document.getElementById("notifCustomUser");
+      if (sel && inp) {
+        sel.addEventListener("change", () => {
+          if (sel.value === "__custom") inp.classList.remove("hidden");
+          else inp.classList.add("hidden");
+        });
+      }
+    });
+  </script>
 </body>
-</html>
+  </html>
