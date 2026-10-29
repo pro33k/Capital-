@@ -312,14 +312,14 @@ window.__go = (k, o) => go(k, o);
 VIEWS.home = async (opt) => {
   let s = opt.pre;
   if (!s || !s.series) { const r = await supabase.rpc('admin_stats'); if (r.error) throw r.error; s = r.data; }
-  setBadge('money', n(s.pending_withdrawals) + n(s.pending_deposits));
+  const w = n(s.pending_withdrawals);
+  setBadge('money', w);
   const series = s.series || [];
   const mx = Math.max(1, ...series.map(x => n(x.deposits)));
   const bars = series.map(x => `<div class="col"><i style="height:${Math.max(3, n(x.deposits)/mx*100)}%"></i><span>${esc(dow(x.day))}</span></div>`).join('');
-  const w = n(s.pending_withdrawals), d = n(s.pending_deposits);
-  const alerts = (w ? `<div class="alert" data-go="w"><div class="num">${w}</div><div class="grow"><b>Withdrawal request${w>1?'s':''} waiting</b><small>${ugx(s.pending_withdrawals_amount)} to send to members</small></div>${ic('chev')}</div>` : '')
-    + (d ? `<div class="alert" data-go="d"><div class="num">${d}</div><div class="grow"><b>Deposit${d>1?'s':''} not confirmed yet</b><small>Check if the member really paid</small></div>${ic('chev')}</div>` : '')
-    + (!w && !d ? `<div class="alert ok"><div class="num">✓</div><div class="grow"><b>All clear</b><small>Nothing is waiting for you right now</small></div></div>` : '');
+  const alerts = w
+    ? `<div class="alert" data-go="w"><div class="num">${w}</div><div class="grow"><b>Withdrawal request${w>1?'s':''} waiting</b><small>${ugx(s.pending_withdrawals_amount)} to send to members</small></div>${ic('chev')}</div>`
+    : `<div class="alert ok"><div class="num">✓</div><div class="grow"><b>All clear</b><small>Nothing is waiting for you right now</small></div></div>`;
   $('#view').innerHTML = `
     ${alerts}
     <div class="card"><h3>Today</h3><div class="sub">What happened since midnight</div>
@@ -340,7 +340,7 @@ VIEWS.home = async (opt) => {
     <div class="card"><h3>Daily earnings</h3>
       <div class="sub">Members are paid their daily laptop returns when they open the site. Tap below to pay everyone who is due right now.</div>
       <button class="btn full" id="runEarn">Pay daily earnings now</button></div>`;
-  $('#view').querySelectorAll('[data-go]').forEach(a => a.onclick = () => go('money', { tab: a.dataset.go === 'w' ? 'withdrawals' : 'deposits', filter: 'pending' }));
+  $('#view').querySelectorAll('[data-go]').forEach(a => a.onclick = () => go('money', { tab: 'withdrawals', filter: 'pending' }));
   $('#runEarn').onclick = async e => {
     const c = await confirmSheet({ icon:'money', tone:'amber', title:'Pay daily earnings?', text:'Every laptop that is due will be paid to its owner now. A laptop is never paid twice for the same day.', ok:'Yes, pay now' });
     if (!c.ok) return;
@@ -362,8 +362,7 @@ VIEWS.money = async (opt) => {
   if (error) throw error;
   const all = data || [];
   const pw = all.filter(r => r.type === 'Withdrawal' && stat(r.status) === 'pending').length;
-  const pd = all.filter(r => r.type === 'Deposit' && stat(r.status) === 'pending').length;
-  setBadge('money', pw + pd);
+  setBadge('money', pw);
 
   const draw = () => {
     const t = MONEY.tab, f = MONEY.filter;
@@ -379,11 +378,11 @@ VIEWS.money = async (opt) => {
     $('#view').innerHTML = `
       <div class="seg" id="seg">
         <button data-t="withdrawals" class="${t==='withdrawals'?'on':''}">Withdrawals${pw?` (${pw})`:''}</button>
-        <button data-t="deposits" class="${t==='deposits'?'on':''}">Deposits${pd?` (${pd})`:''}</button>
+        <button data-t="deposits" class="${t==='deposits'?'on':''}">Deposits</button>
         <button data-t="history" class="${t==='history'?'on':''}">All history</button>
       </div>
       ${t==='withdrawals' ? `<div class="help"><b>How it works:</b> send the “You send” amount to the phone number shown (MTN or Airtel Money). Then tap <b>I have paid</b>. If you cannot pay, tap <b>Reject</b> and the money goes back to the member.</div>` : ''}
-      ${t==='deposits' ? `<div class="help">Deposits are normally confirmed automatically. Use these buttons only if a member says they paid but the money did not arrive.</div>` : ''}
+      ${t==='deposits' ? `<div class="help">Deposits are confirmed automatically when the member pays. This list is only for checking.</div>` : ''}
       ${hist ? `<div class="chips"><button class="chip ${!MONEY.type?'on':''}" data-ty="">Everything</button>${types.map(x => `<button class="chip ${MONEY.type===x?'on':''}" data-ty="${esc(x)}">${esc(x)}</button>`).join('')}</div>` :
         `<div class="chips">${[['pending','Waiting'],['completed','Done'],['failed','Failed']].map(([k,l]) => `<button class="chip ${f===k?'on':''}" data-f="${k}">${l}</button>`).join('')}</div>`}
       <div class="list">${shown.length ? shown.map(r => card(r)).join('') : `<div class="card empty"><div class="big">${f==='pending' && !hist ? '🎉' : '📭'}</div><b>${f==='pending' && !hist ? 'Nothing waiting' : 'Nothing here'}</b></div>`}</div>
@@ -392,7 +391,7 @@ VIEWS.money = async (opt) => {
     $('#seg').onclick = e => { const b = e.target.closest('button'); if (b) { MONEY.tab = b.dataset.t; draw(); } };
     $('#view').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { MONEY.filter = b.dataset.f; draw(); });
     $('#view').querySelectorAll('[data-ty]').forEach(b => b.onclick = () => { MONEY.type = b.dataset.ty; draw(); });
-    $('#view').querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.id, b.dataset.act, b.dataset.kind));
+    $('#view').querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.id, b.dataset.act));
     $('#view').querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
       try { await navigator.clipboard.writeText(b.dataset.copy); toast('Number copied'); } catch { toast(b.dataset.copy); }
     });
@@ -410,37 +409,33 @@ VIEWS.money = async (opt) => {
         ${pill(st, STAT_TXT[st])}</div>
       ${body}
       <small class="mut" style="display:block;margin-top:10px">${esc(dt(r.created_at))} · ${esc(r.id)}${r.fail_reason ? ' · ' + esc(r.fail_reason) : ''}</small>
-      ${pend && (isW || isD) ? `<div class="acts">
-        ${isW && r.phone ? `<button class="btn soft sm" data-copy="${esc(r.phone)}">${ic('copy')} Copy number</button>` : ''}
-        <button class="btn green sm" data-act="approve" data-id="${esc(r.id)}" data-kind="${isW?'w':'d'}">${ic('check')} ${isW ? 'I have paid' : 'Confirm deposit'}</button>
-        <button class="btn red sm" data-act="reject" data-id="${esc(r.id)}" data-kind="${isW?'w':'d'}">${ic('x')} Reject</button></div>` : ''}
+      ${pend && isW ? `<div class="acts">
+        ${r.phone ? `<button class="btn soft sm" data-copy="${esc(r.phone)}">${ic('copy')} Copy number</button>` : ''}
+        <button class="btn green sm" data-act="approve" data-id="${esc(r.id)}">${ic('check')} I have paid</button>
+        <button class="btn red sm" data-act="reject" data-id="${esc(r.id)}">${ic('x')} Reject</button></div>` : ''}
     </div>`;
   }
 
-  async function act(id, a, kind){
-    const w = kind === 'w';
+  /* withdrawals only: deposits are credited automatically by the payment provider callback */
+  async function act(id, a){
     const r0 = all.find(x => x.id === id);
-    let note = '';
+    if (!r0 || r0.type !== 'Withdrawal') return;
     if (a === 'approve') {
-      const c = await confirmSheet({ icon:'check', title: w ? 'Have you sent the money?' : 'Confirm this deposit?',
-        text: w ? `Only tap Yes after you sent ${ugx(r0?.net_amount ?? r0?.amount)} to ${r0?.phone || 'the member'}. This cannot be undone.` : `${ugx(r0?.amount)} will be added to ${uname(r0?.user_id)}'s balance.`,
-        ok: w ? 'Yes, I have paid' : 'Yes, add the money' });
+      const c = await confirmSheet({ icon:'check', title:'Have you sent the money?',
+        text: `Only tap Yes after you sent ${ugx(r0.net_amount ?? r0.amount)} to ${r0.phone || 'the member'}. This cannot be undone.`,
+        ok:'Yes, I have paid' });
       if (!c.ok) return;
     } else {
       const c = await confirmSheet({ icon:'x', tone:'pink', title:'Reject this request?',
-        text: w ? `${ugx(r0?.amount)} will be returned to ${uname(r0?.user_id)}'s account.` : 'The deposit will be marked as failed. No money is added.',
-        ok:'Yes, reject', danger:true });
+        text: `${ugx(r0.amount)} will be returned to ${uname(r0.user_id)}'s account.`, ok:'Yes, reject', danger:true });
       if (!c.ok) return;
     }
-    let res;
-    if (w) {
-      const x = await supabase.functions.invoke('api/' + (a === 'approve' ? 'approve-withdrawal' : 'reject-withdrawal'), { body: { tx_id: id } });
-      res = { error: x.error };
-      if (x.error) { try { const j = await x.error.context.json(); res.error = { message: j.error || j.message || x.error.message }; } catch {} }
-      else if (x.data && x.data.success === false) res.error = { message: x.data.error || x.data.message };
-    } else res = await supabase.rpc('admin_process_deposit', { p_id: id, p_action: a });
-    if (res.error) return toast(friendly(res.error), false);
-    doneSheet(a === 'approve' ? 'Done' : 'Request rejected', a === 'approve' ? (w ? 'Marked as paid.' : 'Money added to the member.') : (w ? 'The money was returned to the member.' : 'Deposit marked as failed.'));
+    const x = await supabase.functions.invoke('api/' + (a === 'approve' ? 'approve-withdrawal' : 'reject-withdrawal'), { body: { tx_id: id } });
+    let err = x.error;
+    if (err) { try { const j = await err.context.json(); err = { message: j.error || j.message || err.message }; } catch {} }
+    else if (x.data && x.data.success === false) err = { message: x.data.error || x.data.message };
+    if (err) return toast(friendly(err), false);
+    doneSheet(a === 'approve' ? 'Done' : 'Request rejected', a === 'approve' ? 'Marked as paid.' : 'The money was returned to the member.');
     go('money', { keep: true });
   }
   draw();
@@ -515,9 +510,10 @@ function adjustSheet(u, sign){
   $('#wl').onclick = e => { const b = e.target.closest('button'); if (!b) return; wallet = b.dataset.w; $('#wl').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
   $('#go').onclick = async () => {
     const amt = Math.abs(n($('#aa').value)); if (!amt) return toast('Type an amount first', false);
+    const note = $('#an')?.value || '';
     const c = await confirmSheet({ icon: sign > 0 ? 'up' : 'down', tone: sign > 0 ? 'mint' : 'pink', title: `${sign > 0 ? 'Add' : 'Take'} ${ugx(amt)}?`, text: `${sign > 0 ? 'To' : 'From'} ${u.username}'s ${wallet === 'balance' ? 'main balance' : 'referral wallet'}.`, ok: 'Yes, do it', danger: sign < 0 });
     if (!c.ok) return;
-    const { error } = await supabase.rpc('admin_adjust_balance', { p_user: String(u.id), p_amount: amt * sign, p_wallet: wallet, p_note: $('#an')?.value || '' });
+    const { error } = await supabase.rpc('admin_adjust_balance', { p_user: String(u.id), p_amount: amt * sign, p_wallet: wallet, p_note: note });
     if (error) return toast(friendly(error), false);
     doneSheet('Done', 'The balance has been updated.'); go('members');
   };
@@ -711,7 +707,7 @@ VIEWS.logs = async () => {
   if (error) throw error;
   const rows = data || [];
   const NAME = { balance_adjust:'Changed a balance', ban_user:'Blocked a member', unban_user:'Unblocked a member', withdrawal_approve:'Marked a withdrawal as paid', withdrawal_reject:'Rejected a withdrawal',
-    deposit_approve:'Confirmed a deposit', deposit_reject:'Rejected a deposit', run_daily_earnings:'Paid daily earnings', send_notification:'Sent a message', update_settings:'Changed settings', edit_user:'Edited a member', laptop_status:'Changed a laptop' };
+    run_daily_earnings:'Paid daily earnings', send_notification:'Sent a message', update_settings:'Changed settings', edit_user:'Edited a member', laptop_status:'Changed a laptop' };
   $('#view').innerHTML = `<div class="card">${rows.length ? rows.map(r => `<div style="padding:12px 0;border-top:1px solid var(--line)"><b>${esc(NAME[r.action] || r.action)}</b><small style="display:block" class="mut">${esc(r.admin_email)} · ${esc(dt(r.created_at))}</small></div>`).join('') : '<div class="empty">Nothing recorded yet</div>'}</div>`;
 };
 
