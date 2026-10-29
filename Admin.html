@@ -429,8 +429,13 @@ async function txTable({ type, withActions, kind }){
       note = prompt(w ? 'Reason for rejecting (money is refunded to the member):' : 'Reason (optional):', '');
       if (note === null) return;
     } else if (!ask(w ? `Confirm you have SENT the money for ${id}?` : `Credit deposit ${id} to the member's balance?`)) return;
-    const r = w ? await supabase.rpc('admin_process_withdrawal', { p_id: id, p_action: a, p_note: note })
-                : await supabase.rpc('admin_process_deposit', { p_id: id, p_action: a });
+    let r;
+    if (w) {
+      const x = await supabase.functions.invoke('api/' + (a === 'approve' ? 'approve-withdrawal' : 'reject-withdrawal'), { body: { tx_id: id } });
+      r = { error: x.error };
+      if (x.error) { try { const j = await x.error.context.json(); r.error = { message: j.error || j.message || x.error.message }; } catch {} }
+      else if (x.data && x.data.success === false) r.error = { message: x.data.error || x.data.message };
+    } else r = await supabase.rpc('admin_process_deposit', { p_id: id, p_action: a });
     if (r.error) return toast(msg(r.error), false);
     toast(a === 'approve' ? 'Approved' : 'Rejected');
     const s = await supabase.rpc('admin_stats'); if (!s.error) { setDot('deposits', s.data.pending_deposits); setDot('withdrawals', s.data.pending_withdrawals); }
