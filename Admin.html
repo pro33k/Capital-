@@ -47,22 +47,6 @@
       -webkit-appearance: none;
     }
     .custom-select option { background-color: #111827; color: #f3f4f6; padding: 12px; }
-
-    /* Sidebar drawer: sits inside the phone-width column, slides in from the left */
-    .sb-wrap { position: fixed; top: 0; bottom: 0; left: max(0px, calc((100vw - 28rem) / 2)); width: min(100vw, 28rem); z-index: 40; overflow: hidden; pointer-events: none; }
-    .sb-wrap.open { pointer-events: auto; }
-    .sb-backdrop { position: absolute; inset: 0; background: rgba(3, 7, 18, 0.66); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); opacity: 0; transition: opacity .3s ease; }
-    .sb-wrap.open .sb-backdrop { opacity: 1; }
-    .sb-panel { position: absolute; top: 0; bottom: 0; left: 0; width: min(288px, 84%); background: rgba(10, 14, 24, 0.97); border-right: 1px solid rgba(255, 99, 71, 0.28); border-radius: 0 28px 28px 0; box-shadow: 18px 0 40px -12px rgba(0, 0, 0, 0.6); transform: translateX(-104%); transition: transform .38s cubic-bezier(0.32, 0.72, 0, 1); will-change: transform; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
-    .sb-wrap.open .sb-panel { transform: none; }
-    body.sb-lock { overflow: hidden; }
-    #menuBtn line { transform-origin: 12px 12px; transition: transform .3s ease, opacity .2s ease; }
-    #menuBtn[aria-expanded="true"] .mb-l1 { transform: translateY(6px) rotate(45deg); }
-    #menuBtn[aria-expanded="true"] .mb-l2 { opacity: 0; }
-    #menuBtn[aria-expanded="true"] .mb-l3 { transform: translateY(-6px) rotate(-45deg); }
-    @media (prefers-reduced-motion: reduce) {
-      .sb-panel, .sb-backdrop, #menuBtn line { transition-duration: .01ms !important; }
-    }
   </style>
 </head>
 <body class="bg-gray-950 flex justify-center min-h-screen font-sans">
@@ -100,11 +84,8 @@
     <!-- ADMIN PANEL -->
     <div id="adminPanel" class="hidden min-h-screen flex-col w-full">
       <header class="flex-shrink-0 flex justify-between items-center py-3 px-4 bg-white/10 backdrop-blur-md z-30 border-b border-white/20 shadow-sm sticky top-0">
-        <div class="flex items-center space-x-3">
-          <button id="menuBtn" onclick="toggleSidebar()" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false" class="relative w-10 h-10 flex-shrink-0 flex items-center justify-center rounded-xl bg-white/20 hover:bg-white/30 border border-white/30 text-white transition-all active:scale-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line class="mb-l1" x1="4" y1="6" x2="20" y2="6"/><line class="mb-l2" x1="4" y1="12" x2="20" y2="12"/><line class="mb-l3" x1="4" y1="18" x2="20" y2="18"/></svg>
-            <span id="menuDot" class="hidden absolute -top-1 -right-1 w-3 h-3 rounded-full bg-white border-2 border-tomato"></span>
-          </button>
+        <div class="flex items-center space-x-2.5">
+          <img src="https://i.ibb.co/wZXxTC0g/ei-1790277686905-removebg-preview.png" alt="Milecapita Logo" class="w-8 h-8 object-contain drop-shadow-md">
           <div>
             <h1 class="font-bold text-sm text-white tracking-tight drop-shadow-sm">Admin Dashboard</h1>
             <p class="text-[9px] text-emerald-300 font-bold flex items-center gap-1">
@@ -112,62 +93,15 @@
             </p>
           </div>
         </div>
-        <span id="navTitle" class="text-[11px] font-bold text-white bg-white/15 border border-white/25 px-3 py-1 rounded-xl max-w-[40%] truncate">Overview</span>
+        <button onclick="adminLogout()" class="bg-white/20 hover:bg-white/30 text-white border border-white/30 px-3 py-1 rounded-xl text-[11px] font-bold backdrop-blur-sm transition-all active:scale-95">Logout</button>
       </header>
 
-      <!-- SIDEBAR (slide-out drawer) -->
-      <div id="sidebarWrap" class="sb-wrap">
-        <div class="sb-backdrop"></div>
-        <aside id="sidebar" class="sb-panel flex flex-col" aria-label="Admin menu">
-          <div class="flex items-center justify-between px-4 pt-5 pb-4">
-            <div class="flex items-center gap-3">
-              <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#FF8C6B] to-[#FF6347] border border-white/20 flex items-center justify-center shadow-lg shadow-tomato/30">
-                <img src="https://i.ibb.co/wZXxTC0g/ei-1790277686905-removebg-preview.png" alt="Milecapita" class="w-7 h-7 object-contain">
-              </div>
-              <div>
-                <p class="text-sm font-extrabold text-white leading-tight">Milecapita</p>
-                <p class="text-[10px] text-gray-400 font-medium">Admin console</p>
-              </div>
-            </div>
-            <button onclick="closeSidebar()" aria-label="Close menu" class="w-9 h-9 flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 text-gray-300 transition-all active:scale-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12"></path></svg>
-            </button>
-          </div>
-
-          <nav class="flex-1 overflow-y-auto no-scrollbar px-3 py-2 space-y-1.5">
-          <button data-tab="overview" onclick="switchAdminTab('overview')" class="admin-tab bg-tomato text-white shadow-md flex items-center gap-3 w-full px-3.5 py-3 rounded-2xl text-[13px] font-bold text-left transition-all active:scale-[.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70">
-            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
-            <span>Overview</span>
-          </button>
-          <button data-tab="pending" onclick="switchAdminTab('pending')" class="admin-tab text-white/80 hover:text-white flex items-center gap-3 w-full px-3.5 py-3 rounded-2xl text-[13px] font-bold text-left transition-all active:scale-[.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70">
-            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-            <span>Pending transactions</span><span id="navBadgePending" class="hidden ml-auto min-w-[20px] text-center bg-white text-tomato text-[10px] font-extrabold px-1.5 py-0.5 rounded-full">0</span>
-          </button>
-          <button data-tab="users" onclick="switchAdminTab('users')" class="admin-tab text-white/80 hover:text-white flex items-center gap-3 w-full px-3.5 py-3 rounded-2xl text-[13px] font-bold text-left transition-all active:scale-[.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70">
-            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
-            <span>Users</span>
-          </button>
-          <button data-tab="notifs" onclick="switchAdminTab('notifs')" class="admin-tab text-white/80 hover:text-white flex items-center gap-3 w-full px-3.5 py-3 rounded-2xl text-[13px] font-bold text-left transition-all active:scale-[.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70">
-            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
-            <span>Notifications</span>
-          </button>
-          <button data-tab="settings" onclick="switchAdminTab('settings')" class="admin-tab text-white/80 hover:text-white flex items-center gap-3 w-full px-3.5 py-3 rounded-2xl text-[13px] font-bold text-left transition-all active:scale-[.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70">
-            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
-            <span>Settings</span>
-          </button>
-          </nav>
-
-          <div class="p-4 border-t border-white/10 space-y-3">
-            <div class="min-w-0">
-              <p class="text-[10px] text-gray-500 font-medium">Signed in as</p>
-              <p id="sbEmail" class="text-xs font-bold text-white truncate"></p>
-            </div>
-            <button onclick="adminLogout()" class="w-full flex items-center justify-center gap-2 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 py-2.5 rounded-xl text-xs font-bold transition-all active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
-              Logout
-            </button>
-          </div>
-        </aside>
+      <div class="flex overflow-x-auto bg-gray-950/70 backdrop-blur-md p-2 gap-2 border-b border-white/10 text-xs font-bold no-scrollbar sticky top-[57px] z-20">
+        <button data-tab="overview" onclick="switchAdminTab('overview')" class="admin-tab bg-tomato text-white px-3.5 py-1.5 rounded-xl whitespace-nowrap shadow-md transition-all transform active:scale-95">Overview</button>
+        <button data-tab="pending" onclick="switchAdminTab('pending')" class="admin-tab text-white/80 hover:text-white px-3.5 py-1.5 rounded-xl whitespace-nowrap transition-all transform active:scale-95">Pending Tx</button>
+        <button data-tab="users" onclick="switchAdminTab('users')" class="admin-tab text-white/80 hover:text-white px-3.5 py-1.5 rounded-xl whitespace-nowrap transition-all transform active:scale-95">Users</button>
+        <button data-tab="notifs" onclick="switchAdminTab('notifs')" class="admin-tab text-white/80 hover:text-white px-3.5 py-1.5 rounded-xl whitespace-nowrap transition-all transform active:scale-95">Notifs</button>
+        <button data-tab="settings" onclick="switchAdminTab('settings')" class="admin-tab text-white/80 hover:text-white px-3.5 py-1.5 rounded-xl whitespace-nowrap transition-all transform active:scale-95">Settings</button>
       </div>
 
       <main class="p-4 flex-1 w-full space-y-5 pb-10">
@@ -452,14 +386,6 @@
     let POLL_INTERVAL = null;
     let currentActionUid = null, currentActionType = null;
 
-    function updateNavBadges(count) {
-      const badge = document.getElementById("navBadgePending");
-      const dot = document.getElementById("menuDot");
-      badge.textContent = count > 99 ? "99+" : String(count);
-      badge.classList.toggle("hidden", !count);
-      dot.classList.toggle("hidden", !count);
-    }
-
     function formatUGX(n) { return parseFloat(n || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }); }
     function showAdminMessage(t, b) {
       document.getElementById("adminMsgTitle").innerText = t;
@@ -539,7 +465,6 @@
           }
         };
 
-        updateNavBadges(pending.deposits.length + pending.withdrawals.length);
         renderDashboard();
         renderUsers();
         renderPending();
@@ -624,47 +549,6 @@
     });
 
     // =================================================================
-    // SIDEBAR
-    // =================================================================
-    const SECTION_TITLES = { overview: "Overview", pending: "Pending transactions", users: "Users", notifs: "Notifications", settings: "Settings" };
-    const sbWrap = document.getElementById("sidebarWrap");
-    const sbPanel = document.getElementById("sidebar");
-    const menuBtn = document.getElementById("menuBtn");
-    const sidebarOpen = () => sbWrap.classList.contains("open");
-
-    function setSidebar(open) {
-      sbWrap.classList.toggle("open", open);
-      document.body.classList.toggle("sb-lock", open);
-      menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
-      menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
-      if (open) {
-        sbPanel.removeAttribute("inert");
-        const active = sbPanel.querySelector(".admin-tab.bg-tomato");
-        if (active) active.focus({ preventScroll: true });
-      } else {
-        sbPanel.setAttribute("inert", "");
-      }
-    }
-    window.toggleSidebar = () => setSidebar(!sidebarOpen());
-    window.closeSidebar = () => setSidebar(false);
-
-    sbPanel.setAttribute("inert", "");
-    document.getElementById("sbEmail").textContent = ADMIN_EMAIL;
-    sbWrap.addEventListener("click", (e) => { if (e.target.classList.contains("sb-backdrop")) setSidebar(false); });
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && sidebarOpen()) { setSidebar(false); menuBtn.focus(); }
-    });
-
-    // Swipe the drawer to the left to close it
-    let swipeStartX = null;
-    sbPanel.addEventListener("touchstart", (e) => { swipeStartX = e.touches[0].clientX; }, { passive: true });
-    sbPanel.addEventListener("touchend", (e) => {
-      if (swipeStartX === null) return;
-      if (e.changedTouches[0].clientX - swipeStartX < -60) setSidebar(false);
-      swipeStartX = null;
-    }, { passive: true });
-
-    // =================================================================
     // TABS
     // =================================================================
     window.switchAdminTab = function (tab) {
@@ -682,9 +566,6 @@
       current.classList.remove("fade-in-up");
       void current.offsetWidth;
       current.classList.add("fade-in-up");
-      document.getElementById("navTitle").textContent = SECTION_TITLES[tab] || "";
-      setSidebar(false);
-      window.scrollTo({ top: 0, behavior: "smooth" });
     };
 
     // =================================================================
@@ -902,39 +783,36 @@
                 <span class="text-xs font-bold text-rose-400 bg-rose-950/60 border border-rose-800/50 px-2 py-0.5 rounded-lg">UGX ${formatUGX(d.amount)}</span>
               </div>
               <div class="flex gap-2">
-                <button onclick="approveTx('${d.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold py-2 rounded-xl transition-all active:scale-95">Mark as paid</button>
+                <button onclick="approveTx('${d.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold py-2 rounded-xl transition-all active:scale-95">Approve</button>
                 <button onclick="rejectTx('${d.id}')" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-bold py-2 rounded-xl transition-all active:scale-95">Reject + Refund</button>
               </div>
             </div>
           `).join("");
     }
 
-    // Approve / reject run on the server (admin check + service role), not from the browser.
-    async function adminAction(route, txId) {
-      const { data, error } = await supabase.functions.invoke("api/" + route, { body: { tx_id: txId } });
-      if (error) {
-        let msg = error.message;
-        try { const b = await error.context.json(); msg = b.error || b.message || msg; } catch (_) { /* keep default */ }
-        throw new Error(msg);
-      }
-      if (!data || !data.success) throw new Error((data && (data.error || data.message)) || "Action failed");
-      return data;
-    }
-
-    async function transactionType(txId) {
-      const { data: tx, error } = await supabase.from('transactions').select('type').eq('id', txId).single();
-      if (error || !tx) throw new Error("Transaction not found");
-      return tx.type;
-    }
-
     window.approveTx = async function (txId) {
       try {
-        const type = await transactionType(txId);
-        await adminAction(type === 'Deposit' ? 'approve-deposit' : 'approve-withdrawal', txId);
-        showAdminMessage(
-          type === 'Deposit' ? "Deposit credited" : "Marked as paid",
-          type === 'Deposit' ? "The deposit was added to the user's balance." : "The withdrawal is now Completed."
-        );
+        // Determine if deposit or withdrawal
+        const { data: tx, error: fetchErr } = await supabase.from('transactions').select('*').eq('id', txId).single();
+        if (fetchErr || !tx) throw new Error("Transaction not found");
+
+        if (tx.type === 'Deposit') {
+          // Deposits still need the RPC so the user's balance is safely credited
+          const { error } = await supabase.rpc('credit_deposit', { p_reference: txId, p_amount: parseFloat(tx.amount), p_txn_id: null });
+          if (error) throw error;
+        } else if (tx.type === 'Withdrawal') {
+          // MANUAL WITHDRAWAL: Update DB status directly. No API call is made.
+          const { error } = await supabase.from('transactions')
+            .update({ 
+              status: 'Completed',
+              payout_status: 'completed' 
+            })
+            .eq('id', txId);
+            
+          if (error) throw error;
+        }
+        
+        showAdminMessage("Approved", "Transaction marked as Completed");
         loadAdminData();
       } catch (e) {
         showAdminMessage("Error", e.message);
@@ -943,9 +821,16 @@
 
     window.rejectTx = async function (txId) {
       try {
-        const type = await transactionType(txId);
-        await adminAction(type === 'Deposit' ? 'reject-deposit' : 'reject-withdrawal', txId);
-        showAdminMessage("Rejected", type === 'Withdrawal' ? "Withdrawal rejected and the money was refunded." : "Deposit rejected.");
+        const { data: tx } = await supabase.from('transactions').select('*').eq('id', txId).single();
+        if (!tx) throw new Error("Tx not found");
+
+        if (tx.type === 'Deposit') {
+          await supabase.rpc('fail_deposit', { p_reference: txId, p_reason: 'Rejected by admin' });
+        } else if (tx.type === 'Withdrawal') {
+          await supabase.rpc('fail_withdraw', { p_reference: txId, p_reason: 'Rejected by admin' });
+        }
+        
+        showAdminMessage("Rejected", "Transaction rejected (withdrawals auto-refunded)");
         loadAdminData();
       } catch (e) {
         showAdminMessage("Error", e.message);
