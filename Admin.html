@@ -1,230 +1,346 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Milecapita</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-       .bg-tomato { background-color: #FF6347; }
-       .text-tomato { color: #FF6347; }
-       .border-tomato { border-color: #FF6347; }
-        @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
-       .animate-float { animation: float 4s ease-in-out infinite; }
-        @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
-       .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
-       .no-scrollbar::-webkit-scrollbar { display:none; }
-       .no-scrollbar { -ms-overflow-style:none; scrollbar-width:none; }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Milecapita | Admin Portal</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: { extend: { colors: { tomato: '#FF6347' } } }
+    }
+  </script>
+  <style>
+    @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+    .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+    
+    /* Sidebar transition */
+    .sidebar-transition { transition: transform 0.3s ease-in-out; }
+    
+    .glass-card {
+      background: rgba(17, 24, 39, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 99, 71, 0.2);
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+    }
+  </style>
 </head>
-<body class="bg-gray-900 flex justify-center h-screen font-sans overflow-hidden relative">
+<body class="bg-gray-950 font-sans text-gray-100 min-h-screen relative overflow-x-hidden">
 
-    <div class="w-full max-w-md bg-gradient-to-b from-[#FF6347] via-[#FFA07A] to-white flex flex-col items-center justify-center min-h-screen relative overflow-y-auto no-scrollbar py-8 px-5">
-        
-        <!-- Logo & Header -->
-        <div class="animate-float mb-4 z-10 p-2 bg-white/20 rounded-full border-2 border-white/60 shadow-xl mt-4">
-            <img src="https://i.ibb.co/wZXxTC0g/ei-1790277686905-removebg-preview.png" alt="Logo" class="w-20 h-20 object-contain">
+  <!-- ========================================== -->
+  <!-- 1. LOGIN SCREEN (Based on bottom of sketch)-->
+  <!-- ========================================== -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 w-full absolute inset-0 z-50 bg-gray-950">
+    <div class="glass-card rounded-3xl p-8 w-full max-w-sm space-y-6 shadow-2xl animate-fade-in border-tomato/30">
+      <div class="text-center">
+        <h2 class="text-2xl font-extrabold text-white tracking-tight">Login ADMIN</h2>
+        <p class="text-xs text-gray-400 mt-1">Access restricted to staff</p>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="text-[10px] uppercase font-bold text-gray-400 ml-1">Email</label>
+          <input type="email" id="adminUser" placeholder="admin@melicapita.com" class="w-full bg-gray-900 border border-gray-700 text-white rounded-xl p-3 text-sm focus:outline-none focus:border-tomato mt-1">
         </div>
-        
-        <h1 id="formTitle" class="text-2xl font-extrabold text-white mb-1 text-center drop-shadow-md">Welcome Back</h1>
-        <p id="formSubtitle" class="text-white/90 text-xs mb-6 text-center font-medium drop-shadow-sm">Login to your Milecapita account</p>
+        <div>
+          <label class="text-[10px] uppercase font-bold text-gray-400 ml-1">Password</label>
+          <input type="password" id="adminPass" placeholder="••••••••" class="w-full bg-gray-900 border border-gray-700 text-white rounded-xl p-3 text-sm focus:outline-none focus:border-tomato mt-1">
+        </div>
+      </div>
 
-        <!-- Main Card -->
-        <div class="w-full bg-white/95 backdrop-blur-md rounded-[2rem] p-6 shadow-2xl border border-gray-100 mb-8">
+      <p id="loginError" class="text-xs text-rose-400 hidden font-medium text-center"></p>
+
+      <button id="loginBtn" onclick="adminLogin()" class="w-full bg-tomato hover:bg-orange-500 text-white font-bold py-3.5 rounded-xl text-sm shadow-lg shadow-tomato/30 transition-all active:scale-95">
+        Access
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 2. ADMIN PANEL (Based on top of sketch)    -->
+  <!-- ========================================== -->
+  <div id="adminPanel" class="hidden h-screen flex overflow-hidden">
+
+    <!-- Mobile Backdrop -->
+    <div id="sidebarBackdrop" onclick="toggleSidebar()" class="hidden fixed inset-0 bg-black/60 z-40 lg:hidden backdrop-blur-sm"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="sidebar-transition fixed lg:static inset-y-0 left-0 w-64 bg-gray-900 border-r border-gray-800 z-50 transform -translate-x-full lg:translate-x-0 flex flex-col shadow-2xl lg:shadow-none">
+      <div class="h-16 flex items-center px-6 border-b border-gray-800">
+        <h2 class="text-white font-extrabold tracking-wide text-lg">ADMIN</h2>
+      </div>
+      
+      <nav class="flex-1 p-4 space-y-2 overflow-y-auto">
+        <button onclick="scrollToSection('stats')" class="w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-400 hover:text-white hover:bg-gray-800 rounded-xl transition-all">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+          Users & Stats
+        </button>
+        <button onclick="scrollToSection('settings')" class="w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-400 hover:text-white hover:bg-gray-800 rounded-xl transition-all">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+          Settings
+        </button>
+        <button onclick="alert('Send Notification feature coming soon')" class="w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-400 hover:text-white hover:bg-gray-800 rounded-xl transition-all">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+          Send Notification
+        </button>
+      </nav>
+
+      <div class="p-4 border-t border-gray-800">
+        <button onclick="adminLogout()" class="w-full flex items-center justify-center gap-2 bg-gray-800 hover:bg-rose-600 text-white font-bold py-2.5 rounded-xl text-xs transition-all">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+          Exit
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden relative">
+      <!-- Header -->
+      <header class="h-16 flex items-center justify-between px-4 lg:px-8 border-b border-gray-800 bg-gray-900/50 backdrop-blur-md z-30">
+        <div class="flex items-center gap-4">
+          <button onclick="toggleSidebar()" class="lg:hidden text-gray-400 hover:text-white p-2">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+          </button>
+          <h1 class="text-lg font-bold text-white">Welcome back, Admin</h1>
+        </div>
+      </header>
+
+      <!-- Scrollable Area -->
+      <div class="flex-1 overflow-y-auto p-4 lg:p-8 space-y-8 scroll-smooth">
+        
+        <!-- STATS GRID -->
+        <section id="stats" class="space-y-4">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
             
-            <!-- TAB SWITCHER -->
-            <div class="flex bg-gray-100 rounded-xl p-1 mb-6 border border-gray-200">
-                <button id="tabLogin" class="flex-1 py-2.5 text-sm font-bold rounded-lg bg-tomato text-white shadow-sm transition-all">Login</button>
-                <button id="tabSignup" class="flex-1 py-2.5 text-sm font-bold rounded-lg text-gray-500 hover:text-gray-700 transition-all">Sign Up</button>
+            <!-- Users -->
+            <div class="glass-card rounded-2xl p-5 border-l-4 border-l-blue-500">
+              <p class="text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-1">Users</p>
+              <p id="statUsers" class="text-2xl font-black text-white">0</p>
             </div>
 
-            <!-- LOGIN FORM -->
-            <form id="loginForm" class="space-y-4 animate-fade-in">
-                <div>
-                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1.5">Email</label>
-                    <input type="email" id="loginEmail" placeholder="Enter email" required class="w-full bg-gray-50 text-gray-800 text-sm rounded-xl px-4 py-3.5 border border-gray-200 outline-none focus:border-tomato transition-colors">
-                </div>
-                <div>
-                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1.5">Password</label>
-                    <input type="password" id="loginPassword" placeholder="Enter password" required class="w-full bg-gray-50 text-gray-800 text-sm rounded-xl px-4 py-3.5 border border-gray-200 outline-none focus:border-tomato transition-colors">
-                </div>
-                
-                <p id="loginError" class="text-xs text-red-500 text-center hidden font-semibold"></p>
+            <!-- Withdrawals -->
+            <div class="glass-card rounded-2xl p-5 border-l-4 border-l-rose-500">
+              <p class="text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-1">Withdrawals</p>
+              <p id="statWithdrawals" class="text-2xl font-black text-white">0</p>
+            </div>
 
-                <button type="submit" id="loginBtn" class="w-full bg-tomato text-white font-bold py-3.5 rounded-xl shadow-lg shadow-tomato/30 active:scale-95 transition-all mt-2 disabled:opacity-70">
-                    Login
-                </button>
-            </form>
+            <!-- Deposits -->
+            <div class="glass-card rounded-2xl p-5 border-l-4 border-l-emerald-500">
+              <p class="text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-1">Deposits</p>
+              <p id="statDeposits" class="text-2xl font-black text-white">0</p>
+            </div>
 
-            <!-- SIGNUP FORM (Hidden by default) -->
-            <form id="signupForm" class="space-y-4 hidden animate-fade-in">
-                <div>
-                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1.5">Full Name</label>
-                    <input type="text" id="signupName" placeholder="John Doe" required class="w-full bg-gray-50 text-gray-800 text-sm rounded-xl px-4 py-3.5 border border-gray-200 outline-none focus:border-tomato transition-colors">
-                </div>
-                <div>
-                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1.5">Email</label>
-                    <input type="email" id="signupEmail" placeholder="Enter email" required class="w-full bg-gray-50 text-gray-800 text-sm rounded-xl px-4 py-3.5 border border-gray-200 outline-none focus:border-tomato transition-colors">
-                </div>
-                <div>
-                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1.5">Phone Number</label>
-                    <input type="tel" id="signupPhone" placeholder="e.g. 0700123456" required class="w-full bg-gray-50 text-gray-800 text-sm rounded-xl px-4 py-3.5 border border-gray-200 outline-none focus:border-tomato transition-colors">
-                </div>
-                <div>
-                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1.5">Password</label>
-                    <input type="password" id="signupPassword" placeholder="Create password" required minlength="6" class="w-full bg-gray-50 text-gray-800 text-sm rounded-xl px-4 py-3.5 border border-gray-200 outline-none focus:border-tomato transition-colors">
-                </div>
-                <div>
-                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1.5">Referral Code (Optional)</label>
-                    <input type="text" id="signupReferral" placeholder="Enter code" class="w-full bg-gray-50 text-gray-800 text-sm rounded-xl px-4 py-3.5 border border-gray-200 outline-none focus:border-tomato transition-colors">
-                </div>
-                
-                <p id="signupError" class="text-xs text-red-500 text-center hidden font-semibold"></p>
-                <p id="signupSuccess" class="text-xs text-emerald-600 text-center hidden font-semibold"></p>
+            <!-- Charges -->
+            <div class="glass-card rounded-2xl p-5 border-l-4 border-l-amber-500">
+              <p class="text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-1">Charges</p>
+              <p id="statCharges" class="text-2xl font-black text-white">0</p>
+            </div>
+          </div>
 
-                <button type="submit" id="signupBtn" class="w-full bg-tomato text-white font-bold py-3.5 rounded-xl shadow-lg shadow-tomato/30 active:scale-95 transition-all mt-2 disabled:opacity-70">
-                    Create Account
-                </button>
-            </form>
+          <!-- Total On Platform -->
+          <div class="glass-card rounded-2xl p-6 border-l-4 border-l-tomato bg-gradient-to-r from-gray-900 to-gray-900/50">
+            <p class="text-xs text-gray-400 uppercase font-bold tracking-wider mb-1">Total on Platform</p>
+            <p id="statTotalPlatform" class="text-3xl font-black text-tomato">UGX 0</p>
+          </div>
+        </section>
 
-        </div>
-    </div>
+        <!-- SETTINGS SECTION -->
+        <section id="settings" class="glass-card rounded-2xl p-6 lg:p-8 space-y-6">
+          <div class="border-b border-gray-800 pb-4">
+            <h3 class="text-lg font-bold text-white">Settings</h3>
+            <p class="text-xs text-gray-400">Configure global financial parameters.</p>
+          </div>
 
-    <!-- APP LOGIC -->
-    <script type="module">
-        // Pull the Supabase client from your config file
-        import { supabase } from './supabase-config.js';
-
-        // DOM Elements
-        const tabLogin = document.getElementById('tabLogin');
-        const tabSignup = document.getElementById('tabSignup');
-        const loginForm = document.getElementById('loginForm');
-        const signupForm = document.getElementById('signupForm');
-        const formTitle = document.getElementById('formTitle');
-        const formSubtitle = document.getElementById('formSubtitle');
-
-        // --- TAB SWITCHING LOGIC ---
-        tabLogin.addEventListener('click', () => {
-            tabLogin.className = "flex-1 py-2.5 text-sm font-bold rounded-lg bg-tomato text-white shadow-sm transition-all";
-            tabSignup.className = "flex-1 py-2.5 text-sm font-bold rounded-lg text-gray-500 hover:text-gray-700 transition-all";
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label class="text-[10px] text-gray-400 uppercase font-bold">Welcome Bonus (UGX)</label>
+              <input type="number" id="setWelcomeBonus" class="w-full bg-gray-900 border border-gray-700 text-white text-sm rounded-xl p-3 mt-1 focus:outline-none focus:border-tomato">
+            </div>
             
-            loginForm.classList.remove('hidden');
-            signupForm.classList.add('hidden');
-            
-            formTitle.innerText = "Welcome Back";
-            formSubtitle.innerText = "Login to your Milecapita account";
+            <div>
+              <label class="text-[10px] text-gray-400 uppercase font-bold">Withdraw Charges (Fee %)</label>
+              <input type="number" step="0.01" id="setWithdrawCharges" class="w-full bg-gray-900 border border-gray-700 text-white text-sm rounded-xl p-3 mt-1 focus:outline-none focus:border-tomato" placeholder="e.g. 0.10 for 10%">
+            </div>
+
+            <div>
+              <label class="text-[10px] text-gray-400 uppercase font-bold">Minimum Deposit (UGX)</label>
+              <input type="number" id="setMinDeposit" class="w-full bg-gray-900 border border-gray-700 text-white text-sm rounded-xl p-3 mt-1 focus:outline-none focus:border-tomato">
+            </div>
+
+            <div>
+              <label class="text-[10px] text-gray-400 uppercase font-bold">Minimum Withdrawal (UGX)</label>
+              <input type="number" id="setMinWithdrawal" class="w-full bg-gray-900 border border-gray-700 text-white text-sm rounded-xl p-3 mt-1 focus:outline-none focus:border-tomato">
+            </div>
+          </div>
+
+          <button id="saveSettingsBtn" onclick="saveSettings()" class="w-full md:w-auto px-8 bg-tomato hover:bg-orange-500 text-white font-bold py-3.5 rounded-xl text-sm shadow-lg shadow-tomato/30 transition-all active:scale-95">
+            Save Settings
+          </button>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- SCRIPT LOGIC -->
+  <script type="module">
+    // Import supabase from your config file (Ensure supabase-config.js is in the same folder)
+    import { supabase } from './supabase-config.js';
+
+    const ADMIN_EMAIL = 'admin@melicapita.com';
+    let ALL_SETTINGS = {};
+
+    // Format Money
+    function formatUGX(n) { 
+      return parseFloat(n || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }); 
+    }
+
+    // --- SIDEBAR LOGIC ---
+    window.toggleSidebar = function() {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      
+      if (sidebar.classList.contains('-translate-x-full')) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    };
+
+    window.scrollToSection = function(id) {
+      document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+      if (window.innerWidth < 1024) toggleSidebar(); // close sidebar on mobile after click
+    };
+
+    // --- AUTH LOGIC ---
+    window.adminLogin = async function () {
+      const email = document.getElementById("adminUser").value.trim();
+      const pass = document.getElementById("adminPass").value.trim();
+      const btn = document.getElementById("loginBtn");
+      const err = document.getElementById("loginError");
+
+      if (!email || !pass) { 
+        err.innerText = "Enter email and password"; 
+        err.classList.remove("hidden"); 
+        return; 
+      }
+      
+      btn.innerText = "Verifying..."; 
+      btn.disabled = true; 
+      err.classList.add("hidden");
+
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password: pass });
+        if (error) throw new Error(error.message);
+        
+        if (data.user.email !== ADMIN_EMAIL) {
+          await supabase.auth.signOut();
+          throw new Error('Access denied. Admin only.');
+        }
+
+        // Show Panel
+        document.getElementById("loginScreen").classList.add("hidden");
+        document.getElementById("adminPanel").classList.remove("hidden");
+        
+        await loadDashboardData();
+
+      } catch (e) {
+        err.innerText = e.message; 
+        err.classList.remove("hidden");
+        btn.innerText = "Access";
+        btn.disabled = false;
+      }
+    };
+
+    window.adminLogout = async function () {
+      await supabase.auth.signOut();
+      location.reload();
+    };
+
+    // Check session on load
+    supabase.auth.onAuthStateChange(async (event, session) => {
+      if (session && session.user.email === ADMIN_EMAIL) {
+        document.getElementById("loginScreen").classList.add("hidden");
+        document.getElementById("adminPanel").classList.remove("hidden");
+        await loadDashboardData();
+      }
+    });
+
+    // --- DATA LOADING ---
+    async function loadDashboardData() {
+      try {
+        // 1. Get Users (for count and total platform balance)
+        const { data: users } = await supabase.from('users').select('balance, referral_balance');
+        let totalBal = 0;
+        (users || []).forEach(u => {
+          totalBal += (parseFloat(u.balance) || 0) + (parseFloat(u.referral_balance) || 0);
+        });
+        
+        document.getElementById("statUsers").innerText = users?.length || 0;
+        document.getElementById("statTotalPlatform").innerText = "UGX " + formatUGX(totalBal);
+
+        // 2. Get Transactions (Deposits, Withdrawals, Charges)
+        const { data: txs } = await supabase.from('transactions').select('type, amount, fee, status');
+        
+        let depCount = 0, wdCount = 0, totalCharges = 0;
+
+        (txs || []).forEach(t => {
+          if (t.type === 'Deposit' && t.status === 'Completed') depCount++;
+          if (t.type === 'Withdrawal' && t.status === 'Completed') {
+            wdCount++;
+            totalCharges += (parseFloat(t.fee) || 0); // Summing fees as charges
+          }
         });
 
-        tabSignup.addEventListener('click', () => {
-            tabSignup.className = "flex-1 py-2.5 text-sm font-bold rounded-lg bg-tomato text-white shadow-sm transition-all";
-            tabLogin.className = "flex-1 py-2.5 text-sm font-bold rounded-lg text-gray-500 hover:text-gray-700 transition-all";
-            
-            signupForm.classList.remove('hidden');
-            loginForm.classList.add('hidden');
-            
-            formTitle.innerText = "Create Account";
-            formSubtitle.innerText = "Join Milecapita today";
-        });
+        document.getElementById("statDeposits").innerText = depCount;
+        document.getElementById("statWithdrawals").innerText = wdCount;
+        document.getElementById("statCharges").innerText = "UGX " + formatUGX(totalCharges);
 
-        // --- LOGIN LOGIC ---
-        loginForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const btn = document.getElementById('loginBtn');
-            const err = document.getElementById('loginError');
-            
-            btn.disabled = true;
-            btn.innerText = "Verifying...";
-            err.classList.add('hidden');
+        // 3. Get Settings
+        const { data: settingsData } = await supabase.from('settings').select('value').eq('key', 'global').single();
+        ALL_SETTINGS = settingsData?.value || {};
+        
+        // Populate form
+        document.getElementById("setWelcomeBonus").value = ALL_SETTINGS.welcomeBonus || 3000;
+        document.getElementById("setWithdrawCharges").value = ALL_SETTINGS.withdrawalFeeRate || 0.10;
+        document.getElementById("setMinDeposit").value = ALL_SETTINGS.minDeposit || 15000;
+        document.getElementById("setMinWithdrawal").value = ALL_SETTINGS.minWithdrawal || 7000;
 
-            const email = document.getElementById('loginEmail').value.trim();
-            const password = document.getElementById('loginPassword').value;
+      } catch (e) {
+        console.error('Error loading data:', e);
+      }
+    }
 
-            try {
-                const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-                
-                if (error) throw error;
+    // --- SAVE SETTINGS ---
+    window.saveSettings = async function() {
+      const btn = document.getElementById("saveSettingsBtn");
+      btn.innerText = "Saving...";
+      btn.disabled = true;
 
-                // Redirect based on role (Admin vs User)
-                if (data.user.email === 'admin@melicapita.com') {
-                    window.location.href = 'Admin.html';
-                } else {
-                    window.location.href = 'dashboard.html';
-                }
+      const payload = {
+        ...ALL_SETTINGS,
+        welcomeBonus: parseFloat(document.getElementById("setWelcomeBonus").value) || 3000,
+        withdrawalFeeRate: parseFloat(document.getElementById("setWithdrawCharges").value) || 0.10,
+        minDeposit: parseFloat(document.getElementById("setMinDeposit").value) || 15000,
+        minWithdrawal: parseFloat(document.getElementById("setMinWithdrawal").value) || 7000,
+      };
 
-            } catch (error) {
-                err.innerText = error.message;
-                err.classList.remove('hidden');
-                btn.disabled = false;
-                btn.innerText = "Login";
-            }
-        });
-
-        // --- SIGNUP LOGIC ---
-        signupForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const btn = document.getElementById('signupBtn');
-            const err = document.getElementById('signupError');
-            const success = document.getElementById('signupSuccess');
-            
-            btn.disabled = true;
-            btn.innerText = "Creating...";
-            err.classList.add('hidden');
-            success.classList.add('hidden');
-
-            const name = document.getElementById('signupName').value.trim();
-            const email = document.getElementById('signupEmail').value.trim();
-            const phone = document.getElementById('signupPhone').value.trim();
-            const password = document.getElementById('signupPassword').value;
-            const referredBy = document.getElementById('signupReferral').value.trim();
-
-            try {
-                // 1. Create the Auth User
-                const { data: authData, error: authError } = await supabase.auth.signUp({
-                    email,
-                    password,
-                    options: {
-                        data: {
-                            full_name: name,
-                            phone: phone
-                        }
-                    }
-                });
-
-                if (authError) throw authError;
-
-                // 2. Create the User Profile in your public 'users' table
-                if (authData.user) {
-                    const { error: dbError } = await supabase.from('users').insert({
-                        id: authData.user.id,
-                        username: name,
-                        email: email,
-                        phone: phone,
-                        balance: 0,
-                        referral_balance: 0,
-                        total_deposited: 0,
-                        referred_by: referredBy || null
-                    });
-
-                    if (dbError) console.error("Profile creation error:", dbError.message);
-                }
-
-                success.innerText = "Account created! Redirecting to login...";
-                success.classList.remove('hidden');
-                
-                setTimeout(() => {
-                    tabLogin.click();
-                    document.getElementById('loginEmail').value = email;
-                    btn.disabled = false;
-                    btn.innerText = "Create Account";
-                }, 2000);
-
-            } catch (error) {
-                err.innerText = error.message;
-                err.classList.remove('hidden');
-                btn.disabled = false;
-                btn.innerText = "Create Account";
-            }
-        });
-    </script>
+      try {
+        const { error } = await supabase.from('settings').upsert({ key: 'global', value: payload }, { onConflict: 'key' });
+        if (error) throw error;
+        
+        alert("Settings saved successfully!");
+        ALL_SETTINGS = payload; // update local state
+      } catch (e) {
+        alert("Error saving settings: " + e.message);
+      } finally {
+        btn.innerText = "Save Settings";
+        btn.disabled = false;
+      }
+    };
+  </script>
 </body>
 </html>
