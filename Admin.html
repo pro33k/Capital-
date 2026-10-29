@@ -31,7 +31,7 @@ select.inp option{background:#111827}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:99px;font-size:12px;font-weight:700}
 .pill.ok{background:var(--ok-s);color:var(--ok)}.pill.warn{background:var(--warn-s);color:var(--warn)}.pill.bad{background:var(--bad-s);color:var(--bad)}.pill.info{background:var(--info-s);color:var(--info)}
 .card{background:var(--panel);border:1px solid rgba(255,255,255,.06);border-radius:var(--r);box-shadow:0 18px 36px -18px rgba(60,15,5,.55)}
-.card-h{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.card-h{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .card-h h3{font-size:15px;font-weight:700}.card-b{padding:24px}
 .empty{padding:40px 16px;text-align:center;color:var(--dim);font-size:13px}
 .switch{position:relative;display:inline-block;width:46px;height:26px;cursor:pointer;flex-shrink:0}
@@ -43,539 +43,652 @@ select.inp option{background:#111827}
 .trow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .trow:last-child{border:0}.trow b{display:block;font-weight:700}.trow small{color:var(--mut);font-size:12px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;min-height:32px}
-.chip{display:inline-flex;align-items:center;gap:6px;background:var(--raise);border:1px solid var(--line2);border-radius:99px;padding:4px 12px;font-size:12px;font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--raise);border:1px solid var(--line2);border-radius:99px;padding:4px 12px;font-size:12px;font-weight:600;transition:.15s}
+.chip:hover{border-color:var(--line2);background:var(--line)}
+.chip.on{background:var(--brand-s);border-color:var(--brand);color:var(--brand)}
 .chip button{color:var(--dim);font-size:16px;line-height:1;padding:0}.chip button:hover{color:var(--bad)}
+
+/* ── Login ──────────────────────────────────────────────── */
 #loginScreen{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:linear-gradient(180deg,#ff6347,#ff8c6b 55%,#ffd5c8)}
-.login{width:100%;max-width:390px;padding:34px;border-radius:30px}
-.logo{width:60px;height:60px;border-radius:18px;background:#fff;display:grid;place-items:center;margin-bottom:22px;box-shadow:0 10px 24px -10px rgba(0,0,0,.6)}
-.logo img{width:40px;height:40px;object-fit:contain}
+.login{width:100%;max-width:390px;padding:34px;border-radius:30px;background:var(--panel)}
+.logo{width:60px;height:60px;border-radius:18px;background:#fff;display:grid;place-items:center;margin-bottom:22px;box-shadow:0 10px 24px -10px rgba(0,0,0,.6);color:var(--brand);font-weight:800;font-size:26px}
 .login h2{font-size:24px;font-weight:800;letter-spacing:-.02em}.login p.s{color:var(--mut);margin:4px 0 24px}
 #loginError{background:var(--bad-s);color:var(--bad);font-size:12.5px;padding:10px 14px;border-radius:12px;margin-bottom:14px}
+
+/* ── Shell ──────────────────────────────────────────────── */
 #adminPanel{display:flex;height:100%;overflow:hidden}
 aside{width:260px;flex:none;margin:16px 0 16px 16px;background:var(--panel);border-radius:30px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 40px -18px rgba(60,15,5,.6)}
 .brand{height:72px;display:flex;align-items:center;gap:12px;padding:0 22px;font-weight:800;font-size:17px}
-.brand img{width:34px;height:34px;border-radius:10px;background:#fff;padding:2px}
-nav{flex:1;padding:6px 14px;display:flex;flex-direction:column;gap:4px}
+.brand .brand-mark{width:34px;height:34px;border-radius:10px;background:var(--grad);display:grid;place-items:center;color:#fff;font-weight:800;font-size:16px}
+nav{flex:1;padding:6px 14px;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
 .tab{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;color:var(--mut);font-weight:600;font-size:13.5px;text-align:left;width:100%;transition:background .15s,color .15s}
 .tab:hover{background:var(--raise);color:var(--tx)}
 .tab.on{background:var(--grad);color:#fff;box-shadow:0 10px 22px -10px rgba(255,99,71,.9)}
 .tab .n{margin-left:auto;background:#fff;color:var(--brand);font-size:11px;font-weight:800;padding:1px 8px;border-radius:99px}
-.side-f{padding:14px}
-main{flex:1;min-width:0;display:flex;flex-direction:column}
-.top{height:76px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 36px}
+.tab svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.side-f{padding:14px;border-top:1px solid var(--line)}
+.side-user{padding:0 6px 12px;font-size:12px;color:var(--mut);word-break:break-all}
+main{flex:1;min-width:0;display:flex;flex-direction:column;height:100%}
+.top{height:76px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 36px;gap:12px}
 .top h1{font-size:24px;font-weight:800;color:#fff;letter-spacing:-.02em}
-.live{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:600;color:#fff;padding:8px 14px;border-radius:99px;background:rgba(255,255,255,.22);backdrop-filter:blur(6px)}
-.live b{width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.3)}
-.mtabs{display:none;overflow-x:auto;gap:8px;padding:0 16px 12px;scrollbar-width:none}
-.mtabs .tab{width:auto;white-space:nowrap;padding:9px 16px;border-radius:99px;background:var(--panel)}
-.scroll{flex:1;overflow-y:auto;padding:4px 36px 56px}
-.view{max-width:1200px;margin:0 auto}
-.hero{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:18px;margin-bottom:18px}
-.kpi{padding:22px}
-.kpi .l{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:12.5px;font-weight:600}
-.kpi .l .i{width:38px;height:38px;padding:9px;border-radius:13px;background:var(--grad);color:#fff;box-shadow:0 8px 16px -8px rgba(255,99,71,.9)}
-.kpi .v{font-size:26px;font-weight:800;letter-spacing:-.02em;margin-top:16px}
-.kpi.big{background:var(--grad);border:0;position:relative;overflow:hidden}
-.kpi.big::after{content:"";position:absolute;width:240px;height:240px;right:-70px;top:-90px;border-radius:50%;background:rgba(255,255,255,.14)}
-.kpi.big .l{color:rgba(255,255,255,.9)}.kpi.big .l .i{background:rgba(255,255,255,.25);box-shadow:none}
-.kpi.big .v{font-size:36px;color:#fff;position:relative}
-.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:26px}
-.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 24px;border-bottom:1px solid var(--line)}
-.row:last-child{border:0}.row:hover{background:rgba(255,255,255,.03)}
-.row .t{font-weight:600}.row .m{font-size:12px;color:var(--dim)}
-.amt{font-weight:800}.amt.in{color:var(--ok)}.amt.out{color:var(--bad)}
-.sec{display:flex;align-items:center;gap:12px;font-size:16px;font-weight:800;color:#2a120b;margin:6px 0 16px}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px;margin-bottom:34px}
-.tx{padding:22px;display:flex;flex-direction:column;gap:18px}
-.tx .h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.tx .a{display:flex;gap:8px}.tx .a .btn{flex:1}
-.search{position:relative;max-width:320px;width:100%}
-.search .i{position:absolute;left:14px;top:13px;color:var(--dim);width:16px;height:16px}
-.search .inp{padding:10px 14px 10px 38px;border-radius:99px}
-.urow{display:grid;grid-template-columns:minmax(0,2fr) 1fr auto;gap:16px;align-items:center;padding:16px 24px;border-bottom:1px solid var(--line)}
-.urow:last-child{border:0}.urow:hover{background:rgba(255,255,255,.03)}
-.who{display:flex;align-items:center;gap:14px;min-width:0}
-.av{width:44px;height:44px;border-radius:15px;background:var(--grad);color:#fff;display:grid;place-items:center;font-weight:800;font-size:16px;flex:none;box-shadow:0 8px 16px -8px rgba(255,99,71,.9)}
-.who .t{font-weight:700}.who .m{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bal .m{font-size:11px;color:var(--dim)}.bal .t{font-weight:800}
-.ua{display:flex;gap:6px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;background:#0b111e;border-radius:14px;border:1px solid var(--line)}
-.seg button{padding:9px;border-radius:11px;color:var(--mut);font-weight:700;font-size:13px}
-.seg button.info.on{background:var(--info-s);color:var(--info)}
-.seg button.success.on{background:var(--ok-s);color:var(--ok)}
-.seg button.warning.on{background:var(--bad-s);color:var(--bad)}
-.nh{padding:16px;border:1px solid var(--line);border-radius:18px;background:#0b111e;margin-bottom:12px}
-.nh .h{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;font-weight:700}
-.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}
-.hint{font-weight:400;color:var(--dim)}
-.prov{display:grid;grid-template-columns:1fr 1fr 110px auto;gap:8px;align-items:center;margin-bottom:10px}
-.modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(30,10,5,.65);backdrop-filter:blur(8px)}
-.dlg{width:100%;max-width:410px;padding:28px;border-radius:28px;box-shadow:0 30px 80px rgba(0,0,0,.5);animation:pop .18s ease-out}
-.dlg h3{font-size:18px;font-weight:800;margin-bottom:8px}.dlg p{color:var(--mut);margin-bottom:22px;white-space:pre-line}
-.dlg .a{display:flex;gap:10px}.dlg .a .btn{flex:1}
-@keyframes pop{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:none}}
-::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:rgba(0,0,0,.25);border-radius:4px}
-@media(max-width:1024px){aside{display:none}.mtabs{display:flex}.top{padding:0 16px}.scroll{padding:4px 16px 40px}.hero{grid-template-columns:1fr}.grid4{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.live{display:none}.top h1{font-size:20px}}
-@media(max-width:640px){.urow{grid-template-columns:1fr auto}.urow .bal{grid-row:2;grid-column:1}.urow .ua{grid-row:2;grid-column:2}.fgrid{grid-template-columns:1fr}.prov{grid-template-columns:1fr 1fr}.cards{grid-template-columns:1fr}.grid4{gap:12px}.kpi{padding:18px}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.content{flex:1;min-height:0;overflow-y:auto;padding:8px 36px 28px;display:flex;flex-direction:column;gap:16px}
+
+/* ── Rows ───────────────────────────────────────────────── */
+.row-item{padding:16px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}
+.row-item:last-child{border-bottom:0}
+.row-main{min-width:0;flex:1 1 260px}
+.row-amt{font-weight:800;font-size:16px;letter-spacing:-.01em}
+.row-sub{color:var(--mut);font-size:12px;margin-top:3px}
+.row-sub2{color:var(--dim);font-size:11.5px;margin-top:2px}
+.row-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+/* ── Toasts ─────────────────────────────────────────────── */
+#toasts{position:fixed;bottom:22px;right:22px;z-index:60;display:flex;flex-direction:column;gap:10px;pointer-events:none;max-width:calc(100vw - 32px)}
+.toast{background:#111827;border:1px solid var(--line);border-left:4px solid var(--ok);padding:12px 16px;border-radius:14px;font-size:13px;font-weight:600;box-shadow:0 14px 32px -12px rgba(0,0,0,.7);animation:tin .2s ease;max-width:340px}
+.toast.bad{border-left-color:var(--bad)}
+.toast.warn{border-left-color:var(--warn)}
+@keyframes tin{from{transform:translateX(20px);opacity:0}to{transform:none;opacity:1}}
+
+/* ── Mobile sidebar & layout ────────────────────────────── */
+.menu-toggle{display:none;align-items:center;justify-content:center;width:42px;height:42px;border-radius:14px;background:rgba(17,24,39,.55);border:1px solid rgba(255,255,255,.22);color:#fff;flex:none;backdrop-filter:blur(8px);transition:background .15s}
+.menu-toggle:hover{background:rgba(17,24,39,.75)}
+.menu-toggle svg{width:20px;height:20px}
+.backdrop{display:none;position:fixed;inset:0;z-index:44;background:rgba(0,0,0,.55);backdrop-filter:blur(2px);opacity:0;transition:opacity .25s ease}
+.backdrop.show{display:block;opacity:1}
+body.sidebar-open{overflow:hidden}
+
+@media (max-width:900px){
+  #adminPanel{display:block;height:100%;overflow:hidden}
+  aside{position:fixed;top:12px;left:12px;bottom:12px;margin:0;width:min(288px,86vw);z-index:45;transform:translateX(calc(-100% - 24px));transition:transform .3s cubic-bezier(.4,0,.2,1);box-shadow:0 30px 60px -20px rgba(0,0,0,.8)}
+  aside.open{transform:translateX(0)}
+  main{height:100%;overflow:hidden}
+  .content{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 16px 24px}
+  .menu-toggle{display:inline-flex}
+  .top{height:64px;padding:0 16px;gap:12px}
+  .top h1{font-size:19px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .card{border-radius:20px}
+  .card-b{padding:18px}
+  .card-h{padding:16px 18px}
+  .row-item{padding:14px 16px}
+}
+
+@media (max-width:480px){
+  .top h1{font-size:17px}
+  .brand{padding:0 16px;height:64px;font-size:15px}
+  nav{padding:4px 10px}
+  .tab{padding:11px 12px;font-size:13px}
+  .login{padding:26px;border-radius:24px}
+  #toasts{left:16px;right:16px;bottom:16px}
+  .toast{max-width:none}
+}
 </style>
 </head>
 <body>
 
-<!-- LOGIN -->
+<!-- ═══════════════ LOGIN ═══════════════ -->
 <div id="loginScreen">
-  <div class="card login">
-    <div class="logo"><img src="https://i.ibb.co/wZXxTC0g/ei-1790277686905-removebg-preview.png" alt="Milecapita"></div>
-    <h2>Admin sign in</h2>
-    <p class="s">Manage users, payments and settings.</p>
-    <label class="field"><span>Email</span><input class="inp" type="email" id="adminUser" placeholder="admin@melicapita.com" autocomplete="username"></label>
-    <label class="field"><span>Password</span><input class="inp" type="password" id="adminPass" placeholder="Enter your password" autocomplete="current-password"></label>
-    <p id="loginError" class="hidden"></p>
-    <button id="loginBtn" class="btn pri full" onclick="adminLogin()">Sign in</button>
-  </div>
+  <form class="login card" id="loginForm">
+    <div class="logo">M</div>
+    <h2>Admin console</h2>
+    <p class="s">Milecapita back office · staff only</p>
+    <div id="loginError" class="hidden"></div>
+    <label class="field">
+      <span>Email</span>
+      <input class="inp" id="email" type="email" autocomplete="username" required placeholder="admin@melicapita.com">
+    </label>
+    <label class="field">
+      <span>Password</span>
+      <input class="inp" id="password" type="password" autocomplete="current-password" required placeholder="••••••••">
+    </label>
+    <button class="btn pri full" type="submit" id="loginBtn">Sign in</button>
+  </form>
 </div>
 
-<!-- APP -->
+<!-- ═══════════════ ADMIN PANEL ═══════════════ -->
 <div id="adminPanel" class="hidden">
-  <aside>
-    <div class="brand"><img src="https://i.ibb.co/wZXxTC0g/ei-1790277686905-removebg-preview.png" alt="">Milecapita</div>
-    <nav id="sideNav"></nav>
-    <div class="side-f"><button class="btn full" onclick="adminLogout()"><i data-i="out"></i>Sign out</button></div>
+
+  <aside id="sidebar">
+    <div class="brand">
+      <span class="brand-mark">M</span>
+      Milecapita
+    </div>
+    <nav>
+      <button class="tab on" data-tab="withdrawals">
+        <svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+        Withdrawals
+        <span class="n hidden" id="navPending">0</span>
+      </button>
+      <button class="tab" data-tab="deposits">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+        Deposits
+      </button>
+      <button class="tab" data-tab="users">
+        <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13A4 4 0 0 1 16 11"/></svg>
+        Users
+      </button>
+      <button class="tab" data-tab="settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        Settings
+      </button>
+    </nav>
+    <div class="side-f">
+      <div class="side-user" id="sideUser"></div>
+      <button class="btn bad full" id="signOutBtn">Sign out</button>
+    </div>
   </aside>
+
+  <div class="backdrop" id="backdrop"></div>
+
   <main>
     <div class="top">
-      <h1 id="pageTitle">Overview</h1>
-      <div style="display:flex;align-items:center;gap:16px">
-        <span class="live"><b></b>Live · refreshes every 15s</span>
-        <button class="btn sm" style="display:none" id="mOut" onclick="adminLogout()">Sign out</button>
+      <div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1">
+        <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+        </button>
+        <h1 id="pageTitle">Withdrawals</h1>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <button class="btn sm" id="refreshBtn">
+          <svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg>
+          Refresh
+        </button>
       </div>
     </div>
-    <div class="mtabs" id="mobNav"></div>
-    <div class="scroll"><div class="view">
 
-      <!-- OVERVIEW -->
-      <section id="tab-overview" class="tab-content">
-        <div class="hero">
-          <div class="card kpi big"><div class="l"><i data-i="wallet"></i>Total user balances</div><div class="v" id="statTotalBalance">UGX 0</div></div>
-          <div class="card kpi"><div class="l"><i data-i="users"></i>Total users</div><div class="v" id="statTotalUsers">0</div></div>
-          <div class="card kpi"><div class="l"><i data-i="gift"></i>Referral balances</div><div class="v" id="statReferral">UGX 0</div></div>
-        </div>
-        <div class="grid4">
-          <div class="card kpi"><div class="l"><i data-i="down"></i>Pending deposits</div><div class="v" style="color:var(--warn)" id="statPendingDeposits">0</div></div>
-          <div class="card kpi"><div class="l"><i data-i="up"></i>Pending withdrawals</div><div class="v" style="color:var(--bad)" id="statPendingWithdrawals">0</div></div>
-          <div class="card kpi"><div class="l"><i data-i="laptop"></i>Active laptops</div><div class="v" style="color:var(--info)" id="statActiveInvestments">0</div></div>
-          <div class="card kpi"><div class="l"><i data-i="clock"></i>Last refreshed</div><div class="v" style="font-size:18px;margin-top:12px" id="statTime">—</div></div>
-        </div>
-        <div class="card"><div class="card-h"><h3>Recent activity</h3></div><div id="recentActivity"></div></div>
-      </section>
+    <div class="content">
 
-      <!-- PENDING -->
-      <section id="tab-pending" class="tab-content hidden">
-        <h2 class="sec"><span class="pill warn">Deposits</span>Waiting for PIN (automatic)</h2>
-        <div id="pendingDeposits" class="cards"></div>
-        <h2 class="sec"><span class="pill bad">Withdrawals</span>Awaiting payout</h2>
-        <div id="pendingWithdrawals" class="cards"></div>
-      </section>
-
-      <!-- USERS -->
-      <section id="tab-users" class="tab-content hidden">
+      <!-- Withdrawals -->
+      <section id="view-withdrawals">
         <div class="card">
-          <div class="card-h"><h3 id="userCount">Users</h3>
-            <div class="search"><i data-i="search"></i><input class="inp" id="userSearch" oninput="renderUsers()" placeholder="Search by name or email"></div>
-          </div>
-          <div id="usersList"></div>
-        </div>
-      </section>
-
-      <!-- NOTIFICATIONS -->
-      <section id="tab-notifs" class="tab-content hidden">
-        <div class="two">
-          <div class="card"><div class="card-h"><h3>Send notification</h3></div><div class="card-b">
-            <label class="field"><span>Recipient</span>
-              <select id="notifTarget" class="inp"><option value="all">All users</option><option value="__custom">Specific user</option></select></label>
-            <input class="inp hidden" style="margin:-8px 0 16px" id="notifCustomUser" placeholder="Username">
-            <div class="field"><span>Type</span>
-              <input type="hidden" id="notifType" value="info">
-              <div class="seg">
-                <button class="info on" id="type-info" onclick="selectNotifType('info')">Info</button>
-                <button class="success" id="type-success" onclick="selectNotifType('success')">Success</button>
-                <button class="warning" id="type-warning" onclick="selectNotifType('warning')">Warning</button>
-              </div></div>
-            <label class="field"><span>Title</span><input class="inp" id="notifTitle" placeholder="Short headline"></label>
-            <label class="field"><span>Message</span><textarea class="inp" id="notifMessage" rows="4" placeholder="What should users know?"></textarea></label>
-            <button class="btn pri full" onclick="sendNotification()">Send notification</button>
-          </div></div>
-          <div class="card"><div class="card-h"><h3>History</h3><button class="btn bad sm" onclick="openConfirmModal('clearNotifs')">Clear all</button></div>
-            <div class="card-b" id="notifHistory" style="max-height:560px;overflow-y:auto"></div></div>
-        </div>
-      </section>
-
-      <!-- SETTINGS -->
-      <section id="tab-settings" class="tab-content hidden">
-        <div class="card" style="max-width:860px">
-          <div class="card-h"><h3>Financial settings</h3></div>
-          <div class="card-b">
-            <div class="fgrid">
-              <label class="field"><span>Welcome bonus (UGX)</span><input class="inp" type="number" id="setWelcomeBonus"></label>
-              <label class="field"><span>Daily rate <i class="hint">0.20 = 20%</i></span><input class="inp" type="number" step="0.01" id="setDailyRate"></label>
-              <label class="field"><span>Referral commission <i class="hint">0.15 = 15%</i></span><input class="inp" type="number" step="0.01" id="setLevel1"></label>
-              <label class="field"><span>Minimum withdrawal (UGX)</span><input class="inp" type="number" id="setMinWithdrawal"></label>
-              <label class="field"><span>Withdrawal fee <i class="hint">0.10 = 10%</i></span><input class="inp" type="number" step="0.01" id="setWithdrawalFee"></label>
-              <label class="field"><span>Signup referral bonus (UGX)</span><input class="inp" type="number" id="setReferralBonus"></label>
-              <label class="field"><span>Minimum deposit (UGX)</span><input class="inp" type="number" id="setMinDeposit"></label>
+          <div class="card-h">
+            <h3>Withdrawal requests</h3>
+            <div class="chips" id="wdFilters">
+              <button class="chip on" data-filter="Pending">Pending</button>
+              <button class="chip" data-filter="Completed">Completed</button>
+              <button class="chip" data-filter="Failed">Failed</button>
+              <button class="chip" data-filter="all">All</button>
             </div>
           </div>
-          <div class="card-h" style="border-top:1px solid var(--line)"><h3>Platform controls</h3></div>
-          <div class="card-b"><label class="trow"><div><b>Deposits</b><small>Let users deposit money</small></div><span class="switch"><input type="checkbox" id="setDepositEnabled"><span></span></span></label><label class="trow"><div><b>Withdrawals</b><small>Let users request payouts</small></div><span class="switch"><input type="checkbox" id="setWithdrawalEnabled"><span></span></span></label><label class="trow"><div><b>Maintenance mode</b><small>Pause deposits and withdrawals for everyone</small></div><span class="switch"><input type="checkbox" id="setMaintenanceMode"><span></span></span></label></div>
-          <div class="card-h" style="border-top:1px solid var(--line)"><h3>Manual payment providers</h3><button class="btn sm" onclick="addProvider()"><i data-i="plus"></i>Add provider</button></div>
-          <div class="card-b" id="providersList"></div>
-          <div class="card-b" style="border-top:1px solid var(--line)"><button class="btn pri" onclick="saveAllSettings()">Save settings</button></div>
+          <div id="wdList"></div>
         </div>
       </section>
 
-    </div></div>
+      <!-- Deposits -->
+      <section id="view-deposits" class="hidden">
+        <div class="card">
+          <div class="card-h"><h3>Deposits</h3><span class="pill info" id="depCount">—</span></div>
+          <div id="depList"></div>
+        </div>
+      </section>
+
+      <!-- Users -->
+      <section id="view-users" class="hidden">
+        <div class="card">
+          <div class="card-h"><h3>Users</h3><span class="pill info" id="userCount">—</span></div>
+          <div id="userList"></div>
+        </div>
+      </section>
+
+      <!-- Settings -->
+      <section id="view-settings" class="hidden">
+        <div class="card">
+          <div class="card-h"><h3>Global settings</h3></div>
+          <div class="card-b" id="settingsBody"></div>
+        </div>
+      </section>
+
+    </div>
   </main>
 </div>
 
-<!-- MODALS -->
-<div id="creditModal" class="modal hidden"><div class="card dlg">
-  <h3 id="creditModalTitle">Adjust balance</h3><p id="creditModalUser" style="margin-bottom:16px"></p>
-  <label class="field"><span>Amount (UGX)</span><input class="inp" type="number" id="creditAmount" placeholder="0"></label>
-  <div class="a"><button class="btn" onclick="document.getElementById('creditModal').classList.add('hidden')">Cancel</button><button class="btn" id="creditConfirmBtn" onclick="confirmCredit()">Confirm</button></div>
-</div></div>
+<div id="toasts"></div>
 
-<div id="confirmModal" class="modal hidden"><div class="card dlg">
-  <h3 id="confirmTitle">Are you sure?</h3><p id="confirmBody"></p>
-  <div class="a"><button class="btn" onclick="document.getElementById('confirmModal').classList.add('hidden')">Cancel</button><button class="btn bad" id="confirmActionBtn">Confirm</button></div>
-</div></div>
+<script>
+/* ═══════════════════════════════════════════════════════════
+   EDIT THESE TWO LINES
+   ═══════════════════════════════════════════════════════════ */
+const SUPABASE_URL      = 'https://YOUR-PROJECT-ref.supabase.co';
+const SUPABASE_ANON_KEY = 'YOUR-ANON-PUBLIC-KEY';
+/* ═══════════════════════════════════════════════════════════ */
 
-<div id="adminMessage" class="modal hidden"><div class="card dlg">
-  <h3 id="adminMsgTitle">Notice</h3><p id="adminMsgBody"></p>
-  <button class="btn pri full" onclick="document.getElementById('adminMessage').classList.add('hidden')">OK</button>
-</div></div>
+const ADMIN_EMAIL = 'admin@melicapita.com';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-<script type="module">
-import { supabase } from './supabase-config.js';
+// ── helpers ─────────────────────────────────────────────────
+const $  = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+const ugx = (n) => 'UGX ' + Math.round(Number(n) || 0).toLocaleString();
+const when = (iso) => iso
+  ? new Date(iso).toLocaleString([], { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' })
+  : '—';
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pillClass = (s) => ({
+  pending:'warn', completed:'ok', failed:'bad', processing:'info',
+}[String(s||'').toLowerCase()] || 'info');
 
-const ADMIN_EMAIL = 'admin@melicapita.com'; // Must match Supabase Auth
-let ADMIN_DATA = null, ALL_USERS = {}, ALL_SETTINGS = {}, ALL_NOTIFS = [], POLL_INTERVAL = null;
-let currentActionUid = null, currentActionType = null, CURRENT_TAB = 'overview';
-
-const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const formatUGX = n => parseFloat(n || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-const fmtDate = d => new Date(d).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
-function showAdminMessage(t, b) { $('adminMsgTitle').innerText = t; $('adminMsgBody').innerText = b; $('adminMessage').classList.remove('hidden'); }
-
-// Edge Function errors hide the real reason behind a generic message; read it from the response body
-async function fnErr(error) {
-  try { const b = await error.context.json(); return b.error || b.message || error.message; }
-  catch { return error.message; }
+function toast(msg, kind = 'ok') {
+  const el = document.createElement('div');
+  el.className = 'toast' + (kind !== 'ok' ? ' ' + kind : '');
+  el.textContent = msg;
+  $('#toasts').appendChild(el);
+  setTimeout(() => el.remove(), 3800);
 }
-// Icons
-const P = {
-  grid:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', clock:'M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
-  users:'M16 19v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1M9.5 10a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM21 19v-1a4 4 0 00-3-3.9M16 3.1a3.5 3.5 0 010 6.8',
-  bell:'M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0', cog:'M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z',
-  out:'M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9', wallet:'M3 7a2 2 0 012-2h13v4M3 7v10a2 2 0 002 2h14a1 1 0 001-1V9a1 1 0 00-1-1H5a2 2 0 01-2-2zM16 14h2',
-  gift:'M20 12v9H4v-9M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 110-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 100-5C13 2 12 7 12 7z',
-  down:'M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2', up:'M12 15V3m0 0L8 7m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2',
-  laptop:'M4 5h16v11H4zM2 20h20', search:'M21 21l-4.3-4.3M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z', plus:'M12 5v14M5 12h14'
+
+// ── state ───────────────────────────────────────────────────
+const state = {
+  user: null,
+  tab: 'withdrawals',
+  wdFilter: 'Pending',
+  tx: [],
+  users: [],
+  settings: {},
+  userMap: new Map(),
+  loading: false,
 };
-const ic = n => `<svg class="i" viewBox="0 0 24 24"><path d="${P[n]}"/></svg>`;
-const TABS = [['overview','Overview','grid'],['pending','Pending transactions','clock'],['users','Users','users'],['notifs','Notifications','bell'],['settings','Settings','cog']];
-const MOB = { pending:'Pending', notifs:'Notifs' };
-function buildNav() {
-  $('sideNav').innerHTML = TABS.map(([k,l,i]) => `<button class="tab" data-tab="${k}" onclick="switchAdminTab('${k}')">${ic(i)}${l}${k==='pending'?'<span class="n hidden" id="pendBadge"></span>':''}</button>`).join('');
-  $('mobNav').innerHTML = TABS.map(([k,l]) => `<button class="tab" data-tab="${k}" onclick="switchAdminTab('${k}')">${MOB[k]||l}</button>`).join('');
-  document.querySelectorAll('[data-i]').forEach(e => e.outerHTML = ic(e.dataset.i));
-  switchAdminTab(CURRENT_TAB);
+
+// ── auth ────────────────────────────────────────────────────
+async function init() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (session?.user) handleUser(session.user);
+  else showLogin();
+
+  sb.auth.onAuthStateChange((_e, s) => {
+    if (s?.user) handleUser(s.user);
+    else showLogin();
+  });
 }
 
-// DATA
-async function loadAdminData() {
-  try {
-    const { data: users, error: uErr } = await supabase.from('users').select('*');
-    if (uErr) throw uErr;
-    ALL_USERS = {};
-    (users || []).forEach(u => {
-      ALL_USERS[u.id] = { uid: u.id, username: u.username, email: u.email, phone: u.phone,
-        balance: parseFloat(u.balance) || 0, referralBalance: parseFloat(u.referral_balance) || 0,
-        totalDeposited: parseFloat(u.total_deposited) || 0, referredBy: u.referred_by };
-    });
-    const { data: txs } = await supabase.from('transactions').select('*').order('created_at', { ascending: false }).limit(500);
-    const { data: notifs } = await supabase.from('notifications').select('*').order('sent_at', { ascending: false }).limit(100);
-    ALL_NOTIFS = notifs || [];
-    const { count: laptopCount } = await supabase.from('active_laptops').select('id', { count: 'exact', head: true });
-    const { data: settingsData } = await supabase.from('settings').select('value').eq('key', 'global').single();
-    ALL_SETTINGS = settingsData?.value || {};
-
-    const pending = { deposits: [], withdrawals: [] };
-    (txs || []).forEach(t => {
-      if (t.status === 'Pending' || t.status === 'Processing') {
-        const item = { id: t.id, user_id: t.user_id, type: t.type, amount: parseFloat(t.amount), status: t.status,
-          phone: t.phone, network: t.network, payout_reference: t.payout_reference || null, date: t.created_at,
-          user: ALL_USERS[t.user_id]?.username || '?' };
-        if (t.type === 'Deposit') pending.deposits.push(item);
-        if (t.type === 'Withdrawal') pending.withdrawals.push(item);
-      }
-    });
-    const usersOut = Object.values(ALL_USERS);
-    ADMIN_DATA = {
-      users: usersOut, pending,
-      recentActivity: (txs || []).slice(0, 15).map(t => ({ id: t.id, type: t.type, amount: parseFloat(t.amount), status: t.status, date: t.created_at, user: ALL_USERS[t.user_id]?.username || '?' })),
-      notifications: ALL_NOTIFS, settings: ALL_SETTINGS,
-      stats: { totalUsers: usersOut.length,
-        totalBalance: usersOut.reduce((s, u) => s + u.balance + u.referralBalance, 0),
-        totalReferral: usersOut.reduce((s, u) => s + u.referralBalance, 0),
-        activeLaptops: laptopCount || 0, pendingDeposits: pending.deposits.length, pendingWithdrawals: pending.withdrawals.length }
-    };
-    renderDashboard(); renderUsers(); renderPending(); renderNotifHistory();
-    // Don't overwrite settings the admin is currently editing
-    if (CURRENT_TAB !== 'settings') loadSettingsForm();
-  } catch (e) { console.error('Load admin data:', e); }
+function handleUser(user) {
+  if (user.email !== ADMIN_EMAIL) {
+    $('#loginError').textContent = 'This account is not an admin.';
+    $('#loginError').classList.remove('hidden');
+    sb.auth.signOut();
+    return;
+  }
+  state.user = user;
+  $('#sideUser').textContent = user.email;
+  $('#loginScreen').classList.add('hidden');
+  $('#adminPanel').classList.remove('hidden');
+  loadAll();
 }
-const startPolling = () => { if (POLL_INTERVAL) clearInterval(POLL_INTERVAL); POLL_INTERVAL = setInterval(loadAdminData, 15000); };
-const stopPolling = () => { if (POLL_INTERVAL) { clearInterval(POLL_INTERVAL); POLL_INTERVAL = null; } };
 
-// AUTH
-async function enterApp() {
-  $('loginScreen').classList.add('hidden'); $('adminPanel').classList.remove('hidden');
-  await loadAdminData(); startPolling();
+function showLogin() {
+  state.user = null;
+  $('#adminPanel').classList.add('hidden');
+  $('#loginScreen').classList.remove('hidden');
 }
-window.adminLogin = async function () {
-  const email = $('adminUser').value.trim(), pass = $('adminPass').value.trim();
-  const btn = $('loginBtn'), err = $('loginError');
-  if (!email || !pass) { err.innerText = 'Enter your email and password.'; err.classList.remove('hidden'); return; }
-  btn.innerText = 'Signing in…'; btn.disabled = true; err.classList.add('hidden');
-  try {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password: pass });
-    if (error) throw new Error(await fnErr(error));
-    if (data.user.email !== ADMIN_EMAIL) { await supabase.auth.signOut(); throw new Error('This account is not an admin account.'); }
-    await enterApp();
-  } catch (e) { err.innerText = e.message; err.classList.remove('hidden'); btn.innerText = 'Sign in'; btn.disabled = false; }
-};
-window.adminLogout = async function () { stopPolling(); await supabase.auth.signOut(); location.reload(); };
-supabase.auth.onAuthStateChange(async (event, session) => {
-  if (session && session.user.email === ADMIN_EMAIL) { if ($('adminPanel').classList.contains('hidden')) await enterApp(); }
-  else { $('loginScreen').classList.remove('hidden'); $('adminPanel').classList.add('hidden'); stopPolling(); }
+
+$('#loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = $('#loginBtn');
+  const err = $('#loginError');
+  btn.disabled = true; btn.textContent = 'Signing in…';
+  err.classList.add('hidden');
+  const { error } = await sb.auth.signInWithPassword({
+    email: $('#email').value.trim(),
+    password: $('#password').value,
+  });
+  btn.disabled = false; btn.textContent = 'Sign in';
+  if (error) {
+    err.textContent = error.message;
+    err.classList.remove('hidden');
+  }
 });
 
-// TABS
-window.switchAdminTab = function (tab) {
-  CURRENT_TAB = tab;
-  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-  $('tab-' + tab).classList.remove('hidden');
-  $('pageTitle').innerText = TABS.find(t => t[0] === tab)[1];
-};
-window.selectNotifType = function (type) {
-  $('notifType').value = type;
-  ['info', 'success', 'warning'].forEach(t => $('type-' + t).classList.toggle('on', t === type));
-};
+$('#signOutBtn').addEventListener('click', () => sb.auth.signOut());
+$('#refreshBtn').addEventListener('click', () => loadAll());
 
-// OVERVIEW
-const txTone = s => s === 'Pending' ? 'warn' : s === 'Processing' ? 'info' : s === 'Failed' || s === 'Rejected' ? 'bad' : 'ok';
-function renderDashboard() {
-  const s = ADMIN_DATA.stats;
-  $('statTotalUsers').innerText = s.totalUsers;
-  $('statTotalBalance').innerText = 'UGX ' + formatUGX(s.totalBalance);
-  $('statPendingDeposits').innerText = s.pendingDeposits;
-  $('statPendingWithdrawals').innerText = s.pendingWithdrawals;
-  $('statActiveInvestments').innerText = s.activeLaptops;
-  $('statReferral').innerText = 'UGX ' + formatUGX(s.totalReferral);
-  $('statTime').innerText = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  const n = s.pendingDeposits + s.pendingWithdrawals, badge = $('pendBadge');
-  if (badge) { badge.innerText = n; badge.classList.toggle('hidden', !n); }
-  const tx = ADMIN_DATA.recentActivity;
-  $('recentActivity').innerHTML = !tx.length ? '<div class="empty">No activity yet.</div>' : tx.map(t => `
-    <div class="row"><div><div class="t">${esc(t.type)} · ${esc(t.user)}</div><div class="m">${fmtDate(t.date)} · ${esc(String(t.id).slice(0, 8))}</div></div>
-    <div style="text-align:right"><div class="amt ${t.type === 'Deposit' ? 'in' : 'out'}">${t.type === 'Deposit' ? '+' : '−'} UGX ${formatUGX(t.amount)}</div><span class="pill ${txTone(t.status)}" style="margin-top:2px">${esc(t.status)}</span></div></div>`).join('');
+// ── data loading ────────────────────────────────────────────
+async function loadAll() {
+  state.loading = true;
+  $('#refreshBtn').disabled = true;
+  try {
+    const [txR, usR, stR] = await Promise.all([
+      sb.from('transactions').select('*')
+        .in('type', ['Withdrawal','Deposit'])
+        .order('created_at', { ascending: false })
+        .limit(500),
+      sb.from('users').select('*').limit(2000),
+      sb.from('settings').select('value').eq('key','global').maybeSingle(),
+    ]);
+    if (txR.error) throw txR.error;
+    if (usR.error) throw usR.error;
+    state.tx = txR.data || [];
+    state.users = usR.data || [];
+    state.settings = stR.data?.value || {};
+    state.userMap = new Map(state.users.map(u => [u.id, u]));
+    renderNavBadge();
+    renderCurrentView();
+  } catch (e) {
+    toast('Load failed: ' + e.message, 'bad');
+  } finally {
+    state.loading = false;
+    $('#refreshBtn').disabled = false;
+  }
 }
 
-// USERS
-window.renderUsers = function () {
-  const q = ($('userSearch').value || '').toLowerCase();
-  const list = Object.values(ALL_USERS).filter(u => !q || (u.username || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q));
-  $('userCount').innerText = `Users (${list.length})`;
-  $('usersList').innerHTML = !list.length ? '<div class="empty">No users match your search.</div>' : list.map(u => `
-    <div class="urow">
-      <div class="who"><div class="av">${esc((u.username || '?')[0].toUpperCase())}</div>
-        <div style="min-width:0"><div class="t">${esc(u.username || 'No name')}</div><div class="m">${esc(u.email || 'No email')} · ${esc(u.phone || 'No phone')}</div></div></div>
-      <div class="bal"><div class="t">UGX ${formatUGX(u.balance + u.referralBalance)}</div><div class="m">Referral UGX ${formatUGX(u.referralBalance)}</div></div>
-      <div class="ua">
-        <button class="btn ok sm" onclick="openCreditModal('${u.uid}','credit')">Credit</button>
-        <button class="btn warn sm" onclick="openCreditModal('${u.uid}','debit')">Debit</button>
-        <button class="btn bad sm" onclick="openConfirmModal('deleteUser','${u.uid}')">Delete</button>
-      </div></div>`).join('');
-};
+function renderNavBadge() {
+  const pending = state.tx.filter(t =>
+    t.type === 'Withdrawal' && String(t.status).toLowerCase() === 'pending'
+  ).length;
+  const badge = $('#navPending');
+  badge.textContent = pending;
+  badge.classList.toggle('hidden', pending === 0);
+}
 
-// CREDIT / DEBIT
-window.openCreditModal = function (uid, type) {
-  currentActionUid = uid; currentActionType = type;
-  const u = ALL_USERS[uid];
-  $('creditModalUser').innerText = `${u.username} · Balance UGX ${formatUGX(u.balance || 0)}`;
-  $('creditAmount').value = '';
-  $('creditModalTitle').innerText = type === 'credit' ? 'Credit user' : 'Debit user';
-  const btn = $('creditConfirmBtn');
-  btn.innerText = type === 'credit' ? 'Credit' : 'Debit';
-  btn.className = 'btn ' + (type === 'credit' ? 'ok' : 'warn');
-  $('creditModal').classList.remove('hidden');
-};
-window.confirmCredit = async function () {
-  const amount = parseFloat($('creditAmount').value);
-  if (!amount || amount <= 0) return showAdminMessage('Invalid amount', 'Enter an amount greater than zero.');
+// ── routing ─────────────────────────────────────────────────
+function setTab(tab) {
+  state.tab = tab;
+  $$('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === tab));
+  ['withdrawals','deposits','users','settings'].forEach(k => {
+    $('#view-' + k).classList.toggle('hidden', k !== tab);
+  });
+  const titles = { withdrawals:'Withdrawals', deposits:'Deposits', users:'Users', settings:'Settings' };
+  $('#pageTitle').textContent = titles[tab] || '';
+  renderCurrentView();
+  if (window.matchMedia('(max-width:900px)').matches) closeSidebar();
+}
+
+function renderCurrentView() {
+  if (state.tab === 'withdrawals') renderWithdrawals();
+  else if (state.tab === 'deposits') renderDeposits();
+  else if (state.tab === 'users') renderUsers();
+  else if (state.tab === 'settings') renderSettings();
+}
+
+// ── Withdrawals ─────────────────────────────────────────────
+function renderWithdrawals() {
+  const el = $('#wdList');
+  let rows = state.tx.filter(t => t.type === 'Withdrawal');
+  if (state.wdFilter !== 'all') {
+    rows = rows.filter(t => String(t.status).toLowerCase() === state.wdFilter.toLowerCase());
+  }
+  if (!rows.length) {
+    el.innerHTML = '<div class="empty">No withdrawals here.</div>';
+    return;
+  }
+  el.innerHTML = rows.slice(0, 300).map(wdRow).join('');
+  $$('[data-approve]', el).forEach(b => b.addEventListener('click', () => approveWd(b.dataset.approve)));
+  $$('[data-reject]',  el).forEach(b => b.addEventListener('click', () => rejectWd(b.dataset.reject)));
+}
+
+function wdRow(t) {
+  const st = String(t.status || '');
+  const isPending = st.toLowerCase() === 'pending';
+  const net = Number(t.net_amount) || (Number(t.amount) - Number(t.fee || 0)) || 0;
+  const u = state.userMap.get(t.user_id);
+  const who = u?.email || u?.phone || (t.user_id ? t.user_id.slice(0,8) : '—');
+  return `
+    <div class="row-item">
+      <div class="row-main">
+        <div class="row-amt">${ugx(net)}</div>
+        <div class="row-sub">${esc(t.id)} · ${esc(t.phone || '')} · ${esc(t.network || '')}</div>
+        <div class="row-sub2">${esc(who)} · ${when(t.created_at)} · fee ${ugx(t.fee)}</div>
+      </div>
+      <div class="row-actions">
+        <span class="pill ${pillClass(st)}">${esc(st)}</span>
+        ${isPending ? `
+          <button class="btn sm ok" data-approve="${t.id}">Approve</button>
+          <button class="btn sm bad" data-reject="${t.id}">Reject</button>
+        ` : ''}
+      </div>
+    </div>`;
+}
+
+async function approveWd(id) {
+  const tx = state.tx.find(t => t.id === id);
+  if (!tx) return;
+  const net = Number(tx.net_amount) || (Number(tx.amount) - Number(tx.fee || 0)) || 0;
+  const ok = confirm(
+    `MARK AS PAID?\n\n` +
+    `Send ${ugx(net)} to:\n${tx.phone}  (${tx.network || 'network'})\n\n` +
+    `Only click OK after you've already sent the money.\n` +
+    `This marks the withdrawal Completed and cannot be undone.`
+  );
+  if (!ok) return;
   try {
-    const u = ALL_USERS[currentActionUid];
-    const delta = currentActionType === 'credit' ? amount : -amount;
-    const newBal = Math.max(0, (u.balance || 0) + delta);
-    const { error } = await supabase.from('users').update({ balance: newBal, last_updated: new Date().toISOString() }).eq('id', currentActionUid);
-    if (error) throw error;
-    $('creditModal').classList.add('hidden');
-    showAdminMessage(currentActionType === 'credit' ? 'Credited' : 'Debited', `Adjusted ${u.username}'s balance by UGX ${formatUGX(amount)}.`);
-    loadAdminData();
-  } catch (e) { showAdminMessage('Error', e.message); }
-};
+    await callEdge('approve-withdrawal', { tx_id: id });
+    toast('Withdrawal marked Completed ✓', 'ok');
+    loadAll();
+  } catch (e) {
+    toast('Approve failed: ' + e.message, 'bad');
+  }
+}
 
-// PENDING
-function renderPending() {
-  const { deposits: deps, withdrawals: wds } = ADMIN_DATA.pending;
-  $('pendingDeposits').innerHTML = !deps.length ? '<div class="card empty" style="grid-column:1/-1">No pending deposits.</div>' : deps.map(d => `
-    <div class="card tx"><div class="h"><div><div style="font-weight:600">${esc(d.user)}</div><div class="m" style="font-size:12px;color:var(--dim)">${fmtDate(d.date)}</div></div>
-      <span class="pill ok">UGX ${formatUGX(d.amount)}</span></div>
-      <div style="font-size:12px;color:var(--mut)">Confirms automatically when the user enters their PIN. If they don’t, it is marked failed on its own.</div></div>`).join('');
-  $('pendingWithdrawals').innerHTML = !wds.length ? '<div class="card empty" style="grid-column:1/-1">No pending withdrawals.</div>' : wds.map(d => {
-    const proc = d.status === 'Processing' || !!d.payout_reference;
-    return `<div class="card tx"><div class="h"><div><div style="font-weight:600">${esc(d.user)}</div><div style="font-size:12px;color:var(--dim)">${fmtDate(d.date)}</div>
-      ${proc ? `<span class="pill info" style="margin-top:6px">OB Pay · ${esc(d.payout_reference || 'Processing')}</span>` : ''}</div>
-      <span class="pill bad">UGX ${formatUGX(d.amount)}</span></div>
-      <div class="a">${proc ? '<button class="btn" disabled>Awaiting confirmation</button>' : `<button class="btn ok" onclick="approveTx('${d.id}')">Approve &amp; pay</button>`}
-      <button class="btn" onclick="rejectTx('${d.id}')">${proc ? 'Cancel' : 'Reject and refund'}</button></div></div>`;
+async function rejectWd(id) {
+  const tx = state.tx.find(t => t.id === id);
+  if (!tx) return;
+  const reason = prompt(
+    `Reject this withdrawal and refund ${ugx(tx.amount)} to the user?\n\nReason (internal only):`,
+    'Rejected by admin'
+  );
+  if (reason === null) return;
+  try {
+    await callEdge('reject-withdrawal', { tx_id: id, reason });
+    toast('Withdrawal rejected & refunded', 'ok');
+    loadAll();
+  } catch (e) {
+    toast('Reject failed: ' + e.message, 'bad');
+  }
+}
+
+// ── Deposits ────────────────────────────────────────────────
+function renderDeposits() {
+  const el = $('#depList');
+  const rows = state.tx.filter(t => t.type === 'Deposit').slice(0, 300);
+  $('#depCount').textContent = rows.length + ' shown';
+  if (!rows.length) {
+    el.innerHTML = '<div class="empty">No deposits yet.</div>';
+    return;
+  }
+  el.innerHTML = rows.map(t => {
+    const st = String(t.status || '');
+    const u = state.userMap.get(t.user_id);
+    const who = u?.email || u?.phone || (t.user_id ? t.user_id.slice(0,8) : '—');
+    return `
+      <div class="row-item">
+        <div class="row-main">
+          <div class="row-amt">${ugx(t.amount)}</div>
+          <div class="row-sub">${esc(t.id)} · ${esc(t.phone || '')}</div>
+          <div class="row-sub2">${esc(who)} · ${when(t.created_at)}</div>
+        </div>
+        <div class="row-actions">
+          <span class="pill ${pillClass(st)}">${esc(st)}</span>
+        </div>
+      </div>`;
   }).join('');
 }
-window.approveTx = async function (txId) {
-  try {
-    const { data: tx } = await supabase.from('transactions').select('*').eq('id', txId).single();
-    if (!tx) throw new Error('Transaction not found');
-    if (tx.type === 'Deposit') {
-      const { error } = await supabase.rpc('credit_deposit', { p_reference: txId, p_amount: parseFloat(tx.amount), p_txn_id: null });
-      if (error) throw error;
-      showAdminMessage('Approved', 'Deposit credited successfully.');
-    } else if (tx.type === 'Withdrawal') {
-      showAdminMessage('Processing', 'Sending request to OB Pay. Please wait…');
-      const { data, error } = await supabase.functions.invoke('api/approve-withdrawal', { body: { tx_id: txId } });
-      if (error) throw new Error(await fnErr(error));
-      if (!data?.success) throw new Error(data?.error || 'Payout failed');
-      showAdminMessage('Payout sent', `OB Pay ref: ${data.data.reference}\nStatus: ${data.data.status}\nAmount: UGX ${formatUGX(data.data.amount)}`);
-    }
-    loadAdminData();
-  } catch (e) { showAdminMessage('Error', e.message); }
-};
-window.rejectTx = async function (txId) {
-  try {
-    const { data, error } = await supabase.functions.invoke('api/reject-withdrawal', { body: { tx_id: txId } });
-    if (error) throw new Error(await fnErr(error));
-    if (!data?.success) throw new Error(data?.error || 'Could not reject');
-    showAdminMessage('Rejected', 'Withdrawal rejected and the user has been refunded.');
-    loadAdminData();
-  } catch (e) { showAdminMessage('Error', e.message); }
-};
 
-// CONFIRM DELETE / CLEAR
-window.openConfirmModal = function (action, uid = null) {
-  currentActionUid = uid; currentActionType = action;
-  const btn = $('confirmActionBtn');
-  if (action === 'deleteUser') {
-    $('confirmTitle').innerText = 'Delete this user?';
-    $('confirmBody').innerText = 'This permanently deletes the user and all associated data. This can’t be undone.';
-    btn.innerText = 'Delete user'; btn.onclick = confirmDeleteUser;
-  } else {
-    $('confirmTitle').innerText = 'Clear notification history?';
-    $('confirmBody').innerText = 'All sent notifications will be permanently deleted.';
-    btn.innerText = 'Clear history'; btn.onclick = confirmClearNotifs;
+// ── Users ───────────────────────────────────────────────────
+function renderUsers() {
+  const el = $('#userList');
+  const rows = state.users.slice(0, 300);
+  $('#userCount').textContent = rows.length + ' shown';
+  if (!rows.length) {
+    el.innerHTML = '<div class="empty">No users yet.</div>';
+    return;
   }
-  $('confirmModal').classList.remove('hidden');
-};
-window.confirmDeleteUser = async function () {
-  $('confirmModal').classList.add('hidden');
-  if (!currentActionUid) return;
-  try {
-    const { error } = await supabase.from('users').delete().eq('id', currentActionUid);
-    if (error) throw error;
-    showAdminMessage('Deleted', 'User deleted successfully.'); loadAdminData();
-  } catch (e) { showAdminMessage('Error', e.message); }
-};
-window.confirmClearNotifs = async function () {
-  $('confirmModal').classList.add('hidden');
-  try {
-    const { error } = await supabase.from('notifications').delete().not('id', 'is', null);
-    if (error) throw error;
-    showAdminMessage('Cleared', 'Notification history cleared.'); loadAdminData();
-  } catch (e) { showAdminMessage('Error', e.message); }
-};
-
-// NOTIFICATIONS
-window.sendNotification = async function () {
-  const target = $('notifTarget').value === '__custom' ? $('notifCustomUser').value.trim() : 'all';
-  const type = $('notifType').value, title = $('notifTitle').value.trim(), message = $('notifMessage').value.trim();
-  if (!target || !title || !message) return showAdminMessage('Missing details', 'Fill in the recipient, title and message.');
-  try {
-    const { error } = await supabase.from('notifications').insert({ target, type, title, message });
-    if (error) throw error;
-    showAdminMessage('Sent', 'Notification sent successfully.');
-    $('notifTitle').value = ''; $('notifMessage').value = ''; loadAdminData();
-  } catch (e) { showAdminMessage('Error', e.message); }
-};
-function renderNotifHistory() {
-  const tone = { warning: 'bad', success: 'ok', info: 'info' };
-  $('notifHistory').innerHTML = !ALL_NOTIFS.length ? '<div class="empty">No notifications sent yet.</div>' : ALL_NOTIFS.map(n => `
-    <div class="nh"><div class="h"><span>${esc(n.title)}</span><span class="pill ${tone[n.type] || 'info'}">${esc(n.type)}</span></div>
-      <div style="color:var(--mut);font-size:13px">${esc(n.message)}</div>
-      <div style="font-size:11px;color:var(--dim);margin-top:8px">To ${esc(n.target)} · ${fmtDate(n.sent_at)}</div></div>`).join('');
+  el.innerHTML = rows.map(u => `
+    <div class="row-item">
+      <div class="row-main">
+        <div style="font-weight:700">${esc(u.email || '—')}</div>
+        <div class="row-sub">${esc(u.phone || '')} · ${esc(u.id?.slice(0,8) || '')}</div>
+        <div class="row-sub2">joined ${when(u.created_at)}</div>
+      </div>
+      <div class="row-actions" style="flex-direction:column;align-items:flex-end;gap:2px">
+        <span class="pill ok">Bal ${ugx(u.balance)}</span>
+        <span class="pill info" style="font-size:11px">Ref ${ugx(u.referral_balance)}</span>
+        <span class="pill warn" style="font-size:11px">Dep ${ugx(u.total_deposited)}</span>
+      </div>
+    </div>`).join('');
 }
 
-// SETTINGS
-function loadSettingsForm() {
-  const S = ALL_SETTINGS;
-  $('setWelcomeBonus').value = S.welcomeBonus || 3000;
-  $('setDailyRate').value = S.dailyReturnRate || 0.20;
-  $('setLevel1').value = S.level1Commission || 0.15;
-  $('setMinWithdrawal').value = S.minWithdrawal || 7000;
-  $('setWithdrawalFee').value = S.withdrawalFeeRate || 0.10;
-  $('setReferralBonus').value = S.referralBonus || 500;
-  $('setMinDeposit').value = S.minDeposit || 15000;
-  $('setDepositEnabled').checked = S.depositEnabled !== false;
-  $('setWithdrawalEnabled').checked = S.withdrawalEnabled !== false;
-  $('setMaintenanceMode').checked = S.maintenanceMode === true;
-  renderProviders(S.providers || []);
-}
-function renderProviders(p) {
-  $('providersList').innerHTML = !p.length ? '<div class="empty" style="padding:8px">No providers yet. Add one to show deposit instructions.</div>' : p.map((x, i) => `
-    <div class="prov">
-      <input class="inp" value="${esc(x.number)}" onchange="updateProvider(${i},'number',this.value)" placeholder="Phone number">
-      <input class="inp" value="${esc(x.name)}" onchange="updateProvider(${i},'name',this.value)" placeholder="Account name">
-      <select class="inp" onchange="updateProvider(${i},'network',this.value)"><option ${x.network === 'MTN' ? 'selected' : ''}>MTN</option><option ${x.network === 'Airtel' ? 'selected' : ''}>Airtel</option></select>
-      <button class="btn bad sm" onclick="removeProvider(${i})">Remove</button></div>`).join('');
-}
-window.addProvider = () => { (ALL_SETTINGS.providers ||= []).push({ number: '', name: '', network: 'MTN' }); renderProviders(ALL_SETTINGS.providers); };
-window.removeProvider = i => { ALL_SETTINGS.providers.splice(i, 1); renderProviders(ALL_SETTINGS.providers); };
-window.updateProvider = (i, k, v) => { ALL_SETTINGS.providers[i][k] = v; };
-window.saveAllSettings = async function () {
-  const num = (id, d) => parseFloat($(id).value) || d;
-  const payload = { welcomeBonus: num('setWelcomeBonus', 3000), dailyReturnRate: num('setDailyRate', 0.20), level1Commission: num('setLevel1', 0.15),
-    minWithdrawal: num('setMinWithdrawal', 7000), withdrawalFeeRate: num('setWithdrawalFee', 0.10), referralBonus: num('setReferralBonus', 500), minDeposit: num('setMinDeposit', 15000), depositEnabled: $('setDepositEnabled').checked, withdrawalEnabled: $('setWithdrawalEnabled').checked, maintenanceMode: $('setMaintenanceMode').checked,
-    providers: ALL_SETTINGS.providers || [] };
-  try {
-    const { error } = await supabase.from('settings').upsert({ key: 'global', value: payload }, { onConflict: 'key' });
-    if (error) throw error;
-    showAdminMessage('Saved', 'Settings saved successfully.');
-    ALL_SETTINGS = payload;
-  } catch (e) { showAdminMessage('Error', e.message); }
-};
+// ── Settings ────────────────────────────────────────────────
+function renderSettings() {
+  const S = state.settings;
+  const el = $('#settingsBody');
+  el.innerHTML = `
+    <div class="trow" data-toggle="maintenanceMode">
+      <div><b>Maintenance mode</b><small>Block all deposits & withdrawals</small></div>
+      <label class="switch"><input type="checkbox" ${S.maintenanceMode ? 'checked' : ''}><span></span></label>
+    </div>
+    <div class="trow" data-toggle="depositEnabled">
+      <div><b>Deposits enabled</b><small>Users can start new deposits</small></div>
+      <label class="switch"><input type="checkbox" ${S.depositEnabled !== false ? 'checked' : ''}><span></span></label>
+    </div>
+    <div class="trow" data-toggle="withdrawalEnabled">
+      <div><b>Withdrawals enabled</b><small>Users can request withdrawals</small></div>
+      <label class="switch"><input type="checkbox" ${S.withdrawalEnabled !== false ? 'checked' : ''}><span></span></label>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-top:22px">
+      <label class="field"><span>Min deposit (UGX)</span>
+        <input class="inp" type="number" id="minDeposit" value="${S.minDeposit || 15000}">
+      </label>
+      <label class="field"><span>Min withdrawal (UGX)</span>
+        <input class="inp" type="number" id="minWithdrawal" value="${S.minWithdrawal || 7000}">
+      </label>
+      <label class="field"><span>Withdrawal fee rate (0–1)</span>
+        <input class="inp" type="number" step="0.01" id="withdrawalFeeRate" value="${S.withdrawalFeeRate ?? 0.10}">
+      </label>
+    </div>
+    <button class="btn pri" id="saveSettingsBtn">Save settings</button>
+  `;
 
-buildNav();
-$('notifTarget').addEventListener('change', e => $('notifCustomUser').classList.toggle('hidden', e.target.value !== '__custom'));
+  // Toggles
+  $$('[data-toggle]', el).forEach(row => {
+    const cb = row.querySelector('input[type=checkbox]');
+    row.addEventListener('click', (ev) => {
+      if (ev.target !== cb && ev.target.tagName !== 'LABEL' && ev.target.tagName !== 'SPAN') {
+        cb.checked = !cb.checked;
+      }
+      ev.preventDefault();
+      commitToggle(row.dataset.toggle, cb.checked, cb);
+    });
+  });
+
+  $('#saveSettingsBtn').addEventListener('click', saveNumericSettings);
+}
+
+async function commitToggle(key, val, cb) {
+  const prev = state.settings;
+  const next = { ...prev, [key]: val };
+  try {
+    const { error } = await sb.from('settings').upsert({ key:'global', value: next });
+    if (error) throw error;
+    state.settings = next;
+    toast(`${labelFor(key)} ${val ? 'ON' : 'OFF'}`, 'ok');
+  } catch (e) {
+    cb.checked = !val;
+    toast(e.message, 'bad');
+  }
+}
+
+async function saveNumericSettings() {
+  const next = {
+    ...state.settings,
+    minDeposit: Number($('#minDeposit').value) || 15000,
+    minWithdrawal: Number($('#minWithdrawal').value) || 7000,
+    withdrawalFeeRate: Math.max(0, Math.min(1, Number($('#withdrawalFeeRate').value) || 0.10)),
+  };
+  try {
+    const { error } = await sb.from('settings').upsert({ key:'global', value: next });
+    if (error) throw error;
+    state.settings = next;
+    toast('Settings saved ✓', 'ok');
+  } catch (e) {
+    toast(e.message, 'bad');
+  }
+}
+
+function labelFor(key) {
+  return {
+    maintenanceMode: 'Maintenance',
+    depositEnabled: 'Deposits',
+    withdrawalEnabled: 'Withdrawals',
+  }[key] || key;
+}
+
+// ── Edge function calls ─────────────────────────────────────
+async function callEdge(route, body) {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) throw new Error('Session expired — sign in again.');
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/api/${route}`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${session.access_token}`,
+      'apikey': SUPABASE_ANON_KEY,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok || out.success === false) {
+    throw new Error(out.error || out.message || `Request failed (${res.status})`);
+  }
+  return out;
+}
+
+// ── Sidebar toggle (mobile) ─────────────────────────────────
+const aside = $('#sidebar');
+const toggle = $('#menuToggle');
+const backdrop = $('#backdrop');
+
+const isMobile = () => window.matchMedia('(max-width:900px)').matches;
+
+function openSidebar() {
+  aside.classList.add('open');
+  backdrop.classList.add('show');
+  document.body.classList.add('sidebar-open');
+  toggle.setAttribute('aria-expanded', 'true');
+}
+function closeSidebar() {
+  aside.classList.remove('open');
+  backdrop.classList.remove('show');
+  document.body.classList.remove('sidebar-open');
+  toggle.setAttribute('aria-expanded', 'false');
+}
+function toggleSidebar() {
+  aside.classList.contains('open') ? closeSidebar() : openSidebar();
+}
+
+toggle.addEventListener('click', toggleSidebar);
+backdrop.addEventListener('click', closeSidebar);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
+window.addEventListener('resize', () => { if (!isMobile()) closeSidebar(); });
+
+// Swipe-left to close
+let tsx = 0, tsy = 0, tracking = false;
+aside.addEventListener('touchstart', (e) => {
+  if (!isMobile()) return;
+  const t = e.touches[0]; tsx = t.clientX; tsy = t.clientY; tracking = true;
+}, { passive: true });
+aside.addEventListener('touchend', (e) => {
+  if (!tracking) return; tracking = false;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - tsx, dy = Math.abs(t.clientY - tsy);
+  if (dx < -60 && dy < 60) closeSidebar();
+});
+
+// ── Nav & filter wiring ─────────────────────────────────────
+$$('.tab').forEach(t => t.addEventListener('click', () => setTab(t.dataset.tab)));
+
+$$('#wdFilters .chip').forEach(btn => {
+  btn.addEventListener('click', () => {
+    $$('#wdFilters .chip').forEach(b => b.classList.toggle('on', b === btn));
+    state.wdFilter = btn.dataset.filter;
+    if (state.tab === 'withdrawals') renderWithdrawals();
+  });
+});
+
+// ── Boot ────────────────────────────────────────────────────
+init();
+
+// Auto-refresh every 25s while signed in
+setInterval(() => {
+  if (state.user && !state.loading && !document.hidden) loadAll();
+}, 25000);
 </script>
 </body>
 </html>
