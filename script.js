@@ -1,15 +1,4 @@
-/**
- * Milecapita - user application script (v23)
- *
- * Sections
- *   1. Configuration and catalog
- *   2. State and utilities
- *   3. Styles and motion
- *   4. UI primitives (toasts, modal, records screen)
- *   5. Data layer (Supabase sync, polling, rewards)
- *   6. Features (deposit, withdraw, purchase, store, team, account)
- *   7. Bootstrap
- */
+
 import { supabase } from './supabase-config.js?v=2';
 
 /* ==========================================================================
