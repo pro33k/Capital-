@@ -1,504 +1,307 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Milecapita | Admin Portal</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: { extend: { colors: { tomato: '#FF6347' } } }
-    }
-  </script>
-  <style>
-    @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
-    .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
-    .sidebar-transition { transition: transform 0.3s ease-in-out; }
-    .glass-card { background: rgba(17, 24, 39, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(255, 99, 71, 0.2); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5); }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Milecapita - Super Admin</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  *{font-family:'Manrope',sans-serif}
+  input, textarea, select { outline: none; }
+  .tab.active{ background:#FF6347; color:white; }
+  ::-webkit-scrollbar{ width:6px; height:6px; } ::-webkit-scrollbar-thumb{ background:#ddd; border-radius:10px; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "@supabase/supabase-js": "https://esm.sh/@supabase/supabase-js@2.39.0"
+  }
+}
+</script>
 </head>
-<body class="bg-gray-950 font-sans text-gray-100 min-h-screen relative overflow-x-hidden">
-
-  <!-- ========================================== -->
-  <!-- 1. LOGIN SCREEN -->
-  <!-- ========================================== -->
-  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 w-full absolute inset-0 z-50 bg-gray-950">
-    <div class="glass-card rounded-3xl p-8 w-full max-w-sm space-y-6 shadow-2xl animate-fade-in border-tomato/30">
-      <div class="text-center">
-        <h2 class="text-2xl font-extrabold text-white tracking-tight">Login ADMIN</h2>
-        <p class="text-xs text-gray-400 mt-1">Access restricted to staff</p>
-      </div>
-
-      <div class="space-y-4">
-        <div>
-          <label class="text-[10px] uppercase font-bold text-gray-400 ml-1">Email</label>
-          <input type="email" id="adminUser" placeholder="admin@melicapita.com" class="w-full bg-gray-900 border border-gray-700 text-white rounded-xl p-3 text-sm focus:outline-none focus:border-tomato mt-1">
-        </div>
-        <div>
-          <label class="text-[10px] uppercase font-bold text-gray-400 ml-1">Password</label>
-          <input type="password" id="adminPass" placeholder="••••••••" class="w-full bg-gray-900 border border-gray-700 text-white rounded-xl p-3 text-sm focus:outline-none focus:border-tomato mt-1">
-        </div>
-      </div>
-
-      <p id="loginError" class="text-xs text-rose-400 hidden font-medium text-center"></p>
-
-      <button id="loginBtn" onclick="adminLogin()" class="w-full bg-tomato hover:bg-orange-500 text-white font-bold py-3.5 rounded-xl text-sm shadow-lg shadow-tomato/30 transition-all active:scale-95">
-        Access
-      </button>
+<body class="bg-[#F4F5FA] min-h-screen">
+<div class="max-w-[1280px] mx-auto p-3 md:p-6">
+  <!-- HEADER -->
+  <div class="flex flex-wrap justify-between items-center gap-3 bg-white p-4 rounded-[20px] shadow-sm mb-4">
+    <div>
+      <h1 class="text-xl md:text-2xl font-extrabold">Milecapita ADMIN</h1>
+      <p class="text-xs text-gray-500">Control everything in real-time • v23</p>
+    </div>
+    <div class="flex gap-2">
+      <span id="stats" class="bg-[#F4F5FA] px-3 py-2 rounded-xl text-xs font-bold">Loading...</span>
+      <button id="saveAll" class="bg-[#FF6347] hover:bg-black text-white px-6 py-3 rounded-xl font-extrabold text-sm transition">💾 SAVE ALL</button>
     </div>
   </div>
 
-  <!-- ========================================== -->
-  <!-- 2. ADMIN PANEL -->
-  <!-- ========================================== -->
-  <div id="adminPanel" class="hidden h-screen flex overflow-hidden">
-
-    <!-- Mobile Backdrop -->
-    <div id="sidebarBackdrop" onclick="toggleSidebar()" class="hidden fixed inset-0 bg-black/60 z-40 lg:hidden backdrop-blur-sm"></div>
-
-    <!-- SIDEBAR -->
-    <aside id="sidebar" class="sidebar-transition fixed lg:static inset-y-0 left-0 w-64 bg-gray-900 border-r border-gray-800 z-50 transform -translate-x-full lg:translate-x-0 flex flex-col shadow-2xl lg:shadow-none">
-      <div class="h-16 flex items-center px-6 border-b border-gray-800">
-        <h2 class="text-white font-extrabold tracking-wide text-lg">ADMIN</h2>
-      </div>
-      
-      <nav class="flex-1 p-4 space-y-2 overflow-y-auto no-scrollbar">
-        <button onclick="scrollToSection('dashboard')" class="w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-400 hover:text-white hover:bg-gray-800 rounded-xl transition-all">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
-          Dashboard
-        </button>
-        <button onclick="scrollToSection('pending')" class="w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-400 hover:text-white hover:bg-gray-800 rounded-xl transition-all">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-          Pending Tx
-          <span id="navPendingCount" class="ml-auto bg-tomato text-white text-[10px] px-2 py-0.5 rounded-full hidden">0</span>
-        </button>
-        <button onclick="scrollToSection('settings')" class="w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-400 hover:text-white hover:bg-gray-800 rounded-xl transition-all">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-          Settings
-        </button>
-        <button onclick="scrollToSection('notifications')" class="w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-400 hover:text-white hover:bg-gray-800 rounded-xl transition-all">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
-          Send Notification
-        </button>
-      </nav>
-
-      <div class="p-4 border-t border-gray-800">
-        <button onclick="adminLogout()" class="w-full flex items-center justify-center gap-2 bg-gray-800 hover:bg-rose-600 text-white font-bold py-2.5 rounded-xl text-xs transition-all">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
-          Exit
-        </button>
-      </div>
-    </aside>
-
-    <!-- MAIN CONTENT -->
-    <main class="flex-1 flex flex-col h-full overflow-hidden relative">
-      <!-- Header -->
-      <header class="h-16 flex items-center justify-between px-4 lg:px-8 border-b border-gray-800 bg-gray-900/50 backdrop-blur-md z-30">
-        <div class="flex items-center gap-4">
-          <button onclick="toggleSidebar()" class="lg:hidden text-gray-400 hover:text-white p-2">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
-          </button>
-          <h1 class="text-lg font-bold text-white">Welcome back, Admin</h1>
-        </div>
-      </header>
-
-      <!-- Scrollable Area -->
-      <div class="flex-1 overflow-y-auto p-4 lg:p-8 space-y-8 scroll-smooth no-scrollbar">
-        
-        <!-- DASHBOARD STATS -->
-        <section id="dashboard" class="space-y-4">
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="glass-card rounded-2xl p-5 border-l-4 border-l-blue-500">
-              <p class="text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-1">Users</p>
-              <p id="statUsers" class="text-2xl font-black text-white">0</p>
-            </div>
-            <div class="glass-card rounded-2xl p-5 border-l-4 border-l-rose-500">
-              <p class="text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-1">Withdrawals</p>
-              <p id="statWithdrawals" class="text-2xl font-black text-white">0</p>
-            </div>
-            <div class="glass-card rounded-2xl p-5 border-l-4 border-l-emerald-500">
-              <p class="text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-1">Deposits</p>
-              <p id="statDeposits" class="text-2xl font-black text-white">0</p>
-            </div>
-            <div class="glass-card rounded-2xl p-5 border-l-4 border-l-amber-500">
-              <p class="text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-1">Charges</p>
-              <p id="statCharges" class="text-2xl font-black text-white">0</p>
-            </div>
-          </div>
-          <div class="glass-card rounded-2xl p-6 border-l-4 border-l-tomato bg-gradient-to-r from-gray-900 to-gray-900/50">
-            <p class="text-xs text-gray-400 uppercase font-bold tracking-wider mb-1">Total on Platform</p>
-            <p id="statTotalPlatform" class="text-3xl font-black text-tomato">UGX 0</p>
-          </div>
-        </section>
-
-        <!-- PENDING TRANSACTIONS -->
-        <section id="pending" class="space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="text-lg font-bold text-white">Pending Transactions</h3>
-            <button onclick="loadDashboardData()" class="text-xs text-tomato font-bold hover:underline">Refresh List</button>
-          </div>
-          
-          <div class="grid lg:grid-cols-2 gap-4">
-            <!-- Pending Withdrawals -->
-            <div class="glass-card rounded-2xl p-4">
-              <h4 class="text-xs font-bold text-rose-400 uppercase tracking-wider mb-3">Withdrawals (Need Manual Payout)</h4>
-              <div id="listWithdrawals" class="space-y-3">
-                <p class="text-xs text-gray-500">Loading...</p>
-              </div>
-            </div>
-
-            <!-- Pending Deposits -->
-            <div class="glass-card rounded-2xl p-4">
-              <h4 class="text-xs font-bold text-emerald-400 uppercase tracking-wider mb-3">Deposits</h4>
-              <div id="listDeposits" class="space-y-3">
-                <p class="text-xs text-gray-500">Loading...</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- SETTINGS -->
-        <section id="settings" class="glass-card rounded-2xl p-6 lg:p-8 space-y-6">
-          <div class="border-b border-gray-800 pb-4">
-            <h3 class="text-lg font-bold text-white">App Settings</h3>
-            <p class="text-xs text-gray-400">These values instantly update the user application.</p>
-          </div>
-
-          <!-- Toggles -->
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-gray-900/50 p-4 rounded-xl border border-gray-800">
-            <label class="flex items-center justify-between cursor-pointer">
-              <span class="text-xs font-bold text-gray-300">Maintenance Mode</span>
-              <input type="checkbox" id="setMaintenance" class="w-4 h-4 accent-tomato">
-            </label>
-            <label class="flex items-center justify-between cursor-pointer">
-              <span class="text-xs font-bold text-gray-300">Deposits Enabled</span>
-              <input type="checkbox" id="setDepositEnabled" class="w-4 h-4 accent-tomato">
-            </label>
-            <label class="flex items-center justify-between cursor-pointer">
-              <span class="text-xs font-bold text-gray-300">Withdrawals Enabled</span>
-              <input type="checkbox" id="setWithdrawalEnabled" class="w-4 h-4 accent-tomato">
-            </label>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <!-- Financial Rates -->
-            <div>
-              <label class="text-[10px] text-gray-400 uppercase font-bold">Daily Return Rate (0.20 = 20%)</label>
-              <input type="number" step="0.01" id="setDailyRate" class="w-full bg-gray-900 border border-gray-700 text-white text-sm rounded-xl p-3 mt-1 focus:outline-none focus:border-tomato">
-            </div>
-            <div>
-              <label class="text-[10px] text-gray-400 uppercase font-bold">Level 1 Ref Commission (0.15 = 15%)</label>
-              <input type="number" step="0.01" id="setLevel1" class="w-full bg-gray-900 border border-gray-700 text-white text-sm rounded-xl p-3 mt-1 focus:outline-none focus:border-tomato">
-            </div>
-            <div>
-              <label class="text-[10px] text-gray-400 uppercase font-bold">Withdraw Fee Rate (0.10 = 10%)</label>
-              <input type="number" step="0.01" id="setWithdrawFee" class="w-full bg-gray-900 border border-gray-700 text-white text-sm rounded-xl p-3 mt-1 focus:outline-none focus:border-tomato">
-            </div>
-
-            <!-- Bonuses -->
-            <div>
-              <label class="text-[10px] text-gray-400 uppercase font-bold">Welcome Bonus (UGX)</label>
-              <input type="number" id="setWelcomeBonus" class="w-full bg-gray-900 border border-gray-700 text-white text-sm rounded-xl p-3 mt-1 focus:outline-none focus:border-tomato">
-            </div>
-            <div>
-              <label class="text-[10px] text-gray-400 uppercase font-bold">Referral Signup Bonus (UGX)</label>
-              <input type="number" id="setReferralBonus" class="w-full bg-gray-900 border border-gray-700 text-white text-sm rounded-xl p-3 mt-1 focus:outline-none focus:border-tomato">
-            </div>
-            
-            <!-- Limits -->
-            <div>
-              <label class="text-[10px] text-gray-400 uppercase font-bold">Min Deposit (UGX)</label>
-              <input type="number" id="setMinDeposit" class="w-full bg-gray-900 border border-gray-700 text-white text-sm rounded-xl p-3 mt-1 focus:outline-none focus:border-tomato">
-            </div>
-            <div>
-              <label class="text-[10px] text-gray-400 uppercase font-bold">Min Withdrawal (UGX)</label>
-              <input type="number" id="setMinWithdrawal" class="w-full bg-gray-900 border border-gray-700 text-white text-sm rounded-xl p-3 mt-1 focus:outline-none focus:border-tomato">
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label class="text-[10px] text-gray-400 uppercase font-bold">Support WhatsApp Number</label>
-              <input type="text" id="setWhatsApp" class="w-full bg-gray-900 border border-gray-700 text-white text-sm rounded-xl p-3 mt-1 focus:outline-none focus:border-tomato">
-            </div>
-            <div>
-              <label class="text-[10px] text-gray-400 uppercase font-bold">Global Announcement Banner</label>
-              <input type="text" id="setAnnouncement" placeholder="Leave blank to hide banner" class="w-full bg-gray-900 border border-gray-700 text-white text-sm rounded-xl p-3 mt-1 focus:outline-none focus:border-tomato">
-            </div>
-          </div>
-
-          <button id="saveSettingsBtn" onclick="saveSettings()" class="w-full md:w-auto px-8 bg-tomato hover:bg-orange-500 text-white font-bold py-3.5 rounded-xl text-sm shadow-lg shadow-tomato/30 transition-all active:scale-95">
-            Save Settings
-          </button>
-        </section>
-
-        <!-- NOTIFICATIONS -->
-        <section id="notifications" class="glass-card rounded-2xl p-6 lg:p-8 space-y-4">
-          <h3 class="text-lg font-bold text-white border-b border-gray-800 pb-4">Send Notification</h3>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label class="text-[10px] text-gray-400 uppercase font-bold">Target</label>
-              <select id="notifTarget" class="w-full bg-gray-900 border border-gray-700 text-white text-sm rounded-xl p-3 mt-1 focus:outline-none focus:border-tomato">
-                <option value="all">All Users</option>
-              </select>
-            </div>
-            <div>
-              <label class="text-[10px] text-gray-400 uppercase font-bold">Type</label>
-              <select id="notifType" class="w-full bg-gray-900 border border-gray-700 text-white text-sm rounded-xl p-3 mt-1 focus:outline-none focus:border-tomato">
-                <option value="info">Info (Blue)</option>
-                <option value="success">Success (Green)</option>
-                <option value="warning">Warning (Red)</option>
-              </select>
-            </div>
-          </div>
-          <div>
-            <label class="text-[10px] text-gray-400 uppercase font-bold">Title</label>
-            <input type="text" id="notifTitle" class="w-full bg-gray-900 border border-gray-700 text-white text-sm rounded-xl p-3 mt-1 focus:outline-none focus:border-tomato">
-          </div>
-          <div>
-            <label class="text-[10px] text-gray-400 uppercase font-bold">Message</label>
-            <textarea id="notifMsg" rows="3" class="w-full bg-gray-900 border border-gray-700 text-white text-sm rounded-xl p-3 mt-1 focus:outline-none focus:border-tomato"></textarea>
-          </div>
-          <button onclick="sendNotification()" class="bg-tomato hover:bg-orange-500 text-white font-bold py-3 px-6 rounded-xl text-sm transition-all">Send Broadcast</button>
-        </section>
-
-      </div>
-    </main>
+  <!-- TABS -->
+  <div class="flex gap-2 mb-4 overflow-x-auto pb-2">
+    <button data-tab="settings" class="tab active px-5 py-3 rounded-xl font-bold bg-white shadow-sm whitespace-nowrap">⚙️ Settings</button>
+    <button data-tab="users" class="tab px-5 py-3 rounded-xl font-bold bg-white shadow-sm whitespace-nowrap">👥 Users</button>
+    <button data-tab="tx" class="tab px-5 py-3 rounded-xl font-bold bg-white shadow-sm whitespace-nowrap">💸 Transactions</button>
+    <button data-tab="laptops" class="tab px-5 py-3 rounded-xl font-bold bg-white shadow-sm whitespace-nowrap">💻 Laptops (15)</button>
+    <button data-tab="notifs" class="tab px-5 py-3 rounded-xl font-bold bg-white shadow-sm whitespace-nowrap">📢 Broadcast</button>
   </div>
 
-  <script type="module">
-    import { supabase } from './supabase-config.js';
+  <!-- SETTINGS TAB -->
+  <div id="tab-settings" class="space-y-4">
+    <div class="grid md:grid-cols-3 gap-4">
+      <div class="bg-white p-5 rounded-[20px] shadow-sm">
+        <h3 class="font-extrabold mb-3">💰 Bonuses</h3>
+        <label class="block text-xs font-bold mb-1">Welcome Bonus UGX<input id="welcomeBonus" type="number" class="w-full border-2 border-gray-100 p-3 rounded-xl mt-1"></label>
+        <label class="block text-xs font-bold mt-3 mb-1">Referral Bonus UGX<input id="referralBonus" type="number" class="w-full border-2 border-gray-100 p-3 rounded-xl mt-1"></label>
+        <label class="block text-xs font-bold mt-3 mb-1">Min Deposit<input id="minDeposit" type="number" class="w-full border-2 border-gray-100 p-3 rounded-xl mt-1"></label>
+        <label class="block text-xs font-bold mt-3 mb-1">Max Deposit<input id="maxDeposit" type="number" class="w-full border-2 border-gray-100 p-3 rounded-xl mt-1"></label>
+      </div>
+      <div class="bg-white p-5 rounded-[20px] shadow-sm">
+        <h3 class="font-extrabold mb-3">📈 Rates</h3>
+        <label class="block text-xs font-bold mb-1">Daily Return (0.20 = 20%)<input id="dailyReturnRate" type="number" step="0.01" class="w-full border-2 border-gray-100 p-3 rounded-xl mt-1"></label>
+        <label class="block text-xs font-bold mt-3 mb-1">Level1 Commission<input id="level1Commission" type="number" step="0.01" class="w-full border-2 border-gray-100 p-3 rounded-xl mt-1"></label>
+        <label class="block text-xs font-bold mt-3 mb-1">Withdrawal Fee Rate<input id="withdrawalFeeRate" type="number" step="0.01" class="w-full border-2 border-gray-100 p-3 rounded-xl mt-1"></label>
+        <label class="block text-xs font-bold mt-3 mb-1">Min Withdraw<input id="minWithdrawal" type="number" class="w-full border-2 border-gray-100 p-3 rounded-xl mt-1"></label>
+        <label class="block text-xs font-bold mt-3 mb-1">Max Withdraw<input id="maxWithdrawal" type="number" class="w-full border-2 border-gray-100 p-3 rounded-xl mt-1"></label>
+      </div>
+      <div class="bg-white p-5 rounded-[20px] shadow-sm">
+        <h3 class="font-extrabold mb-3">🔧 Controls</h3>
+        <div class="space-y-3">
+          <label class="flex items-center justify-between p-3 bg-[#F4F5FA] rounded-xl"><span class="text-sm font-bold">Deposit Enabled</span><input id="depositEnabled" type="checkbox" class="w-6 h-6"></label>
+          <label class="flex items-center justify-between p-3 bg-[#F4F5FA] rounded-xl"><span class="text-sm font-bold">Withdraw Enabled</span><input id="withdrawalEnabled" type="checkbox" class="w-6 h-6"></label>
+          <label class="flex items-center justify-between p-3 bg-red-50 rounded-xl"><span class="text-sm font-bold">Maintenance Mode</span><input id="maintenanceMode" type="checkbox" class="w-6 h-6"></label>
+        </div>
+        <label class="block text-xs font-bold mt-4">WhatsApp Support<input id="supportWhatsApp" type="text" class="w-full border-2 border-gray-100 p-3 rounded-xl mt-1"></label>
+      </div>
+    </div>
+    <div class="bg-white p-5 rounded-[20px] shadow-sm">
+      <h3 class="font-extrabold mb-3">📢 Announcement + Presets + Providers</h3>
+      <label class="block text-xs font-bold">Top Banner Announcement (empty = hidden)<textarea id="announcement" rows="2" class="w-full border-2 border-gray-100 p-3 rounded-xl mt-1"></textarea></label>
+      <div class="grid md:grid-cols-2 gap-4 mt-4">
+        <label class="block text-xs font-bold">Deposit Presets (comma separated)<input id="depositPresets" class="w-full border-2 border-gray-100 p-3 rounded-xl mt-1"></label>
+        <label class="block text-xs font-bold">Withdrawal Presets<input id="withdrawalPresets" class="w-full border-2 border-gray-100 p-3 rounded-xl mt-1"></label>
+      </div>
+      <div class="mt-5">
+        <div class="flex justify-between items-center"><h4 class="font-bold">MTN / Airtel Providers</h4><button id="addProvider" class="bg-black text-white px-3 py-1 rounded-lg text-xs font-bold">+ Add</button></div>
+        <div id="providersList" class="mt-2 space-y-2"></div>
+      </div>
+    </div>
+  </div>
 
-    const ADMIN_EMAIL = 'admin@melicapita.com';
-    let ALL_SETTINGS = {};
+  <!-- USERS TAB -->
+  <div id="tab-users" class="hidden bg-white p-5 rounded-[20px] shadow-sm">
+    <input id="userSearch" placeholder="Search phone or username..." class="w-full border-2 border-gray-100 p-3 rounded-xl mb-4">
+    <div id="usersList" class="space-y-2 max-h-[70vh] overflow-auto"></div>
+  </div>
 
-    // Formatting
-    const fmt = (n) => parseFloat(n || 0).toLocaleString('en-US', { minimumFractionDigits: 0 });
+  <!-- TX TAB -->
+  <div id="tab-tx" class="hidden bg-white p-5 rounded-[20px] shadow-sm">
+    <div class="flex gap-2 mb-4">
+      <button data-filter="all" class="fBtn bg-black text-white px-4 py-2 rounded-xl text-xs font-bold">All</button>
+      <button data-filter="Deposit" class="fBtn bg-gray-100 px-4 py-2 rounded-xl text-xs font-bold">Deposits</button>
+      <button data-filter="Withdrawal" class="fBtn bg-gray-100 px-4 py-2 rounded-xl text-xs font-bold">Withdrawals</button>
+      <button data-filter="Purchase" class="fBtn bg-gray-100 px-4 py-2 rounded-xl text-xs font-bold">Purchases</button>
+    </div>
+    <div id="txList" class="space-y-2 max-h-[70vh] overflow-auto"></div>
+  </div>
 
-    // Sidebar
-    window.toggleSidebar = function() {
-      const sb = document.getElementById('sidebar');
-      const bd = document.getElementById('sidebarBackdrop');
-      if (sb.classList.contains('-translate-x-full')) {
-        sb.classList.remove('-translate-x-full'); bd.classList.remove('hidden');
-      } else {
-        sb.classList.add('-translate-x-full'); bd.classList.add('hidden');
-      }
-    };
-    window.scrollToSection = function(id) {
-      document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
-      if (window.innerWidth < 1024) toggleSidebar();
-    };
+  <!-- LAPTOPS TAB -->
+  <div id="tab-laptops" class="hidden bg-white p-5 rounded-[20px] shadow-sm">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="font-extrabold">Your 15 Store Laptops - change price & replace images with AI images I made</h3>
+      <button id="saveCatalog" class="bg-black text-white px-4 py-2 rounded-xl text-xs font-bold">Save Catalog</button>
+    </div>
+    <div id="catalogList" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+  </div>
 
-    // Auth
-    window.adminLogin = async function () {
-      const email = document.getElementById("adminUser").value.trim();
-      const pass = document.getElementById("adminPass").value.trim();
-      const btn = document.getElementById("loginBtn");
-      const err = document.getElementById("loginError");
+  <!-- NOTIFS TAB -->
+  <div id="tab-notifs" class="hidden bg-white p-5 rounded-[20px] shadow-sm space-y-3">
+    <h3 class="font-extrabold">Broadcast to All Users (appears in their app)</h3>
+    <input id="notifTitle" placeholder="Title e.g. Big Bonus Today!" class="w-full border-2 border-gray-100 p-3 rounded-xl">
+    <textarea id="notifMsg" rows="3" placeholder="Message..." class="w-full border-2 border-gray-100 p-3 rounded-xl"></textarea>
+    <select id="notifType" class="w-full border-2 border-gray-100 p-3 rounded-xl"><option value="info">info</option><option value="success">success</option><option value="warning">warning</option><option value="error">error</option></select>
+    <button id="sendNotif" class="bg-[#FF6347] text-white w-full py-4 rounded-xl font-extrabold">SEND TO ALL USERS</button>
+  </div>
+</div>
 
-      if (!email || !pass) { err.innerText = "Enter credentials"; err.classList.remove("hidden"); return; }
-      
-      btn.innerText = "Verifying..."; btn.disabled = true; err.classList.add("hidden");
+<script type="module">
+// === CONFIGURE YOUR SUPABASE HERE (same as supabase-config.js) ===
+import { createClient } from "@supabase/supabase-js";
+const SUPABASE_URL = "https://YOUR_PROJECT.supabase.co"; // REPLACE
+const SUPABASE_ANON = "YOUR_ANON_KEY"; // REPLACE
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON);
+// If you already have supabase-config.js, comment above 3 lines and uncomment below:
+// import { supabase } from './supabase-config.js?v=2';
 
-      try {
-        const { data, error } = await supabase.auth.signInWithPassword({ email, password: pass });
-        if (error) throw new Error(error.message);
-        if (data.user.email !== ADMIN_EMAIL) {
-          await supabase.auth.signOut();
-          throw new Error('Access denied. Admin only.');
-        }
+let SETTINGS={}, USERS=[], TXS=[], CATALOG=[];
+const SERIES_DAYS = { Classic:60, Power:90, Smart:120, Elite:180 };
 
-        document.getElementById("loginScreen").classList.add("hidden");
-        document.getElementById("adminPanel").classList.remove("hidden");
-        await loadDashboardData();
+async function init(){
+  // AUTH CHECK
+  const { data:{session} } = await supabase.auth.getSession();
+  if(!session){ alert('Login first'); location.href='login.html'; return; }
+  const { data:me } = await supabase.from('users').select('role').eq('id', session.user.id).single();
+  if(me?.role !== 'admin'){ alert('Not admin! Set role=admin in Supabase for your user'); return; }
 
-      } catch (e) {
-        err.innerText = e.message; err.classList.remove("hidden");
-        btn.innerText = "Access"; btn.disabled = false;
-      }
-    };
+  // LOAD SETTINGS
+  const { data:row } = await supabase.from('settings').select('value').eq('key','global').single();
+  SETTINGS = row?.value || {
+    welcomeBonus:3000, referralBonus:500, dailyReturnRate:0.20, level1Commission:0.15,
+    minDeposit:15000, maxDeposit:5000000, minWithdrawal:7000, maxWithdrawal:10000000,
+    withdrawalFeeRate:0.10, depositEnabled:true, withdrawalEnabled:true, maintenanceMode:false,
+    supportWhatsApp:'256765050916', announcement:'', depositPresets:[15000,20000,50000,100000],
+    withdrawalPresets:[7000,15000,50000,100000], providers:[{number:'0765050916',name:'Kakandefrank',network:'MTN'},{number:'0747473704',name:'Mesigwa Amos',network:'Airtel'}]
+  };
 
-    window.adminLogout = async function () { await supabase.auth.signOut(); location.reload(); };
+  // FILL UI
+  const $=id=>document.getElementById(id);
+  $('welcomeBonus').value=SETTINGS.welcomeBonus; $('referralBonus').value=SETTINGS.referralBonus;
+  $('dailyReturnRate').value=SETTINGS.dailyReturnRate; $('level1Commission').value=SETTINGS.level1Commission;
+  $('withdrawalFeeRate').value=SETTINGS.withdrawalFeeRate; $('supportWhatsApp').value=SETTINGS.supportWhatsApp;
+  $('minDeposit').value=SETTINGS.minDeposit; $('maxDeposit').value=SETTINGS.maxDeposit;
+  $('minWithdrawal').value=SETTINGS.minWithdrawal; $('maxWithdrawal').value=SETTINGS.maxWithdrawal;
+  $('depositEnabled').checked=SETTINGS.depositEnabled!==false; $('withdrawalEnabled').checked=SETTINGS.withdrawalEnabled!==false;
+  $('maintenanceMode').checked=!!SETTINGS.maintenanceMode; $('announcement').value=SETTINGS.announcement||'';
+  $('depositPresets').value=(SETTINGS.depositPresets||[]).join(','); $('withdrawalPresets').value=(SETTINGS.withdrawalPresets||[]).join(',');
+  renderProviders(); loadUsers(); loadTxs(); loadCatalog();
+}
 
-    supabase.auth.onAuthStateChange(async (event, session) => {
-      if (session && session.user.email === ADMIN_EMAIL) {
-        document.getElementById("loginScreen").classList.add("hidden");
-        document.getElementById("adminPanel").classList.remove("hidden");
-        await loadDashboardData();
-      }
-    });
+function renderProviders(){
+  const wrap=document.getElementById('providersList');
+  wrap.innerHTML=(SETTINGS.providers||[]).map((p,i)=>`
+    <div class="flex gap-2">
+      <input data-i="${i}" data-k="number" value="${p.number}" class="border-2 border-gray-100 p-2 rounded-xl flex-1 text-sm" placeholder="Number">
+      <input data-i="${i}" data-k="name" value="${p.name}" class="border-2 border-gray-100 p-2 rounded-xl flex-1 text-sm" placeholder="Name">
+      <select data-i="${i}" data-k="network" class="border-2 border-gray-100 p-2 rounded-xl w-24 text-sm"><option ${p.network==='MTN'?'selected':''}>MTN</option><option ${p.network==='Airtel'?'selected':''}>Airtel</option></select>
+      <button data-del="${i}" class="bg-red-500 text-white px-3 rounded-xl">×</button>
+    </div>`).join('');
+}
+document.getElementById('providersList').addEventListener('input', e=>{ const i=e.target.dataset.i,k=e.target.dataset.k; if(i!==undefined) SETTINGS.providers[i][k]=e.target.value; });
+document.getElementById('providersList').addEventListener('click', e=>{ if(e.target.dataset.del!==undefined){ SETTINGS.providers.splice(e.target.dataset.del,1); renderProviders(); }});
+document.getElementById('addProvider').onclick=()=>{ SETTINGS.providers.push({number:'',name:'',network:'MTN'}); renderProviders(); };
 
-    // Load Data
-    async function loadDashboardData() {
-      try {
-        // 1. Users (Count & Total Platform Balance)
-        const { data: users } = await supabase.from('users').select('balance, referral_balance, username');
-        let totalBal = 0;
-        (users || []).forEach(u => totalBal += (parseFloat(u.balance) || 0) + (parseFloat(u.referral_balance) || 0));
-        document.getElementById("statUsers").innerText = users?.length || 0;
-        document.getElementById("statTotalPlatform").innerText = "UGX " + fmt(totalBal);
+async function loadUsers(){
+  const { data, count } = await supabase.from('users').select('*', {count:'exact'}).order('created_at',{ascending:false}).limit(150);
+  USERS=data||[];
+  const { data:txCount } = await supabase.from('transactions').select('id',{count:'exact',head:true});
+  document.getElementById('stats').textContent=`Users: ${count||0} | Txs: ${txCount||0}`;
+  renderUsers();
+}
+function renderUsers(filter=''){
+  const list = USERS.filter(u=> !filter || (u.phone?.includes(filter) || u.username?.toLowerCase().includes(filter.toLowerCase())));
+  document.getElementById('usersList').innerHTML=list.map(u=>`
+    <div class="flex flex-wrap justify-between items-center border-2 border-gray-50 p-3 rounded-xl">
+      <div class="text-sm"><b>${u.username||'no-name'}</b> | ${u.phone} <br> <span class="text-xs text-gray-500">Bal: ${u.balance} | Dep: ${u.total_deposited} | ${new Date(u.created_at).toLocaleDateString()}</span></div>
+      <div class="flex gap-2 mt-2 md:mt-0">
+        <button data-edit="${u.id}" class="bg-black text-white px-3 py-1.5 rounded-lg text-xs font-bold">Edit Bal</button>
+        <button data-add="${u.id}" class="bg-[#FF6347] text-white px-3 py-1.5 rounded-lg text-xs font-bold">+ Add</button>
+      </div>
+    </div>`).join('');
+}
+document.getElementById('userSearch').addEventListener('input', e=>renderUsers(e.target.value));
+document.getElementById('usersList').addEventListener('click', async e=>{
+  const id=e.target.dataset.edit||e.target.dataset.add;
+  if(!id) return;
+  const isAdd=!!e.target.dataset.add;
+  const val=prompt(isAdd ? 'Add amount UGX to user balance:' : 'Set new balance UGX:');
+  if(!val) return;
+  const amount=parseFloat(val);
+  if(e.target.dataset.edit){
+    await supabase.from('users').update({balance:amount}).eq('id',id);
+  }else{
+    const u=USERS.find(x=>x.id===id);
+    await supabase.from('users').update({balance:(parseFloat(u.balance)||0)+amount}).eq('id',id);
+  }
+  loadUsers();
+});
 
-        // Update notification target dropdown
-        const sel = document.getElementById('notifTarget');
-        sel.innerHTML = '<option value="all">All Users</option>' + (users||[]).map(u => `<option value="${u.username}">${u.username}</option>`).join('');
-
-        // 2. Transactions
-        const { data: txs } = await supabase.from('transactions').select('*').order('created_at', { ascending: false }).limit(100);
-        
-        let depCount = 0, wdCount = 0, totalCharges = 0;
-        let pendingWds = [], pendingDeps = [];
-
-        (txs || []).forEach(t => {
-          if (t.type === 'Deposit' && t.status === 'Completed') depCount++;
-          if (t.type === 'Withdrawal' && t.status === 'Completed') { wdCount++; totalCharges += (parseFloat(t.fee) || 0); }
-          
-          if (t.status === 'Pending' || t.status === 'Processing') {
-            if (t.type === 'Withdrawal') pendingWds.push(t);
-            if (t.type === 'Deposit') pendingDeps.push(t);
-          }
-        });
-
-        document.getElementById("statDeposits").innerText = depCount;
-        document.getElementById("statWithdrawals").innerText = wdCount;
-        document.getElementById("statCharges").innerText = "UGX " + fmt(totalCharges);
-
-        // Update Nav Badge
-        const totalPending = pendingWds.length + pendingDeps.length;
-        const navBadge = document.getElementById("navPendingCount");
-        navBadge.innerText = totalPending;
-        navBadge.classList.toggle("hidden", totalPending === 0);
-
-        // Render Pending Lists
-        const wdList = document.getElementById("listWithdrawals");
-        wdList.innerHTML = pendingWds.length ? pendingWds.map(w => `
-          <div class="bg-gray-900 rounded-lg p-3 border border-gray-800 flex justify-between items-center">
-            <div>
-              <p class="text-xs font-bold text-white">${w.phone} (${w.network})</p>
-              <p class="text-[10px] text-gray-400">Net: UGX ${fmt(w.net_amount || w.amount)}</p>
-            </div>
-            <div class="flex gap-1">
-              <button onclick="approveTx('${w.id}', 'Withdrawal')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] px-3 py-1.5 rounded-md font-bold">Approve</button>
-              <button onclick="rejectTx('${w.id}', 'Withdrawal')" class="bg-rose-600 hover:bg-rose-500 text-white text-[10px] px-3 py-1.5 rounded-md font-bold">Reject</button>
-            </div>
-          </div>`).join('') : '<p class="text-xs text-gray-500 text-center py-2">No pending withdrawals</p>';
-
-        const depList = document.getElementById("listDeposits");
-        depList.innerHTML = pendingDeps.length ? pendingDeps.map(d => `
-          <div class="bg-gray-900 rounded-lg p-3 border border-gray-800 flex justify-between items-center">
-            <div>
-              <p class="text-xs font-bold text-white">${d.phone}</p>
-              <p class="text-[10px] text-gray-400">Amt: UGX ${fmt(d.amount)}</p>
-            </div>
-            <div class="flex gap-1">
-              <button onclick="approveTx('${d.id}', 'Deposit')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] px-3 py-1.5 rounded-md font-bold">Approve</button>
-              <button onclick="rejectTx('${d.id}', 'Deposit')" class="bg-rose-600 hover:bg-rose-500 text-white text-[10px] px-3 py-1.5 rounded-md font-bold">Reject</button>
-            </div>
-          </div>`).join('') : '<p class="text-xs text-gray-500 text-center py-2">No pending deposits</p>';
-
-        // 3. Settings
-        const { data: settingsData } = await supabase.from('settings').select('value').eq('key', 'global').single();
-        ALL_SETTINGS = settingsData?.value || {};
-        
-        // Map inputs
-        document.getElementById("setMaintenance").checked = ALL_SETTINGS.maintenanceMode === true;
-        document.getElementById("setDepositEnabled").checked = ALL_SETTINGS.depositEnabled !== false;
-        document.getElementById("setWithdrawalEnabled").checked = ALL_SETTINGS.withdrawalEnabled !== false;
-        document.getElementById("setDailyRate").value = ALL_SETTINGS.dailyReturnRate || 0.20;
-        document.getElementById("setLevel1").value = ALL_SETTINGS.level1Commission || 0.15;
-        document.getElementById("setWithdrawFee").value = ALL_SETTINGS.withdrawalFeeRate || 0.10;
-        document.getElementById("setWelcomeBonus").value = ALL_SETTINGS.welcomeBonus || 3000;
-        document.getElementById("setReferralBonus").value = ALL_SETTINGS.referralBonus || 500;
-        document.getElementById("setMinDeposit").value = ALL_SETTINGS.minDeposit || 15000;
-        document.getElementById("setMinWithdrawal").value = ALL_SETTINGS.minWithdrawal || 7000;
-        document.getElementById("setWhatsApp").value = ALL_SETTINGS.supportWhatsApp || '256765050916';
-        document.getElementById("setAnnouncement").value = ALL_SETTINGS.announcement || '';
-
-      } catch (e) {
-        console.error('Error loading data:', e);
-      }
+async function loadTxs(filter='all'){
+  const { data } = await supabase.from('transactions').select('*, users(username,phone)').order('created_at',{ascending:false}).limit(200);
+  TXS=data||[];
+  renderTxs(filter);
+}
+function renderTxs(filter){
+  const list = filter==='all' ? TXS : TXS.filter(t=>t.type===filter);
+  document.getElementById('txList').innerHTML=list.map(t=>`
+    <div class="border-2 border-gray-50 p-3 rounded-xl text-xs flex justify-between items-center">
+      <div><b>${t.type}</b> - UGX ${t.amount} - <span class="${t.status==='completed'?'text-green-600':'text-orange-500'} font-bold">${t.status}</span><br>${t.users?.username||''} ${t.users?.phone||t.phone||''} | ${new Date(t.created_at).toLocaleString()}</div>
+      <div class="flex gap-1">
+        ${t.status!=='completed' ? `<button data-approve="${t.id}" class="bg-emerald-500 text-white px-3 py-1.5 rounded-lg font-bold">Approve</button><button data-reject="${t.id}" class="bg-red-500 text-white px-3 py-1.5 rounded-lg font-bold">Reject</button>` : `<span class="text-green-600 font-bold">✓ Done</span>`}
+      </div>
+    </div>`).join('');
+}
+document.getElementById('txList').addEventListener('click', async e=>{
+  const id=e.target.dataset.approve||e.target.dataset.reject;
+  if(!id) return;
+  if(e.target.dataset.approve){
+    const tx=TXS.find(x=>x.id===id);
+    const { error } = await supabase.from('transactions').update({status:'completed'}).eq('id',id);
+    if(!error && tx.type==='Deposit'){
+      const { data:u } = await supabase.from('users').select('balance,total_deposited').eq('id',tx.user_id).single();
+      await supabase.from('users').update({balance:(parseFloat(u.balance)||0)+parseFloat(tx.amount), total_deposited:(parseFloat(u.total_deposited)||0)+parseFloat(tx.amount)}).eq('id',tx.user_id);
     }
+  }else{
+    await supabase.from('transactions').update({status:'failed'}).eq('id',id);
+  }
+  loadTxs(document.querySelector('.fBtn.bg-black')?.dataset.filter||'all'); loadUsers();
+});
+document.querySelectorAll('.fBtn').forEach(b=>b.onclick=()=>{ document.querySelectorAll('.fBtn').forEach(x=>{x.classList.remove('bg-black','text-white'); x.classList.add('bg-gray-100')}); b.classList.add('bg-black','text-white'); renderTxs(b.dataset.filter); });
 
-    // Approve / Reject Tx
-    window.approveTx = async function(txId, type) {
-      if(!confirm(`Are you sure you want to approve this ${type}?`)) return;
-      try {
-        if (type === 'Deposit') {
-          await supabase.rpc('credit_deposit', { p_reference: txId, p_amount: 0, p_txn_id: null }); // Amount handled by RPC or backend
-        } else if (type === 'Withdrawal') {
-          await supabase.from('transactions').update({ status: 'Completed', payout_status: 'completed' }).eq('id', txId);
-        }
-        alert('Approved successfully.');
-        loadDashboardData();
-      } catch (e) { alert(e.message); }
-    };
+function loadCatalog(){
+  CATALOG=[
+    ['Classic',15000],['Classic',20000],['Classic',25000],['Classic',30000],
+    ['Power',35000],['Power',40000],['Power',50000],['Power',80000],
+    ['Smart',130000],['Smart',150000],['Smart',200000],['Smart',250000],
+    ['Elite',300000],['Elite',500000],['Elite',1000000]
+  ].map(([s,p],i)=>({series:s, price:p, durationDays:SERIES_DAYS[s], image:`img/image${i+1}.jpg`}));
+  document.getElementById('catalogList').innerHTML=CATALOG.map((c,i)=>`
+    <div class="border-2 border-gray-50 p-3 rounded-2xl">
+      <img src="${c.image}" class="w-full h-28 object-cover rounded-xl bg-gray-100" onerror="this.src='https://via.placeholder.com/300?text=Laptop+${i+1}'">
+      <div class="mt-2 text-xs font-extrabold">${c.series} - Laptop ${i+1}</div>
+      <div class="grid grid-cols-2 gap-2 mt-2">
+        <label class="text-[10px] font-bold">Price<input data-ci="${i}" data-k="price" type="number" value="${c.price}" class="w-full border-2 border-gray-100 p-2 rounded-xl text-xs"></label>
+        <label class="text-[10px] font-bold">Series<input data-ci="${i}" data-k="series" value="${c.series}" class="w-full border-2 border-gray-100 p-2 rounded-xl text-xs"></label>
+        <label class="text-[10px] font-bold col-span-2">Image Path<input data-ci="${i}" data-k="image" value="${c.image}" class="w-full border-2 border-gray-100 p-2 rounded-xl text-xs"></label>
+      </div>
+    </div>`).join('');
+}
+document.getElementById('catalogList').addEventListener('input', e=>{ const i=e.target.dataset.ci; if(i!==undefined) CATALOG[i][e.target.dataset.k]= e.target.dataset.k==='price'? parseFloat(e.target.value): e.target.value; });
 
-    window.rejectTx = async function(txId, type) {
-      if(!confirm(`Reject this ${type}? Withdrawals will be refunded.`)) return;
-      try {
-        if (type === 'Deposit') {
-          await supabase.rpc('fail_deposit', { p_reference: txId, p_reason: 'Rejected by admin' });
-        } else if (type === 'Withdrawal') {
-          await supabase.rpc('fail_withdraw', { p_reference: txId, p_reason: 'Rejected by admin' });
-        }
-        alert('Rejected successfully.');
-        loadDashboardData();
-      } catch (e) { alert(e.message); }
-    };
+// SAVE ALL
+document.getElementById('saveAll').onclick=async()=>{
+  const $=id=>document.getElementById(id);
+  const newSettings={
+    ...SETTINGS,
+    welcomeBonus:parseFloat($('welcomeBonus').value), referralBonus:parseFloat($('referralBonus').value),
+    dailyReturnRate:parseFloat($('dailyReturnRate').value), level1Commission:parseFloat($('level1Commission').value),
+    withdrawalFeeRate:parseFloat($('withdrawalFeeRate').value), supportWhatsApp:$('supportWhatsApp').value,
+    minDeposit:parseFloat($('minDeposit').value), maxDeposit:parseFloat($('maxDeposit').value),
+    minWithdrawal:parseFloat($('minWithdrawal').value), maxWithdrawal:parseFloat($('maxWithdrawal').value),
+    depositEnabled:$('depositEnabled').checked, withdrawalEnabled:$('withdrawalEnabled').checked,
+    maintenanceMode:$('maintenanceMode').checked, announcement:$('announcement').value,
+    depositPresets:$('depositPresets').value.split(',').map(v=>parseFloat(v.trim())).filter(v=>v),
+    withdrawalPresets:$('withdrawalPresets').value.split(',').map(v=>parseFloat(v.trim())).filter(v=>v),
+  };
+  const { error } = await supabase.from('settings').upsert({key:'global', value:newSettings});
+  if(error) alert(error.message); else { SETTINGS=newSettings; alert('✅ Settings saved! Live instantly for all users.'); }
+};
 
-    // Save Settings
-    window.saveSettings = async function() {
-      const btn = document.getElementById("saveSettingsBtn");
-      btn.innerText = "Saving..."; btn.disabled = true;
+// BROADCAST
+document.getElementById('sendNotif').onclick=async()=>{
+  const title=document.getElementById('notifTitle').value.trim();
+  const message=document.getElementById('notifMsg').value.trim();
+  const type=document.getElementById('notifType').value;
+  if(!title||!message) return alert('Fill title & message');
+  const { error } = await supabase.from('notifications').insert([{title,message,type,target:'all'}]);
+  if(error) alert(error.message); else alert('📢 Broadcast sent to all users!');
+};
 
-      const payload = {
-        ...ALL_SETTINGS, // Preserves providers, presets, etc. from script.js
-        maintenanceMode: document.getElementById("setMaintenance").checked,
-        depositEnabled: document.getElementById("setDepositEnabled").checked,
-        withdrawalEnabled: document.getElementById("setWithdrawalEnabled").checked,
-        dailyReturnRate: parseFloat(document.getElementById("setDailyRate").value) || 0.20,
-        level1Commission: parseFloat(document.getElementById("setLevel1").value) || 0.15,
-        withdrawalFeeRate: parseFloat(document.getElementById("setWithdrawFee").value) || 0.10,
-        welcomeBonus: parseFloat(document.getElementById("setWelcomeBonus").value) || 3000,
-        referralBonus: parseFloat(document.getElementById("setReferralBonus").value) || 500,
-        minDeposit: parseFloat(document.getElementById("setMinDeposit").value) || 15000,
-        minWithdrawal: parseFloat(document.getElementById("setMinWithdrawal").value) || 7000,
-        supportWhatsApp: document.getElementById("setWhatsApp").value.trim(),
-        announcement: document.getElementById("setAnnouncement").value.trim()
-      };
+// TABS LOGIC
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');
+  document.querySelectorAll('[id^=tab-]').forEach(p=>p.classList.add('hidden'));
+  document.getElementById('tab-'+t.dataset.tab).classList.remove('hidden');
+});
 
-      try {
-        const { error } = await supabase.from('settings').upsert({ key: 'global', value: payload }, { onConflict: 'key' });
-        if (error) throw error;
-        alert("Settings saved! User app will sync shortly.");
-        ALL_SETTINGS = payload;
-      } catch (e) {
-        alert("Error saving settings: " + e.message);
-      } finally {
-        btn.innerText = "Save Settings"; btn.disabled = false;
-      }
-    };
-
-    // Send Notification
-    window.sendNotification = async function() {
-      const target = document.getElementById("notifTarget").value;
-      const type = document.getElementById("notifType").value;
-      const title = document.getElementById("notifTitle").value.trim();
-      const message = document.getElementById("notifMsg").value.trim();
-
-      if (!title || !message) return alert("Fill in title and message");
-
-      try {
-        const { error } = await supabase.from('notifications').insert({ target, type, title, message });
-        if (error) throw error;
-        alert("Notification sent!");
-        document.getElementById("notifTitle").value = '';
-        document.getElementById("notifMsg").value = '';
-      } catch (e) { alert(e.message); }
-    };
-  </script>
+init();
+</script>
 </body>
 </html>
