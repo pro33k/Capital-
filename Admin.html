@@ -127,6 +127,21 @@ textarea{min-height:96px;resize:vertical}
 @media(max-width:420px){.two{grid-template-columns:1fr}}
 .savebar{position:sticky;bottom:96px;margin-top:16px;z-index:5}
 
+/* sections / quick actions */
+.box{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;flex:none}
+.sec{padding:8px}
+.sec-h{display:flex;align-items:center;gap:14px;width:100%;border:0;background:none;padding:8px;text-align:left;cursor:pointer;border-radius:18px}
+.sec-h small{color:var(--mut);display:block} .sec-h b{display:block;font-size:16px}
+.sec-h .ch{margin-left:auto;color:#c4c9d1;transition:transform .2s}
+.sec.open .sec-h .ch{transform:rotate(90deg)}
+.sec-b{padding:4px 10px 12px}
+.prov{border:1.5px solid var(--line);border-radius:20px;padding:12px;margin-top:12px}
+.qa{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.qa button{border:0;background:#fff;border-radius:22px;padding:14px 4px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;font-weight:800;font-size:12px;color:var(--ink);cursor:pointer;box-shadow:0 8px 22px rgba(120,30,10,.10)}
+.qa button:active{transform:scale(.96)}
+.qa .box{width:46px;height:46px}
+.step{display:flex;gap:10px;align-items:flex-start;margin-top:8px}
+.step i{width:24px;height:24px;border-radius:50%;background:var(--tomato);color:#fff;font-style:normal;font-weight:800;font-size:13px;display:grid;place-items:center;flex:none}
 /* sheet */
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:90;display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(3px)}
 .modal.open{display:flex}
@@ -218,6 +233,7 @@ const ICONS = {
   refresh:'M23 4v6h-6M1 20v-6h6M3.5 9a9 9 0 0114.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0020.5 15',
   check:'M20 6L9 17l-5-5', x:'M18 6L6 18M6 6l12 12', copy:'M9 9h11v11H9zM5 15H4V4h11v1',
   back:'M15 19l-7-7 7-7', chev:'M9 5l7 7-7 7', search:'M21 21l-4.3-4.3M11 18a7 7 0 100-14 7 7 0 000 14z',
+  gear:'M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z',
   sliders:'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
   laptop:'M4 5h16v11H4zM2 19h20', log:'M9 12h6M9 16h6M7 3h7l5 5v13H7z', out:'M9 21H5V3h4M16 17l5-5-5-5M21 12H9',
   gift:'M20 12v9H4v-9M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 110-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 100-5C13 2 12 7 12 7z',
@@ -282,7 +298,7 @@ $('#loginForm').addEventListener('submit', async e => {
 
 /* ================= navigation ================= */
 const TABS = [['home','home','Home'],['money','money','Money'],['members','users','Members'],['messages','chat','Messages'],['more','menu','More']];
-const SUBS = { settings:'Rules & limits', laptops:'Laptops sold', team:'Referrals', logs:'Activity log' };
+const SUBS = { settings:'Rules & settings', laptops:'Laptops sold', team:'Referrals', logs:'Activity log' };
 const TITLES = { home:'Home', money:'Money', members:'Members', messages:'Messages', more:'More', ...SUBS };
 const PARENT = { settings:'more', laptops:'more', team:'more', logs:'more' };
 function buildTabs(){
@@ -312,16 +328,28 @@ window.__go = (k, o) => go(k, o);
 VIEWS.home = async (opt) => {
   let s = opt.pre;
   if (!s || !s.series) { const r = await supabase.rpc('admin_stats'); if (r.error) throw r.error; s = r.data; }
-  const w = n(s.pending_withdrawals);
-  setBadge('money', w);
+  setBadge('money', n(s.pending_withdrawals) + n(s.pending_deposits));
+  const S = await readSettings();
   const series = s.series || [];
   const mx = Math.max(1, ...series.map(x => n(x.deposits)));
   const bars = series.map(x => `<div class="col"><i style="height:${Math.max(3, n(x.deposits)/mx*100)}%"></i><span>${esc(dow(x.day))}</span></div>`).join('');
-  const alerts = w
-    ? `<div class="alert" data-go="w"><div class="num">${w}</div><div class="grow"><b>Withdrawal request${w>1?'s':''} waiting</b><small>${ugx(s.pending_withdrawals_amount)} to send to members</small></div>${ic('chev')}</div>`
-    : `<div class="alert ok"><div class="num">✓</div><div class="grow"><b>All clear</b><small>Nothing is waiting for you right now</small></div></div>`;
+  const w = n(s.pending_withdrawals), d = n(s.pending_deposits);
+  const alerts = (w ? `<div class="alert" data-go="w"><div class="num">${w}</div><div class="grow"><b>Withdrawal request${w>1?'s':''} waiting</b><small>${ugx(s.pending_withdrawals_amount)} to send to members</small></div>${ic('chev')}</div>` : '')
+    + (d ? `<div class="alert" data-go="d"><div class="num">${d}</div><div class="grow"><b>Deposit${d>1?'s':''} not confirmed yet</b><small>Check if the member really paid</small></div>${ic('chev')}</div>` : '')
+    + (!w && !d ? `<div class="alert ok"><div class="num">✓</div><div class="grow"><b>All clear</b><small>Nothing is waiting for you right now</small></div></div>` : '');
   $('#view').innerHTML = `
     ${alerts}
+    <div class="qa">
+      <button data-q="members"><span class="box" style="background:var(--mint);color:var(--mintInk)">${ic('users')}</span>Members</button>
+      <button data-q="messages"><span class="box" style="background:var(--sky);color:var(--skyInk)">${ic('chat')}</span>Message</button>
+      <button data-q="settings"><span class="box" style="background:var(--amber);color:var(--amberInk)">${ic('sliders')}</span>Rules</button>
+      <button data-q="reports"><span class="box" style="background:var(--pink);color:var(--pinkInk)">${ic('log')}</span>Reports</button>
+    </div>
+    <div class="card"><h3>Website status</h3><div class="sub">Switch things on or off instantly. Members feel it straight away.</div>
+      <div class="sw"><div class="grow"><b>Deposits</b><small>Members can add money</small></div><input type="checkbox" data-sw="depositEnabled" ${S.depositEnabled !== false ? 'checked' : ''}></div>
+      <div class="sw"><div class="grow"><b>Withdrawals</b><small>Members can ask for their money</small></div><input type="checkbox" data-sw="withdrawalEnabled" ${S.withdrawalEnabled !== false ? 'checked' : ''}></div>
+      <div class="sw"><div class="grow"><b>Maintenance mode</b><small>ON closes deposits and withdrawals for everyone</small></div><input type="checkbox" data-sw="maintenanceMode" ${S.maintenanceMode === true ? 'checked' : ''}></div>
+    </div>
     <div class="card"><h3>Today</h3><div class="sub">What happened since midnight</div>
       <div class="tiles">
         <div class="tile mint"><small>Money received</small><b>${ugx(s.deposits_today)}</b></div>
@@ -335,25 +363,24 @@ VIEWS.home = async (opt) => {
         <div class="tile pink"><small>Paid out</small><b>${ugx(s.paid_withdrawals)}</b></div>
         <div class="tile sky"><small>Members hold (balance)</small><b>${ugx(s.total_balance)}</b></div>
         <div class="tile sky"><small>Referral wallets</small><b>${ugx(s.total_referral)}</b></div>
+        <div class="tile mint" style="grid-column:1/-1"><small>Deposits minus payouts</small><b>${ugx(n(s.total_deposited) - n(s.paid_withdrawals))}</b></div>
       </div></div>
     <div class="card"><h3>Money received, last 14 days</h3><div class="chart">${bars}</div></div>
-    <div class="card"><h3>Daily earnings</h3>
-      <div class="sub">Members are paid their daily laptop returns when they open the site. Tap below to pay everyone who is due right now.</div>
-      <button class="btn full" id="runEarn">Pay daily earnings now</button></div>`;
-  $('#view').querySelectorAll('[data-go]').forEach(a => a.onclick = () => go('money', { tab: 'withdrawals', filter: 'pending' }));
-  $('#runEarn').onclick = async e => {
-    const c = await confirmSheet({ icon:'money', tone:'amber', title:'Pay daily earnings?', text:'Every laptop that is due will be paid to its owner now. A laptop is never paid twice for the same day.', ok:'Yes, pay now' });
-    if (!c.ok) return;
-    e.target.disabled = true;
-    const { data, error } = await supabase.rpc('admin_run_earnings');
-    e.target.disabled = false;
-    if (error) return toast(friendly(error), false);
-    doneSheet('Done', `${ugx(data.credited)} paid to ${data.count} laptop${data.count === 1 ? '' : 's'}.`);
-  };
+    <div class="card"><h3>Daily earnings</h3><div class="sub">Paid automatically every 10 minutes by your database schedule. Members see it as “Daily Earnings” in their history.</div></div>`;
+  $('#view').querySelectorAll('[data-q]').forEach(b => b.onclick = () => b.dataset.q === 'reports' ? reportsSheet() : go(b.dataset.q));
+  $('#view').querySelectorAll('[data-sw]').forEach(i => i.onchange = async () => {
+    const k = i.dataset.sw, val = i.checked;
+    if (k === 'maintenanceMode' && val) {
+      const c = await confirmSheet({ icon:'x', tone:'amber', title:'Turn on maintenance mode?', text:'Deposits and withdrawals will be closed for everyone until you turn it off.', ok:'Yes, turn on', danger:true });
+      if (!c.ok) { i.checked = false; return; }
+    }
+    try { await saveSettings({ [k]: val }, k + ' = ' + val); toast('Saved'); } catch (e) { i.checked = !val; toast(friendly(e), false); }
+  });
+  $('#view').querySelectorAll('[data-go]').forEach(a => a.onclick = () => go('money', { tab: a.dataset.go === 'w' ? 'withdrawals' : 'deposits', filter: 'pending' }));
 };
 
 /* ================= MONEY ================= */
-let MONEY = { tab: 'withdrawals', filter: 'pending' };
+let MONEY = { tab: 'withdrawals', filter: 'pending', raw: '', q: '' };
 VIEWS.money = async (opt) => {
   if (opt.tab) MONEY.tab = opt.tab;
   if (opt.filter) MONEY.filter = opt.filter;
@@ -362,7 +389,8 @@ VIEWS.money = async (opt) => {
   if (error) throw error;
   const all = data || [];
   const pw = all.filter(r => r.type === 'Withdrawal' && stat(r.status) === 'pending').length;
-  setBadge('money', pw);
+  const pd = all.filter(r => r.type === 'Deposit' && stat(r.status) === 'pending').length;
+  setBadge('money', pw + pd);
 
   const draw = () => {
     const t = MONEY.tab, f = MONEY.filter;
@@ -372,26 +400,29 @@ VIEWS.money = async (opt) => {
     const hist = t === 'history';
     if (!hist) list = list.filter(r => stat(r.status) === f);
     else if (MONEY.type) list = list.filter(r => r.type === MONEY.type);
+    if (MONEY.q) list = list.filter(r => `${r.id} ${r.phone} ${uname(r.user_id)}`.toLowerCase().includes(MONEY.q));
     const shown = list.slice(0, 80);
 
     const types = [...new Set(all.map(r => r.type).filter(Boolean))];
     $('#view').innerHTML = `
       <div class="seg" id="seg">
         <button data-t="withdrawals" class="${t==='withdrawals'?'on':''}">Withdrawals${pw?` (${pw})`:''}</button>
-        <button data-t="deposits" class="${t==='deposits'?'on':''}">Deposits</button>
+        <button data-t="deposits" class="${t==='deposits'?'on':''}">Deposits${pd?` (${pd})`:''}</button>
         <button data-t="history" class="${t==='history'?'on':''}">All history</button>
       </div>
+      <div class="search" style="margin-top:12px">${ic('search')}<input id="mq" placeholder="Search name, phone or reference" value="${esc(MONEY.raw)}"></div>
       ${t==='withdrawals' ? `<div class="help"><b>How it works:</b> send the “You send” amount to the phone number shown (MTN or Airtel Money). Then tap <b>I have paid</b>. If you cannot pay, tap <b>Reject</b> and the money goes back to the member.</div>` : ''}
-      ${t==='deposits' ? `<div class="help">Deposits are confirmed automatically when the member pays. This list is only for checking.</div>` : ''}
+      ${t==='deposits' ? `<div class="help">Deposits are normally confirmed automatically. Use these buttons only if a member says they paid but the money did not arrive.</div>` : ''}
       ${hist ? `<div class="chips"><button class="chip ${!MONEY.type?'on':''}" data-ty="">Everything</button>${types.map(x => `<button class="chip ${MONEY.type===x?'on':''}" data-ty="${esc(x)}">${esc(x)}</button>`).join('')}</div>` :
         `<div class="chips">${[['pending','Waiting'],['completed','Done'],['failed','Failed']].map(([k,l]) => `<button class="chip ${f===k?'on':''}" data-f="${k}">${l}</button>`).join('')}</div>`}
       <div class="list">${shown.length ? shown.map(r => card(r)).join('') : `<div class="card empty"><div class="big">${f==='pending' && !hist ? '🎉' : '📭'}</div><b>${f==='pending' && !hist ? 'Nothing waiting' : 'Nothing here'}</b></div>`}</div>
       ${list.length > 80 ? `<p class="mut" style="text-align:center;margin-top:14px;color:#7a2e1c">Showing the latest 80 of ${list.length}</p>` : ''}`;
 
+    $('#mq').oninput = e => { MONEY.raw = e.target.value; MONEY.q = e.target.value.trim().toLowerCase(); draw(); const i = $('#mq'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); };
     $('#seg').onclick = e => { const b = e.target.closest('button'); if (b) { MONEY.tab = b.dataset.t; draw(); } };
     $('#view').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { MONEY.filter = b.dataset.f; draw(); });
     $('#view').querySelectorAll('[data-ty]').forEach(b => b.onclick = () => { MONEY.type = b.dataset.ty; draw(); });
-    $('#view').querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.id, b.dataset.act));
+    $('#view').querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.id, b.dataset.act, b.dataset.kind));
     $('#view').querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
       try { await navigator.clipboard.writeText(b.dataset.copy); toast('Number copied'); } catch { toast(b.dataset.copy); }
     });
@@ -409,33 +440,37 @@ VIEWS.money = async (opt) => {
         ${pill(st, STAT_TXT[st])}</div>
       ${body}
       <small class="mut" style="display:block;margin-top:10px">${esc(dt(r.created_at))} · ${esc(r.id)}${r.fail_reason ? ' · ' + esc(r.fail_reason) : ''}</small>
-      ${pend && isW ? `<div class="acts">
-        ${r.phone ? `<button class="btn soft sm" data-copy="${esc(r.phone)}">${ic('copy')} Copy number</button>` : ''}
-        <button class="btn green sm" data-act="approve" data-id="${esc(r.id)}">${ic('check')} I have paid</button>
-        <button class="btn red sm" data-act="reject" data-id="${esc(r.id)}">${ic('x')} Reject</button></div>` : ''}
+      ${pend && (isW || isD) ? `<div class="acts">
+        ${isW && r.phone ? `<button class="btn soft sm" data-copy="${esc(r.phone)}">${ic('copy')} Copy number</button>` : ''}
+        <button class="btn green sm" data-act="approve" data-id="${esc(r.id)}" data-kind="${isW?'w':'d'}">${ic('check')} ${isW ? 'I have paid' : 'Confirm deposit'}</button>
+        <button class="btn red sm" data-act="reject" data-id="${esc(r.id)}" data-kind="${isW?'w':'d'}">${ic('x')} Reject</button></div>` : ''}
     </div>`;
   }
 
-  /* withdrawals only: deposits are credited automatically by the payment provider callback */
-  async function act(id, a){
+  async function act(id, a, kind){
+    const w = kind === 'w';
     const r0 = all.find(x => x.id === id);
-    if (!r0 || r0.type !== 'Withdrawal') return;
+    let note = '';
     if (a === 'approve') {
-      const c = await confirmSheet({ icon:'check', title:'Have you sent the money?',
-        text: `Only tap Yes after you sent ${ugx(r0.net_amount ?? r0.amount)} to ${r0.phone || 'the member'}. This cannot be undone.`,
-        ok:'Yes, I have paid' });
+      const c = await confirmSheet({ icon:'check', title: w ? 'Have you sent the money?' : 'Confirm this deposit?',
+        text: w ? `Only tap Yes after you sent ${ugx(r0?.net_amount ?? r0?.amount)} to ${r0?.phone || 'the member'}. This cannot be undone.` : `${ugx(r0?.amount)} will be added to ${uname(r0?.user_id)}'s balance.`,
+        ok: w ? 'Yes, I have paid' : 'Yes, add the money' });
       if (!c.ok) return;
     } else {
       const c = await confirmSheet({ icon:'x', tone:'pink', title:'Reject this request?',
-        text: `${ugx(r0.amount)} will be returned to ${uname(r0.user_id)}'s account.`, ok:'Yes, reject', danger:true });
+        text: w ? `${ugx(r0?.amount)} will be returned to ${uname(r0?.user_id)}'s account.` : 'The deposit will be marked as failed. No money is added.',
+        ok:'Yes, reject', danger:true });
       if (!c.ok) return;
     }
-    const x = await supabase.functions.invoke('api/' + (a === 'approve' ? 'approve-withdrawal' : 'reject-withdrawal'), { body: { tx_id: id } });
-    let err = x.error;
-    if (err) { try { const j = await err.context.json(); err = { message: j.error || j.message || err.message }; } catch {} }
-    else if (x.data && x.data.success === false) err = { message: x.data.error || x.data.message };
-    if (err) return toast(friendly(err), false);
-    doneSheet(a === 'approve' ? 'Done' : 'Request rejected', a === 'approve' ? 'Marked as paid.' : 'The money was returned to the member.');
+    let res;
+    if (w) {
+      const x = await supabase.functions.invoke('api/' + (a === 'approve' ? 'approve-withdrawal' : 'reject-withdrawal'), { body: { tx_id: id } });
+      res = { error: x.error };
+      if (x.error) { try { const j = await x.error.context.json(); res.error = { message: j.error || j.message || x.error.message }; } catch {} }
+      else if (x.data && x.data.success === false) res.error = { message: x.data.error || x.data.message };
+    } else res = await supabase.rpc('admin_process_deposit', { p_id: id, p_action: a });
+    if (res.error) return toast(friendly(res.error), false);
+    doneSheet(a === 'approve' ? 'Done' : 'Request rejected', a === 'approve' ? (w ? 'Marked as paid.' : 'Money added to the member.') : (w ? 'The money was returned to the member.' : 'Deposit marked as failed.'));
     go('money', { keep: true });
   }
   draw();
@@ -510,10 +545,9 @@ function adjustSheet(u, sign){
   $('#wl').onclick = e => { const b = e.target.closest('button'); if (!b) return; wallet = b.dataset.w; $('#wl').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
   $('#go').onclick = async () => {
     const amt = Math.abs(n($('#aa').value)); if (!amt) return toast('Type an amount first', false);
-    const note = $('#an')?.value || '';
     const c = await confirmSheet({ icon: sign > 0 ? 'up' : 'down', tone: sign > 0 ? 'mint' : 'pink', title: `${sign > 0 ? 'Add' : 'Take'} ${ugx(amt)}?`, text: `${sign > 0 ? 'To' : 'From'} ${u.username}'s ${wallet === 'balance' ? 'main balance' : 'referral wallet'}.`, ok: 'Yes, do it', danger: sign < 0 });
     if (!c.ok) return;
-    const { error } = await supabase.rpc('admin_adjust_balance', { p_user: String(u.id), p_amount: amt * sign, p_wallet: wallet, p_note: note });
+    const { error } = await supabase.rpc('admin_adjust_balance', { p_user: String(u.id), p_amount: amt * sign, p_wallet: wallet, p_note: $('#an')?.value || '' });
     if (error) return toast(friendly(error), false);
     doneSheet('Done', 'The balance has been updated.'); go('members');
   };
@@ -600,60 +634,180 @@ VIEWS.messages = async () => {
 VIEWS.more = async () => {
   const item = (k, i, bg, t, d) => `<button class="mi" data-k="${k}"><span class="box" style="background:${bg}">${ic(i)}</span><span><b>${t}</b><small>${d}</small></span>${ic('chev','ch')}</button>`;
   $('#view').innerHTML = `<div class="card menu">
-    ${item('settings','sliders','var(--mint);color:var(--mintInk)','Rules & limits','Bonuses, fees, daily earning, deposit and withdrawal limits')}
+    ${item('settings','sliders','var(--mint);color:var(--mintInk)','Rules & settings','Deposits, withdrawals, fees, earnings, referrals, payment numbers')}
+    ${item('reports','log','var(--pink);color:var(--pinkInk)','Download reports','Save members and money records to a spreadsheet file')}
     ${item('laptops','laptop','var(--sky);color:var(--skyInk)','Laptops sold','See who bought what, and stop or finish a laptop')}
     ${item('team','users','var(--amber);color:var(--amberInk)','Referrals','Who invited who, and top inviters')}
     ${item('logs','log','var(--pink);color:var(--pinkInk)','Activity log','Everything admins have done')}
+    ${item('password','gear','var(--sky);color:var(--skyInk)','Change my password','Keep your admin account safe')}
     <button class="mi" id="lo"><span class="box" style="background:#f3f4f6">${ic('out')}</span><span><b>Sign out</b><small>${esc(ME||'')}</small></span></button></div>`;
-  $('#view').querySelectorAll('[data-k]').forEach(b => b.onclick = () => go(b.dataset.k));
+  $('#view').querySelectorAll('[data-k]').forEach(b => b.onclick = () => b.dataset.k === 'reports' ? reportsSheet() : b.dataset.k === 'password' ? passwordSheet() : go(b.dataset.k));
   $('#lo').onclick = async () => { await supabase.auth.signOut(); location.reload(); };
 };
 
 /* ================= SETTINGS ================= */
 const DEFAULTS = { welcomeBonus:3000, referralBonus:500, dailyReturnRate:0.20, withdrawalFeeRate:0.10, level1Commission:0.15,
   minWithdrawal:7000, maxWithdrawal:10000000, minDeposit:15000, maxDeposit:5000000, supportWhatsApp:'256765050916',
-  maintenanceMode:false, depositEnabled:true, withdrawalEnabled:true };
-VIEWS.settings = async () => {
+  maintenanceMode:false, depositEnabled:true, withdrawalEnabled:true, announcement:'',
+  depositPresets:[15000,20000,50000,100000], withdrawalPresets:[7000,15000,50000,100000],
+  providers:[{number:'0765050916',name:'Kakandefrank',network:'MTN'},{number:'0747473704',name:'Mesigwa Amos',network:'Airtel'}] };
+const pct = v => +(n(v) * 100).toFixed(4);
+const parseList = t => String(t || '').split(/[\s,]+/).map(Number).filter(x => x > 0);
+VIEWS.settings = async (opt) => {
   const s = { ...DEFAULTS, ...(await readSettings()) };
   ['minDeposit','maxDeposit','minWithdrawal','maxWithdrawal'].forEach(k => { if (!(n(s[k]) > 0)) s[k] = DEFAULTS[k]; });
+  let prov = Array.isArray(s.providers) ? s.providers.map(p => ({ ...p })) : [];
+  const openId = opt.open || 'site';
   const num = (id, label, v, hint) => `<div><label class="f" for="${id}">${label}</label><input id="${id}" type="number" step="any" inputmode="decimal" value="${esc(v)}">${hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
   const sw = (id, t, d, v) => `<div class="sw"><div class="grow"><b>${t}</b><small>${d}</small></div><input id="${id}" type="checkbox" ${v ? 'checked' : ''}></div>`;
-  $('#view').innerHTML = `
-    <div class="card"><h3>Free money for members</h3><div class="sub">In UGX</div><div class="two">
-      ${num('s_wb','Welcome bonus', s.welcomeBonus, 'Given to every new member')}
-      ${num('s_rb','Referral bonus', s.referralBonus, 'Paid to the person who invited')}</div></div>
-    <div class="card"><h3>Earning & fees</h3><div class="sub">In percent (%)</div><div class="two">
-      ${num('s_dr','Daily earning', +(n(s.dailyReturnRate)*100).toFixed(4), 'Of the laptop price, every day')}
-      ${num('s_wf','Withdrawal fee', +(n(s.withdrawalFeeRate)*100).toFixed(4), 'Kept from each withdrawal')}
-      ${num('s_l1','Referral commission', +(n(s.level1Commission)*100).toFixed(4), 'Level 1 inviter')}</div></div>
-    <div class="card"><h3>Limits</h3><div class="sub">In UGX</div><div class="two">
-      ${num('s_mnd','Smallest deposit', s.minDeposit)}${num('s_mxd','Biggest deposit', s.maxDeposit)}
-      ${num('s_mnw','Smallest withdrawal', s.minWithdrawal)}${num('s_mxw','Biggest withdrawal', s.maxWithdrawal)}</div></div>
-    <div class="card"><h3>Switches</h3>
-      ${sw('s_dep','Accept deposits','Turn off to stop all new deposits', s.depositEnabled !== false)}
-      ${sw('s_wd','Allow withdrawals','Turn off to stop all new withdrawal requests', s.withdrawalEnabled !== false)}
-      ${sw('s_mt','Maintenance mode','Closes deposits and withdrawals for everyone', s.maintenanceMode === true)}</div>
-    <div class="card"><h3>Support</h3><label class="f" style="margin-top:8px">WhatsApp number</label><input id="s_wa" inputmode="tel" value="${esc(s.supportWhatsApp || '')}"><div class="hint">With country code, no plus sign. Example: 256765050916</div></div>
-    <div class="savebar"><button class="btn full" id="saveS">Save changes</button></div>
-    <p style="text-align:center"><button class="btn line sm" id="resetS">Put back the original values</button></p>`;
-  const read = () => ({
-    welcomeBonus: n($('#s_wb').value), referralBonus: n($('#s_rb').value),
-    dailyReturnRate: n($('#s_dr').value)/100, withdrawalFeeRate: n($('#s_wf').value)/100, level1Commission: n($('#s_l1').value)/100,
-    minDeposit: n($('#s_mnd').value), maxDeposit: n($('#s_mxd').value), minWithdrawal: n($('#s_mnw').value), maxWithdrawal: n($('#s_mxw').value),
-    depositEnabled: $('#s_dep').checked, withdrawalEnabled: $('#s_wd').checked, maintenanceMode: $('#s_mt').checked,
-    supportWhatsApp: $('#s_wa').value.replace(/\D/g, '') });
-  const save = async v => {
-    if (!(v.minDeposit > 0 && v.maxDeposit > 0 && v.minWithdrawal > 0 && v.maxWithdrawal > 0)) return toast('Limits must be more than 0', false);
-    if (v.minDeposit > v.maxDeposit || v.minWithdrawal > v.maxWithdrawal) return toast('A smallest amount cannot be bigger than the biggest', false);
-    if (v.withdrawalFeeRate < 0 || v.withdrawalFeeRate >= 1 || v.dailyReturnRate < 0) return toast('Please check the percentages', false);
-    try { await saveSettings(v, 'rules & limits'); doneSheet('Saved', 'The website now uses these values.'); } catch (e) { toast(friendly(e), false); }
+  const sec = (id, icon, tone, title, desc, body) => `<div class="card sec ${openId === id ? 'open' : ''}"><button class="sec-h" data-sec="${id}"><span class="box" style="background:var(--${tone});color:var(--${tone}Ink)">${ic(icon)}</span><span class="grow"><b>${title}</b><small>${desc}</small></span>${ic('chev','ch')}</button>
+    <div class="sec-b ${openId === id ? '' : 'hide'}">${body}<button class="btn full" data-save="${id}" style="margin-top:18px">Save ${title.toLowerCase()}</button></div></div>`;
+  const provHTML = () => prov.map((p, i) => `<div class="prov"><div class="two"><div><label class="f">Phone number</label><input data-p="${i}" data-k="number" inputmode="tel" value="${esc(p.number)}"></div>
+    <div><label class="f">Network</label><select data-p="${i}" data-k="network"><option ${p.network === 'MTN' ? 'selected' : ''}>MTN</option><option ${p.network === 'Airtel' ? 'selected' : ''}>Airtel</option></select></div></div>
+    <label class="f">Name on the account</label><input data-p="${i}" data-k="name" value="${esc(p.name)}"><button class="btn red sm" data-rm="${i}" style="margin-top:10px">Remove this number</button></div>`).join('') || '<div class="empty">No numbers yet</div>';
+
+  $('#view').innerHTML = `<div class="help" style="margin-top:6px">Tap a section to open it. Each section has its own <b>Save</b> button, and the website uses the new values straight away.</div>
+    ${sec('site','sliders','mint','Website & support','Maintenance, banner and WhatsApp',
+      sw('s_mt','Maintenance mode','ON closes deposits and withdrawals for everyone', s.maintenanceMode === true) +
+      `<label class="f">Banner at the top of the site</label><input id="s_bn" maxlength="140" value="${esc(s.announcement || '')}" placeholder="Leave empty for no banner">
+       <label class="f">Support WhatsApp number</label><input id="s_wa" inputmode="tel" value="${esc(s.supportWhatsApp || '')}"><div class="hint">With country code, no plus sign. Example: 256765050916</div>`)}
+    ${sec('deposits','up','sky','Deposits','On/off, limits and quick amounts',
+      sw('s_dep','Accept deposits','Turn off to stop all new deposits', s.depositEnabled !== false) +
+      `<div class="two">${num('s_mnd','Smallest deposit (UGX)', s.minDeposit)}${num('s_mxd','Biggest deposit (UGX)', s.maxDeposit)}</div>
+       <label class="f">Quick amount buttons</label><input id="s_dp" value="${esc((s.depositPresets || []).join(', '))}"><div class="hint">Separate with commas. Example: 15000, 20000, 50000</div>`)}
+    ${sec('withdrawals','down','pink','Withdrawals','On/off, fee, limits and quick amounts',
+      sw('s_wd','Allow withdrawals','Turn off to stop all new withdrawal requests', s.withdrawalEnabled !== false) +
+      `<div class="two">${num('s_wf','Withdrawal fee (%)', pct(s.withdrawalFeeRate), 'Kept from each withdrawal')}<div></div>
+       ${num('s_mnw','Smallest withdrawal (UGX)', s.minWithdrawal)}${num('s_mxw','Biggest withdrawal (UGX)', s.maxWithdrawal)}</div>
+       <label class="f">Quick amount buttons</label><input id="s_wp" value="${esc((s.withdrawalPresets || []).join(', '))}"><div class="hint">Separate with commas</div>`)}
+    ${sec('earnings','money','amber','Earnings & welcome bonus','What laptops pay and what new members get',
+      `<div class="two">${num('s_dr','Daily earning (%)', pct(s.dailyReturnRate), 'Of the laptop price, every 24 hours')}${num('s_wb','Welcome bonus (UGX)', s.welcomeBonus, 'Given to every new member')}</div>
+       <div class="help">Changing the daily earning only affects what members <b>see</b>. The automatic payout in your database has its own rate.</div>`)}
+    ${sec('referral','users','mint','Referrals','Commission when invited people deposit',
+      `<div class="two">${num('s_l1','Commission (%)', pct(s.level1Commission), 'Paid to the inviter on each deposit')}${num('s_rb','Sign-up bonus (UGX)', s.referralBonus, 'Shown on the site only')}</div>`)}
+    ${sec('payments','phone','sky','Payment numbers','Numbers shown to members',
+      `<div id="provBox">${provHTML()}</div><button class="btn line full" id="addProv" style="margin-top:12px">+ Add a number</button>`)}`;
+
+  const SAVE = {
+    site: () => ({ maintenanceMode: $('#s_mt').checked, announcement: $('#s_bn').value.trim(), supportWhatsApp: $('#s_wa').value.replace(/\D/g, '') }),
+    deposits: () => {
+      const v = { depositEnabled: $('#s_dep').checked, minDeposit: n($('#s_mnd').value), maxDeposit: n($('#s_mxd').value), depositPresets: parseList($('#s_dp').value) };
+      if (!(v.minDeposit > 0 && v.maxDeposit > 0)) throw new Error('Deposit limits must be more than 0');
+      if (v.minDeposit > v.maxDeposit) throw new Error('The smallest deposit cannot be bigger than the biggest');
+      if (!v.depositPresets.length) v.depositPresets = DEFAULTS.depositPresets;
+      return v;
+    },
+    withdrawals: () => {
+      const v = { withdrawalEnabled: $('#s_wd').checked, withdrawalFeeRate: n($('#s_wf').value) / 100, minWithdrawal: n($('#s_mnw').value), maxWithdrawal: n($('#s_mxw').value), withdrawalPresets: parseList($('#s_wp').value) };
+      if (!(v.minWithdrawal > 0 && v.maxWithdrawal > 0)) throw new Error('Withdrawal limits must be more than 0');
+      if (v.minWithdrawal > v.maxWithdrawal) throw new Error('The smallest withdrawal cannot be bigger than the biggest');
+      if (v.withdrawalFeeRate < 0 || v.withdrawalFeeRate >= 1) throw new Error('The fee must be between 0 and 99 percent');
+      if (!v.withdrawalPresets.length) v.withdrawalPresets = DEFAULTS.withdrawalPresets;
+      return v;
+    },
+    earnings: () => {
+      const v = { dailyReturnRate: n($('#s_dr').value) / 100, welcomeBonus: n($('#s_wb').value) };
+      if (v.dailyReturnRate < 0 || v.welcomeBonus < 0) throw new Error('Numbers cannot be negative');
+      return v;
+    },
+    referral: () => {
+      const v = { level1Commission: n($('#s_l1').value) / 100, referralBonus: n($('#s_rb').value) };
+      if (v.level1Commission < 0 || v.level1Commission >= 1 || v.referralBonus < 0) throw new Error('Please check the referral numbers');
+      return v;
+    },
+    payments: () => {
+      const list = prov.map(p => ({ number: String(p.number || '').replace(/\s/g, ''), name: String(p.name || '').trim(), network: p.network || 'MTN' }));
+      if (list.some(p => !/^0\d{9}$/.test(p.number) || !p.name)) throw new Error('Each number needs 10 digits starting with 0, and a name');
+      return { providers: list };
+    }
   };
-  $('#saveS').onclick = () => save(read());
-  $('#resetS').onclick = async () => {
-    const c = await confirmSheet({ icon:'sliders', tone:'amber', title:'Put back original values?', text:'All numbers on this page go back to the first setup values.', ok:'Yes, put back' });
-    if (c.ok) { await save({ ...DEFAULTS }); go('settings'); }
-  };
+  $('#view').querySelectorAll('[data-sec]').forEach(h => h.onclick = () => {
+    const card = h.closest('.sec'), body = card.querySelector('.sec-b');
+    card.classList.toggle('open'); body.classList.toggle('hide');
+  });
+  $('#view').querySelectorAll('[data-save]').forEach(b => b.onclick = async () => {
+    const id = b.dataset.save;
+    try {
+      const v = SAVE[id]();
+      if (id === 'site' && v.maintenanceMode && !s.maintenanceMode) {
+        const c = await confirmSheet({ icon:'x', tone:'amber', title:'Turn on maintenance mode?', text:'Deposits and withdrawals will be closed for everyone.', ok:'Yes, turn on', danger:true });
+        if (!c.ok) return;
+      }
+      b.disabled = true;
+      await saveSettings(v, id);
+      b.disabled = false;
+      doneSheet('Saved', 'The website now uses these values.');
+      go('settings', { open: id });
+    } catch (e) { b.disabled = false; toast(friendly(e), false); }
+  });
+  const box = $('#provBox');
+  const redraw = () => { box.innerHTML = provHTML(); };
+  box.addEventListener('input', e => { const t = e.target; if (t.dataset.p !== undefined) prov[+t.dataset.p][t.dataset.k] = t.value; });
+  box.addEventListener('change', e => { const t = e.target; if (t.dataset.p !== undefined) prov[+t.dataset.p][t.dataset.k] = t.value; });
+  box.addEventListener('click', e => { const r = e.target.closest('[data-rm]'); if (r) { prov.splice(+r.dataset.rm, 1); redraw(); } });
+  $('#addProv').onclick = () => { prov.push({ number: '', name: '', network: 'MTN' }); redraw(); };
 };
+
+/* ================= REPORTS & PASSWORD ================= */
+async function fetchAll(table, order){
+  let out = [];
+  for (let i = 0; i < 25; i++) {
+    const { data, error } = await supabase.from(table).select('*').order(order, { ascending: false }).range(i * 1000, i * 1000 + 999);
+    if (error) throw error;
+    out = out.concat(data || []);
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+}
+function toCsv(rows, cols){
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  return [cols.map(c => q(c[0])).join(',')].concat(rows.map(r => cols.map(c => q(typeof c[1] === 'function' ? c[1](r) : r[c[1]])).join(','))).join('\n');
+}
+function saveFile(name, text){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/csv' }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+function reportsSheet(){
+  openSheet(`<button class="x" onclick="closeSheet()">×</button><h3>Download reports</h3>
+    <p class="mut" style="margin-top:4px">Saved as a file you can open in Excel or Google Sheets.</p>
+    <div class="acts" style="flex-direction:column"><button class="btn" id="rTx">All money records</button><button class="btn line" id="rMem">All members</button></div>`);
+  const day = new Date().toISOString().slice(0, 10);
+  $('#rTx').onclick = async e => {
+    e.target.disabled = true;
+    try {
+      await loadUsersMap(); const rows = await fetchAll('transactions', 'created_at');
+      saveFile(`money-records-${day}.csv`, toCsv(rows, [['Date', r => r.created_at], ['Reference','id'], ['Member', r => uname(r.user_id)], ['Phone','phone'], ['Type','type'], ['Amount','amount'], ['Fee','fee'], ['You send','net_amount'], ['Status','status'], ['Note', r => r.fail_reason || r.note || '']]));
+      toast(`${rows.length} records saved`);
+    } catch (err) { toast(friendly(err), false); }
+    e.target.disabled = false;
+  };
+  $('#rMem').onclick = async e => {
+    e.target.disabled = true;
+    try {
+      const rows = await fetchAll('users', 'created_at');
+      saveFile(`members-${day}.csv`, toCsv(rows, [['Joined','created_at'], ['Username','username'], ['Phone','phone'], ['Email','email'], ['Balance','balance'], ['Referral wallet','referral_balance'], ['Total deposited','total_deposited'], ['Blocked', r => r.is_banned ? 'Yes' : 'No']]));
+      toast(`${rows.length} members saved`);
+    } catch (err) { toast(friendly(err), false); }
+    e.target.disabled = false;
+  };
+}
+function passwordSheet(){
+  openSheet(`<button class="x" onclick="closeSheet()">×</button><h3>Change my password</h3>
+    <label class="f">New password</label><input id="p1" type="password" autocomplete="new-password" placeholder="At least 8 characters">
+    <label class="f">Type it again</label><input id="p2" type="password" autocomplete="new-password">
+    <div class="acts"><button class="btn line" onclick="closeSheet()">Cancel</button><button class="btn" id="pgo">Change password</button></div>`);
+  $('#pgo').onclick = async e => {
+    const a = $('#p1').value, b = $('#p2').value;
+    if (a.length < 8) return toast('Use at least 8 characters', false);
+    if (a !== b) return toast('The two passwords are not the same', false);
+    e.target.disabled = true;
+    const { error } = await supabase.auth.updateUser({ password: a });
+    e.target.disabled = false;
+    if (error) return toast(friendly(error), false);
+    doneSheet('Password changed', 'Use the new password next time you sign in.');
+  };
+}
 
 /* ================= LAPTOPS ================= */
 VIEWS.laptops = async () => {
@@ -707,7 +861,7 @@ VIEWS.logs = async () => {
   if (error) throw error;
   const rows = data || [];
   const NAME = { balance_adjust:'Changed a balance', ban_user:'Blocked a member', unban_user:'Unblocked a member', withdrawal_approve:'Marked a withdrawal as paid', withdrawal_reject:'Rejected a withdrawal',
-    run_daily_earnings:'Paid daily earnings', send_notification:'Sent a message', update_settings:'Changed settings', edit_user:'Edited a member', laptop_status:'Changed a laptop' };
+    deposit_approve:'Confirmed a deposit', deposit_reject:'Rejected a deposit', run_daily_earnings:'Paid daily earnings', send_notification:'Sent a message', update_settings:'Changed settings', edit_user:'Edited a member', laptop_status:'Changed a laptop' };
   $('#view').innerHTML = `<div class="card">${rows.length ? rows.map(r => `<div style="padding:12px 0;border-top:1px solid var(--line)"><b>${esc(NAME[r.action] || r.action)}</b><small style="display:block" class="mut">${esc(r.admin_email)} · ${esc(dt(r.created_at))}</small></div>`).join('') : '<div class="empty">Nothing recorded yet</div>'}</div>`;
 };
 
