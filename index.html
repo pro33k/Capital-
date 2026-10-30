@@ -1,281 +1,875 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Milecapita</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-       .bg-tomato { background-color: #FF6347; }
-       .text-tomato { color: #FF6347; }
-       .border-tomato { border-color: #FF6347; }
-        @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
-       .animate-float { animation: float 4s ease-in-out infinite; }
-        @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
-       .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
-       .no-scrollbar::-webkit-scrollbar { display:none; }
-       .no-scrollbar { -ms-overflow-style:none; scrollbar-width:none; }
-       .loader {
-            width:45px; height:40px;
-            background: linear-gradient(#0000 calc(1*100%/6),#fff 0 calc(3*100%/6),#0000 0),
-                        linear-gradient(#0000 calc(2*100%/6),#fff 0 calc(4*100%/6),#0000 0),
-                        linear-gradient(#0000 calc(3*100%/6),#fff 0 calc(5*100%/6),#0000 0);
-            background-size:10px 400%; background-repeat:no-repeat;
-            animation: matrix 1s infinite linear; transform:scale(0.65);
-       }
-        @keyframes matrix { 0%{background-position:0% 100%,50% 100%,100% 100%} 100%{background-position:0% 0%,50% 0%,100% 0%} }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#FF6347">
+<title>Milecapita Admin</title>
+<style>
+:root{
+  --tomato:#FF6347; --peach:#FF8C6B; --ink:#1f2937; --mut:#6b7280; --line:#eef0f3;
+  --mint:#E6F4EA; --mintInk:#0F7B4D; --pink:#FCE4E4; --pinkInk:#C0392B; --amber:#FFF4D6; --amberInk:#9A6700; --sky:#E3F0FF; --skyInk:#1D5FB8;
+  --btn:linear-gradient(90deg,#FF3D6E,#FF4A28); --head:linear-gradient(135deg,#FF6347,#FF8C6B);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:#FFF3EE}
+body{margin:0;min-height:100vh;color:var(--ink);font:15px/1.45 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:linear-gradient(180deg,#FF6347 0,#FF8C6B 240px,#FFD9CB 520px,#FFF3EE 760px) no-repeat,#FFF3EE;background-attachment:scroll}
+button,input,select,textarea{font:inherit;color:inherit}
+.hide{display:none!important}
+.shell{max-width:760px;margin:0 auto;padding:0 16px 110px}
+.ic{width:22px;height:22px;flex:none}
+.mut{color:var(--mut)} .grow{flex:1;min-width:0} .nowrap{white-space:nowrap}
+
+/* ---------- login ---------- */
+#gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.gcard{width:100%;max-width:400px;background:#fff;border-radius:32px;padding:30px 24px;box-shadow:0 20px 50px rgba(120,30,10,.25)}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:20px}
+.brand i{width:46px;height:46px;border-radius:16px;background:var(--head);display:grid;place-items:center;color:#fff;font-style:normal;font-weight:900;font-size:22px}
+.gcard h2{margin:20px 0 4px;font-size:24px} .gcard p{margin:0 0 14px;color:var(--mut)}
+
+/* ---------- form ---------- */
+label.f{display:block;margin:14px 0 6px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.hint{font-size:12px;color:var(--mut);margin-top:5px}
+input,select,textarea{width:100%;padding:14px 16px;border:1.5px solid #e5e7eb;border-radius:16px;background:#fff;outline:none;font-size:16px}
+input:focus,select:focus,textarea:focus{border-color:var(--tomato);box-shadow:0 0 0 4px rgba(255,99,71,.15)}
+textarea{min-height:96px;resize:vertical}
+.btn{border:0;border-radius:18px;padding:15px 18px;font-weight:800;font-size:15px;cursor:pointer;background:var(--btn);color:#fff;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 8px 20px rgba(255,74,40,.28);transition:transform .15s}
+.btn:active{transform:scale(.97)} .btn:disabled{opacity:.55;box-shadow:none}
+.btn.full{width:100%} .btn.sm{padding:10px 14px;font-size:13px;border-radius:14px;box-shadow:none}
+.btn.green{background:linear-gradient(90deg,#12a150,#0F7B4D);box-shadow:0 8px 20px rgba(15,123,77,.25)}
+.btn.soft{background:#fff1ec;color:var(--tomato);box-shadow:none}
+.btn.line{background:#fff;color:var(--ink);border:1.5px solid #e5e7eb;box-shadow:none}
+.btn.red{background:var(--pink);color:var(--pinkInk);box-shadow:none}
+.err{color:var(--pinkInk);font-weight:600;font-size:14px;min-height:20px;margin-top:10px}
+
+/* ---------- header & tabs ---------- */
+.head{display:flex;align-items:center;gap:12px;padding:20px 0 14px;color:#fff}
+.head .logo{width:44px;height:44px;border-radius:16px;background:rgba(255,255,255,.22);display:grid;place-items:center;font-weight:900;font-size:20px}
+.head h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.3px}
+.head small{display:block;opacity:.85;font-weight:600}
+.round{width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.22);color:#fff;display:grid;place-items:center;cursor:pointer}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;justify-content:center;pointer-events:none}
+.tabs .bar{pointer-events:auto;width:100%;max-width:760px;background:#fff;border-radius:26px 26px 0 0;display:flex;padding:8px 8px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(120,30,10,.15)}
+.tabs button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border-radius:18px;color:#9aa1ab;font-weight:700;font-size:11px;cursor:pointer;position:relative}
+.tabs button.on{color:#fff;background:var(--head);box-shadow:0 6px 16px rgba(255,99,71,.35)}
+.tabs .badge{position:absolute;top:2px;right:18%;background:#e5183b;color:#fff;border-radius:99px;font-size:10px;min-width:18px;padding:1px 5px;text-align:center}
+
+/* ---------- cards ---------- */
+.card{background:#fff;border-radius:28px;padding:18px;margin-top:14px;box-shadow:0 10px 30px rgba(120,30,10,.10)}
+.card h3{margin:0 0 4px;font-size:17px} .card .sub{color:var(--mut);font-size:13px;margin-bottom:12px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.tile{border-radius:20px;padding:14px 12px;text-align:center}
+.tile small{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.tile b{display:block;font-size:18px;margin-top:3px;word-break:break-word}
+.tile.mint{background:var(--mint);color:var(--mintInk)} .tile.pink{background:var(--pink);color:var(--pinkInk)}
+.tile.amber{background:var(--amber);color:var(--amberInk)} .tile.sky{background:var(--sky);color:var(--skyInk)}
+.tile b{color:var(--ink)}
+.alert{display:flex;align-items:center;gap:12px;border-radius:24px;padding:16px;margin-top:14px;cursor:pointer;color:#fff;background:var(--btn);box-shadow:0 10px 24px rgba(255,74,40,.3)}
+.alert.ok{background:linear-gradient(90deg,#12a150,#0F7B4D);cursor:default;box-shadow:0 10px 24px rgba(15,123,77,.25)}
+.alert b{font-size:16px;display:block} .alert small{opacity:.92}
+.alert .num{background:rgba(255,255,255,.25);border-radius:16px;min-width:48px;height:48px;display:grid;place-items:center;font-size:22px;font-weight:900;flex:none}
+.help{background:#fff7e0;color:#7a5b00;border-radius:18px;padding:12px 14px;font-size:13px;margin-top:14px;line-height:1.5}
+
+/* pills / segments */
+.seg{display:flex;gap:4px;background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.7);border-radius:20px;padding:5px;margin-top:6px}
+.seg button{flex:1;border:0;background:none;padding:12px 4px;border-radius:15px;font-weight:800;color:#7a2e1c;cursor:pointer;font-size:13px}
+.seg button.on{background:var(--tomato);color:#fff;box-shadow:0 6px 14px rgba(255,99,71,.35)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:0;border-radius:99px;padding:9px 16px;background:#fff;color:var(--tomato);font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 2px 8px rgba(120,30,10,.08)}
+.chip.on{background:var(--tomato);color:#fff}
+.pill{display:inline-block;padding:4px 11px;border-radius:99px;font-size:12px;font-weight:800}
+.pill.pending{background:var(--amber);color:var(--amberInk)} .pill.completed,.pill.active{background:var(--mint);color:var(--mintInk)}
+.pill.failed,.pill.blocked,.pill.cancelled{background:var(--pink);color:var(--pinkInk)}
+
+/* request / member rows */
+.row{display:flex;align-items:center;gap:12px}
+.av{width:46px;height:46px;border-radius:16px;background:var(--head);color:#fff;display:grid;place-items:center;font-weight:900;font-size:18px;flex:none}
+.av.s{background:#fff1ec;color:var(--tomato)}
+.row b{display:block}
+.row small{color:var(--mut)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.acts .btn{flex:1;min-width:140px}
+.list .card{margin-top:12px;padding:16px}
+.member{cursor:pointer}
+.member:active{transform:scale(.99)}
+.search{position:relative;margin-top:6px}
+.search input{padding-left:46px;border:0;box-shadow:0 6px 18px rgba(120,30,10,.12)}
+.search .ic{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--tomato)}
+.empty{text-align:center;padding:36px 10px;color:var(--mut)}
+.empty .big{font-size:40px}
+
+/* menu list */
+.menu{padding:6px 6px}
+.mi{display:flex;align-items:center;gap:14px;padding:14px 10px;border:0;background:none;width:100%;text-align:left;cursor:pointer;border-radius:18px}
+.mi:active{background:#fff6f2}
+.mi .box{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;flex:none}
+.mi b{display:block} .mi small{color:var(--mut)}
+.mi .ic.ch{margin-left:auto;color:#c4c9d1}
+
+/* chart */
+.chart{display:flex;align-items:flex-end;gap:5px;height:150px;margin-top:10px}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:5px;min-width:0}
+.col i{display:block;width:100%;max-width:18px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,#FF8C6B,#FF6347);min-height:4px}
+.col span{font-size:10px;color:var(--mut)}
+
+/* switches */
+.sw{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.sw:first-of-type{border-top:0}
+.sw small{display:block;color:var(--mut)}
+.sw input{width:54px;height:30px;padding:0;border:0;appearance:none;-webkit-appearance:none;border-radius:99px;background:#cfd4db;position:relative;cursor:pointer;flex:none;box-shadow:none}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 2px 5px rgba(0,0,0,.2)}
+.sw input:checked{background:#12a150} .sw input:checked::after{left:27px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:420px){.two{grid-template-columns:1fr}}
+.savebar{position:sticky;bottom:96px;margin-top:16px;z-index:5}
+
+/* sections / quick actions */
+.box{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;flex:none}
+.sec{padding:8px}
+.sec-h{display:flex;align-items:center;gap:14px;width:100%;border:0;background:none;padding:8px;text-align:left;cursor:pointer;border-radius:18px}
+.sec-h small{color:var(--mut);display:block} .sec-h b{display:block;font-size:16px}
+.sec-h .ch{margin-left:auto;color:#c4c9d1;transition:transform .2s}
+.sec.open .sec-h .ch{transform:rotate(90deg)}
+.sec-b{padding:4px 10px 12px}
+.prov{border:1.5px solid var(--line);border-radius:20px;padding:12px;margin-top:12px}
+.qa{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.qa button{border:0;background:#fff;border-radius:22px;padding:14px 4px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;font-weight:800;font-size:12px;color:var(--ink);cursor:pointer;box-shadow:0 8px 22px rgba(120,30,10,.10)}
+.qa button:active{transform:scale(.96)}
+.qa .box{width:46px;height:46px}
+.step{display:flex;gap:10px;align-items:flex-start;margin-top:8px}
+.step i{width:24px;height:24px;border-radius:50%;background:var(--tomato);color:#fff;font-style:normal;font-weight:800;font-size:13px;display:grid;place-items:center;flex:none}
+/* sheet */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:90;display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(3px)}
+.modal.open{display:flex}
+.sheet{background:#fff;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:32px 32px 0 0;padding:10px 20px 28px;animation:up .28s cubic-bezier(.32,.72,0,1)}
+.sheet:before{content:"";display:block;width:44px;height:5px;border-radius:9px;background:#e5e7eb;margin:4px auto 12px}
+@media(min-width:700px){.modal{align-items:center}.sheet{border-radius:32px}}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.sheet h3{margin:0 0 4px;font-size:21px}
+.sheet .x{float:right;width:36px;height:36px;border-radius:50%;border:0;background:#f3f4f6;font-size:20px;cursor:pointer}
+.res{text-align:center;padding-top:6px}
+.res .bubble{width:78px;height:78px;border-radius:50%;margin:6px auto 12px;display:grid;place-items:center}
+.res .bubble .ic{width:38px;height:38px}
+.res p{color:var(--mut);margin:6px 8px 18px}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:8px 10px;font-size:14px;margin-top:12px}
+.kv dt{color:var(--mut)} .kv dd{margin:0;word-break:break-word;font-weight:600}
+.opt{display:flex;gap:8px;margin-top:6px}
+.opt button{flex:1;padding:13px;border-radius:16px;border:1.5px solid #e5e7eb;background:#fff;font-weight:800;cursor:pointer}
+.opt button.on{border-color:var(--tomato);background:#fff1ec;color:var(--tomato)}
+#toasts{position:fixed;left:50%;transform:translateX(-50%);top:14px;z-index:120;display:flex;flex-direction:column;gap:8px;width:calc(100% - 24px);max-width:420px}
+.toast{background:#111827;color:#fff;padding:13px 16px;border-radius:18px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.3);animation:up .25s}
+.toast.bad{background:#b3261e}
+.spin{width:30px;height:30px;border:4px solid #ffe1d8;border-top-color:var(--tomato);border-radius:50%;animation:sp .7s linear infinite;display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+.load{padding:50px;text-align:center}
+</style>
 </head>
-<body class="bg-gray-900 flex justify-center h-screen font-sans overflow-hidden relative">
+<body>
 
-    <div class="w-full max-w-md bg-gradient-to-b from-[#FF6347] via-[#FFA07A] to-white flex flex-col items-center justify-center h-screen relative overflow-y-auto no-scrollbar py-8 px-5">
-        <div class="animate-float mb-4 z-10 p-2 bg-white/20 rounded-full border-2 border-white/60 shadow-xl">
-            <img src="https://i.ibb.co/wZXxTC0g/ei-1790277686905-removebg-preview.png" alt="Logo" class="w-24 h-24 object-contain">
-        </div>
-        
-        <h1 id="formTitle" class="text-2xl font-extrabold text-white mb-1 text-center">Welcome Back</h1>
-        <p id="formSubtitle" class="text-white/90 text-xs mb-6 text-center">Login to your Milecapita account</p>
+<!-- ============ SIGN IN ============ -->
+<section id="gate">
+  <form class="gcard" id="loginForm">
+    <div class="brand"><i>M</i> Milecapita</div>
+    <h2>Admin sign in</h2>
+    <p>Enter your admin email and password.</p>
+    <label class="f" for="em">Email</label>
+    <input id="em" type="email" autocomplete="username" required>
+    <label class="f" for="pw">Password</label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <div class="err" id="gateErr"></div>
+    <button class="btn full" id="gateBtn" type="submit">Sign in</button>
+  </form>
+</section>
 
-        <div class="w-full bg-white/95 backdrop-blur-md rounded-[2rem] p-6 shadow-2xl border border-gray-100">
-            <!-- TAB SWITCHER -->
-            <div class="flex bg-gray-100 rounded-xl p-1 mb-6 border border-gray-200">
-                <button id="tabLogin" class="flex-1 py-2.5 text-sm font-bold rounded-lg bg-tomato text-white shadow-sm transition-all">Login</button>
-                <button id="tabSignup" class="flex-1 py-2.5 text-sm font-bold rounded-lg text-gray-500 transition-all">Sign Up</button>
-            </div>
-
-            <!-- LOGIN FORM -->
-            <form id="loginForm" class="space-y-4 animate-fade-in">
-                <div>
-                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1.5">Email</label>
-                    <input type="email" id="loginEmail" placeholder="Enter email" required class="w-full bg-gray-50 text-gray-800 text-sm rounded-xl px-4 py-3.5 border border-gray-200 outline-none focus:border-tomato">
-                </div>
-                <div>
-                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1.5">Password</label>
-                    <input type="password" id="loginPassword" placeholder="Enter password" required class="w-full bg-gray-50 text-gray-800 text-sm rounded-xl px-4 py-3.5 border border-gray-200 outline-none focus:border-tomato">
-                </div>
-                <div class="flex justify-center pt-2 pb-1">
-                    <p class="text-gray-500 text-xs">Don't have account? <a href="#" id="loginToggleBtn" class="font-bold text-tomato ml-1">Sign Up</a></p>
-                </div>
-                <button type="submit" id="loginBtn" class="w-full bg-tomato text-white font-bold py-3.5 rounded-xl shadow-lg h-[52px] flex justify-center items-center hover:opacity-95 transition-opacity">Login</button>
-            </form>
-
-            <!-- SIGNUP FORM -->
-            <form id="signupForm" class="space-y-4 hidden">
-                <div>
-                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1.5">Full Name</label>
-                    <input type="text" id="signupName" placeholder="John Doe" required class="w-full bg-gray-50 text-gray-800 text-sm rounded-xl px-4 py-3.5 border border-gray-200 outline-none focus:border-tomato">
-                </div>
-                <div>
-                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1.5">Email</label>
-                    <input type="email" id="signupEmail" placeholder="john@example.com" required class="w-full bg-gray-50 text-gray-800 text-sm rounded-xl px-4 py-3.5 border border-gray-200 outline-none focus:border-tomato">
-                </div>
-                <div>
-                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1.5">Phone Number</label>
-                    <input type="tel" id="signupPhone" placeholder="07********" required class="w-full bg-gray-50 text-gray-800 text-sm rounded-xl px-4 py-3.5 border border-gray-200 outline-none focus:border-tomato">
-                </div>
-                <div>
-                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1.5">Password</label>
-                    <input type="password" id="signupPassword" placeholder="Create password (min 6 chars)" required class="w-full bg-gray-50 text-gray-800 text-sm rounded-xl px-4 py-3.5 border border-gray-200 outline-none focus:border-tomato">
-                </div>
-                <div>
-                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1.5">Referral Code (Optional)</label>
-                    <input type="text" id="signupReferral" placeholder="Enter referral code" class="w-full bg-gray-50 text-gray-800 text-sm rounded-xl px-4 py-3.5 border border-gray-200 outline-none focus:border-tomato">
-                </div>
-                <div class="flex justify-center pt-2 pb-1">
-                    <p class="text-gray-500 text-xs">Already have account? <a href="#" id="signupToggleBtn" class="font-bold text-tomato ml-1">Login</a></p>
-                </div>
-                <button type="submit" id="signupBtn" class="w-full bg-tomato text-white font-bold py-3.5 rounded-xl shadow-lg h-[52px] flex justify-center items-center hover:opacity-95 transition-opacity">Create Account</button>
-            </form>
-        </div>
+<!-- ============ APP ============ -->
+<div id="app" class="hide">
+  <div class="shell">
+    <div class="head">
+      <button class="round hide" id="backBtn" aria-label="Back"></button>
+      <div class="logo" id="logo">M</div>
+      <div class="grow"><small id="sub">Milecapita Admin</small><h1 id="title">Home</h1></div>
+      <button class="round" id="refresh" aria-label="Refresh"></button>
     </div>
+    <main id="view"></main>
+  </div>
+  <nav class="tabs"><div class="bar" id="tabs"></div></nav>
+</div>
 
-    <!-- MODAL -->
-    <div id="customModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-200">
-        <div class="bg-white rounded-[2rem] p-6 w-11/12 max-w-sm shadow-2xl" id="modalContainer">
-            <div id="modalBody" class="text-sm text-gray-600"></div>
-        </div>
-    </div>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div id="toasts"></div>
 
 <script type="module">
 import { supabase } from './supabase-config.js?v=2';
 
-const LOADER_HTML = `<div class="loader"></div>`;
-let isSigningUp = false;
+/* ================= helpers ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n = v => Number(v) || 0;
+const ugx = v => 'UGX ' + Math.round(n(v)).toLocaleString('en-US');
+const dt = v => v ? new Date(v).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}) : '-';
+const dshort = v => v ? new Date(v).toLocaleDateString('en-GB',{day:'2-digit',month:'short'}) : '';
+const dow = v => v ? new Date(v).toLocaleDateString('en-GB',{weekday:'short'}).slice(0,2) : '';
+const stat = s => { const k = String(s||'').toLowerCase(); return ['completed','success'].includes(k) ? 'completed' : ['failed','rejected','cancelled'].includes(k) ? 'failed' : 'pending'; };
+const STAT_TXT = { pending:'Waiting', completed:'Done', failed:'Failed' };
+const pill = (cls, txt) => `<span class="pill ${esc(cls)}">${esc(txt)}</span>`;
+const toast = (m, ok = true) => { const d = document.createElement('div'); d.className = 'toast ' + (ok ? '' : 'bad'); d.textContent = m; $('#toasts').appendChild(d); setTimeout(() => d.remove(), 3600); };
+const loading = () => `<div class="load"><span class="spin"></span></div>`;
+const friendly = e => {
+  const m = (e && (e.message || e.error_description)) || String(e || '');
+  if (/not authorized/i.test(m)) return 'You are not allowed to do this.';
+  if (/failed to fetch|network/i.test(m)) return 'No internet connection. Please try again.';
+  return m || 'Something went wrong. Please try again.';
+};
+const ICONS = {
+  home:'M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10',
+  money:'M12 2v20M17 6H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6',
+  users:'M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75',
+  chat:'M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z',
+  menu:'M4 6h16M4 12h16M4 18h16',
+  refresh:'M23 4v6h-6M1 20v-6h6M3.5 9a9 9 0 0114.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0020.5 15',
+  check:'M20 6L9 17l-5-5', x:'M18 6L6 18M6 6l12 12', copy:'M9 9h11v11H9zM5 15H4V4h11v1',
+  back:'M15 19l-7-7 7-7', chev:'M9 5l7 7-7 7', search:'M21 21l-4.3-4.3M11 18a7 7 0 100-14 7 7 0 000 14z',
+  gear:'M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z',
+  sliders:'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
+  laptop:'M4 5h16v11H4zM2 19h20', log:'M9 12h6M9 16h6M7 3h7l5 5v13H7z', out:'M9 21H5V3h4M16 17l5-5-5-5M21 12H9',
+  gift:'M20 12v9H4v-9M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 110-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 100-5C13 2 12 7 12 7z',
+  up:'M12 19V5M5 12l7-7 7 7', down:'M12 5v14M19 12l-7 7-7-7', phone:'M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1 1 .4 1.9.7 2.8a2 2 0 01-.5 2.1L8 9.9a16 16 0 006 6l1.3-1.3a2 2 0 012.1-.4c.9.3 1.8.6 2.8.7a2 2 0 011.7 2z'
+};
+const ic = (k, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS[k]}"/></svg>`;
 
-// AUTO REDIRECT IF ALREADY LOGGED IN
-supabase.auth.getSession().then(({ data: { session } }) => {
-    if (session && !isSigningUp) {
-        window.location.href = "dashboard.html";
-    }
+/* bottom sheet + friendly confirm */
+const sheetEl = $('#sheet');
+function openSheet(html){ sheetEl.innerHTML = html; $('#modal').classList.add('open'); }
+function closeSheet(){ $('#modal').classList.remove('open'); }
+window.closeSheet = closeSheet;
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeSheet(); });
+function confirmSheet({ icon = 'check', tone = 'mint', title, text = '', ok = 'Yes, continue', danger = false, field = null }){
+  return new Promise(res => {
+    const bg = tone === 'pink' ? 'var(--pink);color:var(--pinkInk)' : tone === 'amber' ? 'var(--amber);color:var(--amberInk)' : 'var(--mint);color:var(--mintInk)';
+    openSheet(`<div class="res"><div class="bubble" style="background:${bg}">${ic(icon)}</div>
+      <h3>${esc(title)}</h3><p>${esc(text)}</p>
+      ${field ? `<div style="text-align:left"><label class="f" style="margin-top:0">${esc(field.label)}</label><input id="cf" placeholder="${esc(field.placeholder || '')}"></div>` : ''}
+      <div class="acts"><button class="btn line" id="cn">Cancel</button><button class="btn ${danger ? '' : 'green'}" id="cy">${esc(ok)}</button></div></div>`);
+    $('#cn').onclick = () => { closeSheet(); res({ ok: false }); };
+    $('#cy').onclick = () => { const v = $('#cf')?.value || ''; closeSheet(); res({ ok: true, value: v }); };
+  });
+}
+function doneSheet(title, text){
+  openSheet(`<div class="res"><div class="bubble" style="background:var(--mint);color:var(--mintInk)">${ic('check')}</div><h3>${esc(title)}</h3><p>${esc(text||'')}</p>
+    <button class="btn full" onclick="closeSheet()">OK</button></div>`);
+}
+
+let ME = null, USERS = {}, CUR = 'home', STACK = [];
+async function loadUsersMap(){
+  const { data, error } = await supabase.from('users').select('id,username,email,phone').limit(5000);
+  if (error) throw error;
+  USERS = {}; (data || []).forEach(u => USERS[String(u.id)] = u);
+}
+const uname = id => USERS[String(id)]?.username || 'Member';
+
+/* ================= sign in ================= */
+async function enter(session){
+  const { data, error } = await supabase.rpc('admin_stats');
+  if (error) {
+    await supabase.auth.signOut();
+    $('#app').classList.add('hide'); $('#gate').classList.remove('hide');
+    $('#gateErr').textContent = /not authorized/i.test(error.message)
+      ? 'This account is not an administrator.' : 'Setup is not finished: ' + error.message;
+    return false;
+  }
+  ME = session.user.email;
+  $('#gate').classList.add('hide'); $('#app').classList.remove('hide');
+  $('#refresh').innerHTML = ic('refresh'); $('#backBtn').innerHTML = ic('back');
+  buildTabs(); go('home', { pre: data });
+  return true;
+}
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const b = $('#gateBtn'); b.disabled = true; b.textContent = 'Signing in...'; $('#gateErr').textContent = '';
+  const { data, error } = await supabase.auth.signInWithPassword({ email: $('#em').value.trim(), password: $('#pw').value });
+  if (error) $('#gateErr').textContent = /invalid/i.test(error.message) ? 'Wrong email or password.' : friendly(error);
+  else await enter(data.session);
+  b.disabled = false; b.textContent = 'Sign in';
 });
 
-const loginForm = document.getElementById("loginForm");
-const signupForm = document.getElementById("signupForm");
-const formTitle = document.getElementById("formTitle");
-const formSubtitle = document.getElementById("formSubtitle");
-const tabLogin = document.getElementById("tabLogin");
-const tabSignup = document.getElementById("tabSignup");
-
-function switchTab(isLogin) {
-    if (isLogin) {
-        loginForm.classList.remove("hidden");
-        signupForm.classList.add("hidden");
-        tabLogin.classList.add("bg-tomato", "text-white");
-        tabSignup.classList.remove("bg-tomato", "text-white");
-        formTitle.innerText = "Welcome Back";
-        formSubtitle.innerText = "Login to your Milecapita account";
-    } else {
-        loginForm.classList.add("hidden");
-        signupForm.classList.remove("hidden");
-        tabSignup.classList.add("bg-tomato", "text-white");
-        tabLogin.classList.remove("bg-tomato", "text-white");
-        formTitle.innerText = "Create Account";
-        formSubtitle.innerText = "Join Milecapita today - 15% referral";
-    }
+/* ================= navigation ================= */
+const TABS = [['home','home','Home'],['money','money','Money'],['members','users','Members'],['messages','chat','Messages'],['more','menu','More']];
+const SUBS = { settings:'Rules & settings', laptops:'Laptops sold', team:'Referrals', logs:'Activity log' };
+const TITLES = { home:'Home', money:'Money', members:'Members', messages:'Messages', more:'More', ...SUBS };
+const PARENT = { settings:'more', laptops:'more', team:'more', logs:'more' };
+function buildTabs(){
+  $('#tabs').innerHTML = TABS.map(([k,i,l]) => `<button data-k="${k}">${ic(i)}<span>${l}</span><em class="badge hide" id="bd-${k}"></em></button>`).join('');
+  $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.k); };
 }
-window.switchTab = switchTab;
+$('#refresh').onclick = () => go(CUR, { keep: true });
+$('#backBtn').onclick = () => go(PARENT[CUR] || 'home');
+function setBadge(k, c){ const b = $('#bd-'+k); if (!b) return; b.textContent = c > 99 ? '99+' : c; b.classList.toggle('hide', !c); }
+const VIEWS = {};
+async function go(k, opt = {}){
+  if (!VIEWS[k]) k = 'home';
+  CUR = k;
+  const top = PARENT[k] || k;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.k === top));
+  $('#title').textContent = TITLES[k];
+  $('#backBtn').classList.toggle('hide', !PARENT[k]);
+  $('#logo').classList.toggle('hide', !!PARENT[k]);
+  $('#sub').textContent = PARENT[k] ? 'Milecapita Admin' : (ME ? 'Signed in · ' + ME : '');
+  $('#view').innerHTML = loading();
+  window.scrollTo(0, 0);
+  try { await VIEWS[k](opt); } catch (e) { $('#view').innerHTML = `<div class="card empty"><div class="big">⚠️</div><b>Could not load this page</b><p>${esc(friendly(e))}</p><button class="btn" onclick="location.reload()">Try again</button></div>`; }
+}
+window.__go = (k, o) => go(k, o);
 
-// REFERRAL DETECTION FROM URL
-(function () {
-    const urlParams = new URLSearchParams(window.location.search);
-    let refCode = urlParams.get('ref');
-    if (!refCode) {
-        const pathSegments = window.location.pathname.split('/');
-        const refIndex = pathSegments.indexOf('ref');
-        if (refIndex !== -1 && pathSegments[refIndex + 1]) refCode = pathSegments[refIndex + 1];
+/* ================= HOME ================= */
+VIEWS.home = async (opt) => {
+  let s = opt.pre;
+  if (!s || !s.series) { const r = await supabase.rpc('admin_stats'); if (r.error) throw r.error; s = r.data; }
+  setBadge('money', n(s.pending_withdrawals) + n(s.pending_deposits));
+  const S = await readSettings();
+  const series = s.series || [];
+  const mx = Math.max(1, ...series.map(x => n(x.deposits)));
+  const bars = series.map(x => `<div class="col"><i style="height:${Math.max(3, n(x.deposits)/mx*100)}%"></i><span>${esc(dow(x.day))}</span></div>`).join('');
+  const w = n(s.pending_withdrawals), d = n(s.pending_deposits);
+  const alerts = (w ? `<div class="alert" data-go="w"><div class="num">${w}</div><div class="grow"><b>Withdrawal request${w>1?'s':''} waiting</b><small>${ugx(s.pending_withdrawals_amount)} to send to members</small></div>${ic('chev')}</div>` : '')
+    + (d ? `<div class="alert" data-go="d"><div class="num">${d}</div><div class="grow"><b>Deposit${d>1?'s':''} not confirmed yet</b><small>Check if the member really paid</small></div>${ic('chev')}</div>` : '')
+    + (!w && !d ? `<div class="alert ok"><div class="num">✓</div><div class="grow"><b>All clear</b><small>Nothing is waiting for you right now</small></div></div>` : '');
+  $('#view').innerHTML = `
+    ${alerts}
+    <div class="qa">
+      <button data-q="members"><span class="box" style="background:var(--mint);color:var(--mintInk)">${ic('users')}</span>Members</button>
+      <button data-q="messages"><span class="box" style="background:var(--sky);color:var(--skyInk)">${ic('chat')}</span>Message</button>
+      <button data-q="settings"><span class="box" style="background:var(--amber);color:var(--amberInk)">${ic('sliders')}</span>Rules</button>
+      <button data-q="reports"><span class="box" style="background:var(--pink);color:var(--pinkInk)">${ic('log')}</span>Reports</button>
+    </div>
+    <div class="card"><h3>Website status</h3><div class="sub">Switch things on or off instantly. Members feel it straight away.</div>
+      <div class="sw"><div class="grow"><b>Deposits</b><small>Members can add money</small></div><input type="checkbox" data-sw="depositEnabled" ${S.depositEnabled !== false ? 'checked' : ''}></div>
+      <div class="sw"><div class="grow"><b>Withdrawals</b><small>Members can ask for their money</small></div><input type="checkbox" data-sw="withdrawalEnabled" ${S.withdrawalEnabled !== false ? 'checked' : ''}></div>
+      <div class="sw"><div class="grow"><b>Maintenance mode</b><small>ON closes deposits and withdrawals for everyone</small></div><input type="checkbox" data-sw="maintenanceMode" ${S.maintenanceMode === true ? 'checked' : ''}></div>
+    </div>
+    <div class="card"><h3>Today</h3><div class="sub">What happened since midnight</div>
+      <div class="tiles">
+        <div class="tile mint"><small>Money received</small><b>${ugx(s.deposits_today)}</b></div>
+        <div class="tile sky"><small>New members</small><b>${n(s.new_users_today)}</b></div>
+      </div></div>
+    <div class="card"><h3>Your business</h3><div class="sub">Totals since you started</div>
+      <div class="tiles">
+        <div class="tile mint"><small>Members</small><b>${n(s.users).toLocaleString()}</b></div>
+        <div class="tile mint"><small>Laptops running</small><b>${n(s.active_laptops)}</b></div>
+        <div class="tile amber"><small>All deposits</small><b>${ugx(s.total_deposited)}</b></div>
+        <div class="tile pink"><small>Paid out</small><b>${ugx(s.paid_withdrawals)}</b></div>
+        <div class="tile sky"><small>Members hold (balance)</small><b>${ugx(s.total_balance)}</b></div>
+        <div class="tile sky"><small>Referral wallets</small><b>${ugx(s.total_referral)}</b></div>
+        <div class="tile mint" style="grid-column:1/-1"><small>Deposits minus payouts</small><b>${ugx(n(s.total_deposited) - n(s.paid_withdrawals))}</b></div>
+      </div></div>
+    <div class="card"><h3>Money received, last 14 days</h3><div class="chart">${bars}</div></div>
+    <div class="card"><h3>Daily earnings</h3><div class="sub">Paid automatically every 10 minutes by your database schedule. Members see it as “Daily Earnings” in their history.</div></div>`;
+  $('#view').querySelectorAll('[data-q]').forEach(b => b.onclick = () => b.dataset.q === 'reports' ? reportsSheet() : go(b.dataset.q));
+  $('#view').querySelectorAll('[data-sw]').forEach(i => i.onchange = async () => {
+    const k = i.dataset.sw, val = i.checked;
+    if (k === 'maintenanceMode' && val) {
+      const c = await confirmSheet({ icon:'x', tone:'amber', title:'Turn on maintenance mode?', text:'Deposits and withdrawals will be closed for everyone until you turn it off.', ok:'Yes, turn on', danger:true });
+      if (!c.ok) { i.checked = false; return; }
     }
-    if (refCode) {
-        const input = document.getElementById('signupReferral');
-        if (input) {
-            input.value = refCode;
-            input.readOnly = true;
-            input.classList.add('bg-yellow-50', 'border-yellow-400');
-            switchTab(false);
-        }
-    }
-})();
+    try { await saveSettings({ [k]: val }, k + ' = ' + val); toast('Saved'); } catch (e) { i.checked = !val; toast(friendly(e), false); }
+  });
+  $('#view').querySelectorAll('[data-go]').forEach(a => a.onclick = () => go('money', { tab: a.dataset.go === 'w' ? 'withdrawals' : 'deposits', filter: 'pending' }));
+};
 
-tabLogin.addEventListener("click", () => switchTab(true));
-tabSignup.addEventListener("click", () => switchTab(false));
-document.getElementById("loginToggleBtn").addEventListener("click", (e) => { e.preventDefault(); switchTab(false); });
-document.getElementById("signupToggleBtn").addEventListener("click", (e) => { e.preventDefault(); switchTab(true); });
+/* ================= MONEY ================= */
+let MONEY = { tab: 'withdrawals', filter: 'pending', raw: '', q: '' };
+VIEWS.money = async (opt) => {
+  if (opt.tab) MONEY.tab = opt.tab;
+  if (opt.filter) MONEY.filter = opt.filter;
+  await loadUsersMap();
+  const { data, error } = await supabase.from('transactions').select('*').order('created_at', { ascending: false }).limit(1500);
+  if (error) throw error;
+  const all = data || [];
+  const pw = all.filter(r => r.type === 'Withdrawal' && stat(r.status) === 'pending').length;
+  const pd = all.filter(r => r.type === 'Deposit' && stat(r.status) === 'pending').length;
+  setBadge('money', pw + pd);
 
-function showModal(title, msg, isSuccess, url) {
-    const modal = document.getElementById("customModal");
-    const body = document.getElementById("modalBody");
-    const icon = isSuccess
-        ? `<div class="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center mb-4 mx-auto text-3xl">✅</div>`
-        : `<div class="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mb-4 mx-auto text-3xl">⚠️</div>`;
+  const draw = () => {
+    const t = MONEY.tab, f = MONEY.filter;
+    let list = all;
+    if (t === 'withdrawals') list = all.filter(r => r.type === 'Withdrawal');
+    if (t === 'deposits') list = all.filter(r => r.type === 'Deposit');
+    const hist = t === 'history';
+    if (!hist) list = list.filter(r => stat(r.status) === f);
+    else if (MONEY.type) list = list.filter(r => r.type === MONEY.type);
+    if (MONEY.q) list = list.filter(r => `${r.id} ${r.phone} ${uname(r.user_id)}`.toLowerCase().includes(MONEY.q));
+    const shown = list.slice(0, 80);
 
-    body.innerHTML = `
-        <div class="flex flex-col items-center text-center space-y-2 pt-2">
-            ${icon}
-            <h3 class="text-xl font-bold text-gray-800">${title}</h3>
-            <p class="text-sm text-gray-500">${msg}</p>
-            <button id="modalDoneBtn" class="w-full bg-gray-900 text-white font-bold py-4 rounded-2xl text-sm mt-6">Continue</button>
-        </div>
-    `;
-    modal.classList.remove("hidden");
-    setTimeout(() => modal.classList.remove("opacity-0"), 10);
+    const types = [...new Set(all.map(r => r.type).filter(Boolean))];
+    $('#view').innerHTML = `
+      <div class="seg" id="seg">
+        <button data-t="withdrawals" class="${t==='withdrawals'?'on':''}">Withdrawals${pw?` (${pw})`:''}</button>
+        <button data-t="deposits" class="${t==='deposits'?'on':''}">Deposits${pd?` (${pd})`:''}</button>
+        <button data-t="history" class="${t==='history'?'on':''}">All history</button>
+      </div>
+      <div class="search" style="margin-top:12px">${ic('search')}<input id="mq" placeholder="Search name, phone or reference" value="${esc(MONEY.raw)}"></div>
+      ${t==='withdrawals' ? `<div class="help"><b>How it works:</b> send the “You send” amount to the phone number shown (MTN or Airtel Money). Then tap <b>I have paid</b>. If you cannot pay, tap <b>Reject</b> and the money goes back to the member.</div>` : ''}
+      ${t==='deposits' ? `<div class="help">Deposits are normally confirmed automatically. Use these buttons only if a member says they paid but the money did not arrive.</div>` : ''}
+      ${hist ? `<div class="chips"><button class="chip ${!MONEY.type?'on':''}" data-ty="">Everything</button>${types.map(x => `<button class="chip ${MONEY.type===x?'on':''}" data-ty="${esc(x)}">${esc(x)}</button>`).join('')}</div>` :
+        `<div class="chips">${[['pending','Waiting'],['completed','Done'],['failed','Failed']].map(([k,l]) => `<button class="chip ${f===k?'on':''}" data-f="${k}">${l}</button>`).join('')}</div>`}
+      <div class="list">${shown.length ? shown.map(r => card(r)).join('') : `<div class="card empty"><div class="big">${f==='pending' && !hist ? '🎉' : '📭'}</div><b>${f==='pending' && !hist ? 'Nothing waiting' : 'Nothing here'}</b></div>`}</div>
+      ${list.length > 80 ? `<p class="mut" style="text-align:center;margin-top:14px;color:#7a2e1c">Showing the latest 80 of ${list.length}</p>` : ''}`;
 
-    document.getElementById("modalDoneBtn").addEventListener("click", () => {
-        modal.classList.add("hidden");
-        if (url) window.location.href = url;
+    $('#mq').oninput = e => { MONEY.raw = e.target.value; MONEY.q = e.target.value.trim().toLowerCase(); draw(); const i = $('#mq'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); };
+    $('#seg').onclick = e => { const b = e.target.closest('button'); if (b) { MONEY.tab = b.dataset.t; draw(); } };
+    $('#view').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { MONEY.filter = b.dataset.f; draw(); });
+    $('#view').querySelectorAll('[data-ty]').forEach(b => b.onclick = () => { MONEY.type = b.dataset.ty; draw(); });
+    $('#view').querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.id, b.dataset.act, b.dataset.kind));
+    $('#view').querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+      try { await navigator.clipboard.writeText(b.dataset.copy); toast('Number copied'); } catch { toast(b.dataset.copy); }
     });
+  };
+
+  function card(r){
+    const st = stat(r.status), isW = r.type === 'Withdrawal', isD = r.type === 'Deposit', name = uname(r.user_id);
+    const pend = st === 'pending';
+    let body = '';
+    if (isW) body = `<div class="tiles"><div class="tile mint"><small>You send</small><b>${ugx(r.net_amount ?? r.amount)}</b></div><div class="tile pink"><small>Member asked for</small><b>${ugx(r.amount)}</b><small style="text-transform:none;letter-spacing:0">fee ${ugx(r.fee)}</small></div></div>`;
+    else body = `<div class="tiles" style="grid-template-columns:1fr"><div class="tile ${isD?'mint':'sky'}"><small>${esc(r.type)}${r.product ? ' · '+esc(r.product) : ''}</small><b>${ugx(r.amount)}</b></div></div>`;
+    return `<div class="card">
+      <div class="row"><div class="av">${esc(name.charAt(0).toUpperCase())}</div>
+        <div class="grow"><b>${esc(name)}</b><small>${esc(r.phone || '')}${r.network ? ' · ' + esc(r.network) : ''}</small></div>
+        ${pill(st, STAT_TXT[st])}</div>
+      ${body}
+      <small class="mut" style="display:block;margin-top:10px">${esc(dt(r.created_at))} · ${esc(r.id)}${r.fail_reason ? ' · ' + esc(r.fail_reason) : ''}</small>
+      ${pend && (isW || isD) ? `<div class="acts">
+        ${isW && r.phone ? `<button class="btn soft sm" data-copy="${esc(r.phone)}">${ic('copy')} Copy number</button>` : ''}
+        <button class="btn green sm" data-act="approve" data-id="${esc(r.id)}" data-kind="${isW?'w':'d'}">${ic('check')} ${isW ? 'I have paid' : 'Confirm deposit'}</button>
+        <button class="btn red sm" data-act="reject" data-id="${esc(r.id)}" data-kind="${isW?'w':'d'}">${ic('x')} Reject</button></div>` : ''}
+    </div>`;
+  }
+
+  async function act(id, a, kind){
+    const w = kind === 'w';
+    const r0 = all.find(x => x.id === id);
+    let note = '';
+    if (a === 'approve') {
+      const c = await confirmSheet({ icon:'check', title: w ? 'Have you sent the money?' : 'Confirm this deposit?',
+        text: w ? `Only tap Yes after you sent ${ugx(r0?.net_amount ?? r0?.amount)} to ${r0?.phone || 'the member'}. This cannot be undone.` : `${ugx(r0?.amount)} will be added to ${uname(r0?.user_id)}'s balance.`,
+        ok: w ? 'Yes, I have paid' : 'Yes, add the money' });
+      if (!c.ok) return;
+    } else {
+      const c = await confirmSheet({ icon:'x', tone:'pink', title:'Reject this request?',
+        text: w ? `${ugx(r0?.amount)} will be returned to ${uname(r0?.user_id)}'s account.` : 'The deposit will be marked as failed. No money is added.',
+        ok:'Yes, reject', danger:true });
+      if (!c.ok) return;
+    }
+    let res;
+    if (w) {
+      const x = await supabase.functions.invoke('api/' + (a === 'approve' ? 'approve-withdrawal' : 'reject-withdrawal'), { body: { tx_id: id } });
+      res = { error: x.error };
+      if (x.error) { try { const j = await x.error.context.json(); res.error = { message: j.error || j.message || x.error.message }; } catch {} }
+      else if (x.data && x.data.success === false) res.error = { message: x.data.error || x.data.message };
+    } else res = await supabase.rpc('admin_process_deposit', { p_id: id, p_action: a });
+    if (res.error) return toast(friendly(res.error), false);
+    doneSheet(a === 'approve' ? 'Done' : 'Request rejected', a === 'approve' ? (w ? 'Marked as paid.' : 'Money added to the member.') : (w ? 'The money was returned to the member.' : 'Deposit marked as failed.'));
+    go('money', { keep: true });
+  }
+  draw();
+};
+
+/* ================= MEMBERS ================= */
+VIEWS.members = async () => {
+  const { data, error } = await supabase.from('users').select('*').order('created_at', { ascending: false }).limit(3000);
+  if (error) throw error;
+  const rows = data || [];
+  USERS = {}; rows.forEach(u => USERS[String(u.id)] = u);
+  let flt = 'all';
+  $('#view').innerHTML = `<div class="search">${ic('search')}<input id="q" placeholder="Search by name, phone or email"></div>
+    <div class="chips"><button class="chip on" data-f="all">All</button><button class="chip" data-f="blocked">Blocked</button><button class="chip" data-f="funds">Has money</button></div>
+    <div class="list" id="ml"></div><p id="mc" style="text-align:center;color:#7a2e1c"></p>`;
+  const draw = () => {
+    const q = $('#q').value.trim().toLowerCase();
+    const list = rows.filter(u => (!q || `${u.username} ${u.email} ${u.phone}`.toLowerCase().includes(q))
+      && (flt === 'all' || (flt === 'blocked' && u.is_banned) || (flt === 'funds' && n(u.balance) + n(u.referral_balance) > 0)));
+    $('#mc').textContent = `${list.length} member${list.length === 1 ? '' : 's'}` + (list.length > 60 ? ' · showing 60, search to find others' : '');
+    $('#ml').innerHTML = list.length ? list.slice(0, 60).map(u => `<div class="card member" data-id="${esc(u.id)}"><div class="row">
+      <div class="av">${esc((u.username||'?').charAt(0).toUpperCase())}</div>
+      <div class="grow"><b>${esc(u.username)}</b><small>${esc(u.phone || u.email || '')}</small></div>
+      <div style="text-align:right"><b>${ugx(u.balance)}</b>${u.is_banned ? pill('blocked','Blocked') : `<small>Joined ${esc(dshort(u.created_at))}</small>`}</div></div></div>`).join('')
+      : `<div class="card empty"><div class="big">🔍</div><b>No members found</b></div>`;
+    $('#ml').querySelectorAll('.member').forEach(c => c.onclick = () => memberSheet(c.dataset.id));
+  };
+  $('#q').oninput = draw;
+  $('#view').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { flt = b.dataset.f; $('#view').querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', x === b)); draw(); });
+  draw();
+};
+
+async function memberSheet(id){
+  const u = USERS[String(id)]; if (!u) return;
+  openSheet(`<button class="x" onclick="closeSheet()">×</button><h3>${esc(u.username)}</h3>${loading()}`);
+  const [tx, lp, tm] = await Promise.all([
+    supabase.from('transactions').select('*').eq('user_id', String(id)).order('created_at', { ascending: false }).limit(6),
+    supabase.from('active_laptops').select('id').eq('user_id', String(id)),
+    supabase.from('team_members').select('id').eq('referrer_id', String(id))
+  ]);
+  const t = tx.data || [];
+  openSheet(`<button class="x" onclick="closeSheet()">×</button>
+    <div class="row"><div class="av">${esc((u.username||'?').charAt(0).toUpperCase())}</div><div class="grow"><h3 style="margin:0">${esc(u.username)}</h3>${u.is_banned ? pill('blocked','Blocked') : pill('active','Active')}</div></div>
+    <div class="tiles"><div class="tile mint"><small>Balance</small><b>${ugx(u.balance)}</b></div><div class="tile sky"><small>Referral wallet</small><b>${ugx(u.referral_balance)}</b></div></div>
+    <dl class="kv"><dt>Phone</dt><dd>${esc(u.phone||'-')}</dd><dt>Email</dt><dd>${esc(u.email||'-')}</dd>
+      <dt>Deposited</dt><dd>${ugx(u.total_deposited)}</dd><dt>Laptops</dt><dd>${(lp.data||[]).length}</dd>
+      <dt>Invited people</dt><dd>${(tm.data||[]).length}</dd><dt>Joined</dt><dd>${esc(dt(u.created_at))}</dd></dl>
+    <div class="acts"><button class="btn green" id="mAdd">${ic('up')} Add money</button><button class="btn red" id="mTake">${ic('down')} Take money</button></div>
+    <div class="acts" style="margin-top:8px"><button class="btn line" id="mEdit">Edit details</button>
+      <button class="btn ${u.is_banned ? 'green' : 'red'}" id="mBan">${u.is_banned ? 'Unblock member' : 'Block member'}</button></div>
+    ${t.length ? `<h3 style="margin:20px 0 4px;font-size:16px">Latest activity</h3>${t.map(x => `<div class="row" style="padding:9px 0;border-top:1px solid var(--line)"><div class="grow"><b>${esc(x.type)}</b><small>${esc(dt(x.created_at))}</small></div><div style="text-align:right"><b>${ugx(x.amount)}</b><br>${pill(stat(x.status), STAT_TXT[stat(x.status)])}</div></div>`).join('')}` : ''}`);
+  $('#mAdd').onclick = () => adjustSheet(u, 1);
+  $('#mTake').onclick = () => adjustSheet(u, -1);
+  $('#mEdit').onclick = () => editSheet(u);
+  $('#mBan').onclick = async () => {
+    const c = await confirmSheet({ icon: u.is_banned ? 'check' : 'x', tone: u.is_banned ? 'mint' : 'pink', title: u.is_banned ? 'Unblock this member?' : 'Block this member?',
+      text: u.is_banned ? 'They will be able to deposit and withdraw again.' : 'They will not be able to deposit or withdraw until you unblock them.', ok: u.is_banned ? 'Yes, unblock' : 'Yes, block', danger: !u.is_banned });
+    if (!c.ok) return;
+    const { error } = await supabase.rpc('admin_set_banned', { p_user: String(id), p_banned: !u.is_banned });
+    if (error) return toast(friendly(error), false);
+    doneSheet(u.is_banned ? 'Member unblocked' : 'Member blocked', ''); go('members');
+  };
+}
+function adjustSheet(u, sign){
+  let wallet = 'balance';
+  openSheet(`<button class="x" onclick="closeSheet()">×</button><h3>${sign > 0 ? 'Add money to' : 'Take money from'} ${esc(u.username)}</h3>
+    <label class="f">Which wallet?</label>
+    <div class="opt" id="wl"><button class="on" data-w="balance">Main balance<br><small>${ugx(u.balance)}</small></button><button data-w="referral">Referral wallet<br><small>${ugx(u.referral_balance)}</small></button></div>
+    <label class="f">Amount (UGX)</label><input id="aa" type="number" inputmode="numeric" placeholder="e.g. 5000">
+    <label class="f">Reason (the member can see it)</label><input id="an" placeholder="${sign > 0 ? 'e.g. Bonus' : 'e.g. Correction'}">
+    <div class="acts"><button class="btn line" onclick="closeSheet()">Cancel</button><button class="btn ${sign > 0 ? 'green' : ''}" id="go">${sign > 0 ? 'Add money' : 'Take money'}</button></div>`);
+  $('#wl').onclick = e => { const b = e.target.closest('button'); if (!b) return; wallet = b.dataset.w; $('#wl').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+  $('#go').onclick = async () => {
+    const amt = Math.abs(n($('#aa').value)); if (!amt) return toast('Type an amount first', false);
+    const c = await confirmSheet({ icon: sign > 0 ? 'up' : 'down', tone: sign > 0 ? 'mint' : 'pink', title: `${sign > 0 ? 'Add' : 'Take'} ${ugx(amt)}?`, text: `${sign > 0 ? 'To' : 'From'} ${u.username}'s ${wallet === 'balance' ? 'main balance' : 'referral wallet'}.`, ok: 'Yes, do it', danger: sign < 0 });
+    if (!c.ok) return;
+    const { error } = await supabase.rpc('admin_adjust_balance', { p_user: String(u.id), p_amount: amt * sign, p_wallet: wallet, p_note: $('#an')?.value || '' });
+    if (error) return toast(friendly(error), false);
+    doneSheet('Done', 'The balance has been updated.'); go('members');
+  };
+}
+function editSheet(u){
+  openSheet(`<button class="x" onclick="closeSheet()">×</button><h3>Edit details</h3>
+    <label class="f">Username</label><input id="eu" value="${esc(u.username)}">
+    <label class="f">Phone</label><input id="ep" inputmode="tel" value="${esc(u.phone || '')}">
+    <div class="acts"><button class="btn line" onclick="closeSheet()">Cancel</button><button class="btn" id="sv">Save</button></div>`);
+  $('#sv').onclick = async () => {
+    const name = $('#eu').value.trim(); if (!name) return toast('Username cannot be empty', false);
+    const { error } = await supabase.from('users').update({ username: name, phone: $('#ep').value.trim() }).eq('id', String(u.id));
+    if (error) return toast(friendly(error), false);
+    await supabase.from('admin_logs').insert({ admin_email: ME, action: 'edit_user', target: String(u.id), details: 'username/phone' });
+    doneSheet('Saved', ''); go('members');
+  };
 }
 
-function normalizePhone(phone) {
-    let p = phone.trim().replace(/\s+/g, '');
-    if (p.startsWith('+256')) p = '0' + p.slice(4);
-    else if (p.startsWith('256') && p.length >= 12) p = '0' + p.slice(3);
-    return p;
+/* ================= settings helpers (always merge, never wipe other keys) ================= */
+async function readSettings(){
+  const { data, error } = await supabase.from('settings').select('value').eq('key', 'global').maybeSingle();
+  if (error) throw error;
+  return data?.value || {};
+}
+async function saveSettings(patch, logText){
+  const cur = await readSettings();
+  const next = { ...cur, ...patch };
+  const { error } = await supabase.from('settings').upsert({ key: 'global', value: next }, { onConflict: 'key' });
+  if (error) throw error;
+  await supabase.from('admin_logs').insert({ admin_email: ME, action: 'update_settings', target: 'global', details: logText || Object.keys(patch).join(', ') });
+  return next;
 }
 
-// ================================================================
-// LOGIN
-// ================================================================
-loginForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const email = document.getElementById("loginEmail").value.trim();
-    const pass = document.getElementById("loginPassword").value.trim();
+/* ================= MESSAGES ================= */
+VIEWS.messages = async () => {
+  const [{ data, error }, S] = await Promise.all([
+    supabase.from('notifications').select('*').order('sent_at', { ascending: false }).limit(60),
+    readSettings()
+  ]);
+  if (error) throw error;
+  const rows = data || [];
+  const TY = { info:'Normal', success:'Good news', warning:'Warning' };
+  $('#view').innerHTML = `
+    <div class="card"><h3>Write a message</h3><div class="sub">Members see it under the bell icon on the site.</div>
+      <label class="f" style="margin-top:0">Who gets it?</label>
+      <div class="opt" id="who"><button class="on" data-w="all">Everyone</button><button data-w="one">One member</button></div>
+      <div id="oneBox" class="hide"><label class="f">Member's username</label><input id="nt" placeholder="Type the exact username"></div>
+      <label class="f">Type</label><select id="ny"><option value="info">Normal</option><option value="success">Good news</option><option value="warning">Warning</option></select>
+      <label class="f">Title</label><input id="nh" maxlength="80" placeholder="Short headline">
+      <label class="f">Message</label><textarea id="nm" maxlength="400" placeholder="Write your message here"></textarea>
+      <button class="btn full" id="ns" style="margin-top:16px">Send message</button></div>
+    <div class="card"><h3>Banner at the top of the site</h3><div class="sub">One short line shown to everyone on every page. Leave empty to hide it.</div>
+      <input id="bn" maxlength="140" value="${esc(S.announcement || '')}" placeholder="e.g. Withdrawals are processed every evening">
+      <div class="acts"><button class="btn" id="bs">Save banner</button><button class="btn line" id="bc">Remove banner</button></div></div>
+    <div class="card"><h3>Sent messages</h3>${rows.length ? rows.map(r => `<div class="row" style="padding:12px 0;border-top:1px solid var(--line);align-items:flex-start">
+      <div class="grow"><b>${esc(r.title)}</b><small style="display:block">${esc(r.message)}</small><small>${esc(r.target === 'all' ? 'Everyone' : r.target)} · ${esc(TY[r.type] || r.type)} · ${esc(dt(r.sent_at))}</small></div>
+      <button class="btn red sm" data-del="${esc(r.id)}">Delete</button></div>`).join('') : '<div class="empty">No messages sent yet</div>'}</div>`;
+  let one = false;
+  $('#who').onclick = e => { const b = e.target.closest('button'); if (!b) return; one = b.dataset.w === 'one'; $('#who').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('#oneBox').classList.toggle('hide', !one); };
+  $('#ns').onclick = async e => {
+    const title = $('#nh').value.trim(), message = $('#nm').value.trim(), target = one ? $('#nt').value.trim() : 'all';
+    if (!title || !message) return toast('Please add a title and a message', false);
+    if (one && !target) return toast('Type the member\'s username', false);
+    if (one && !Object.values(USERS).length) await loadUsersMap();
+    if (one && Object.values(USERS).length && !Object.values(USERS).some(u => u.username === target)) return toast('No member with that username', false);
+    e.target.disabled = true;
+    const { error } = await supabase.from('notifications').insert({ title, message, type: $('#ny').value, target });
+    e.target.disabled = false;
+    if (error) return toast(friendly(error), false);
+    await supabase.from('admin_logs').insert({ admin_email: ME, action: 'send_notification', target, details: title });
+    doneSheet('Message sent', one ? `Sent to ${target}.` : 'Sent to everyone.'); go('messages');
+  };
+  $('#bs').onclick = async () => { try { await saveSettings({ announcement: $('#bn').value.trim() }, 'banner'); toast('Banner saved'); } catch (e) { toast(friendly(e), false); } };
+  $('#bc').onclick = async () => { try { await saveSettings({ announcement: '' }, 'banner removed'); $('#bn').value = ''; toast('Banner removed'); } catch (e) { toast(friendly(e), false); } };
+  $('#view').querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+    const c = await confirmSheet({ icon:'x', tone:'pink', title:'Delete this message?', text:'Members will no longer see it.', ok:'Yes, delete', danger:true });
+    if (!c.ok) return;
+    const { error } = await supabase.from('notifications').delete().eq('id', b.dataset.del);
+    if (error) return toast(friendly(error), false); toast('Deleted'); go('messages');
+  });
+};
 
-    if (!email || !pass) return showModal("Missing", "Enter email and password", false);
+/* ================= MORE ================= */
+VIEWS.more = async () => {
+  const item = (k, i, bg, t, d) => `<button class="mi" data-k="${k}"><span class="box" style="background:${bg}">${ic(i)}</span><span><b>${t}</b><small>${d}</small></span>${ic('chev','ch')}</button>`;
+  $('#view').innerHTML = `<div class="card menu">
+    ${item('settings','sliders','var(--mint);color:var(--mintInk)','Rules & settings','Deposits, withdrawals, fees, earnings, referrals, payment numbers')}
+    ${item('reports','log','var(--pink);color:var(--pinkInk)','Download reports','Save members and money records to a spreadsheet file')}
+    ${item('laptops','laptop','var(--sky);color:var(--skyInk)','Laptops sold','See who bought what, and stop or finish a laptop')}
+    ${item('team','users','var(--amber);color:var(--amberInk)','Referrals','Who invited who, and top inviters')}
+    ${item('logs','log','var(--pink);color:var(--pinkInk)','Activity log','Everything admins have done')}
+    ${item('password','gear','var(--sky);color:var(--skyInk)','Change my password','Keep your admin account safe')}
+    <button class="mi" id="lo"><span class="box" style="background:#f3f4f6">${ic('out')}</span><span><b>Sign out</b><small>${esc(ME||'')}</small></span></button></div>`;
+  $('#view').querySelectorAll('[data-k]').forEach(b => b.onclick = () => b.dataset.k === 'reports' ? reportsSheet() : b.dataset.k === 'password' ? passwordSheet() : go(b.dataset.k));
+  $('#lo').onclick = async () => { await supabase.auth.signOut(); location.reload(); };
+};
 
-    const btn = document.getElementById("loginBtn");
-    btn.innerHTML = LOADER_HTML;
-    btn.disabled = true;
+/* ================= SETTINGS ================= */
+const DEFAULTS = { welcomeBonus:3000, referralBonus:500, dailyReturnRate:0.20, withdrawalFeeRate:0.10, level1Commission:0.15,
+  minWithdrawal:7000, maxWithdrawal:10000000, minDeposit:15000, maxDeposit:5000000, supportWhatsApp:'256765050916',
+  maintenanceMode:false, depositEnabled:true, withdrawalEnabled:true, announcement:'',
+  depositPresets:[15000,20000,50000,100000], withdrawalPresets:[7000,15000,50000,100000],
+  providers:[{number:'0765050916',name:'Kakandefrank',network:'MTN'},{number:'0747473704',name:'Mesigwa Amos',network:'Airtel'}] };
+const pct = v => +(n(v) * 100).toFixed(4);
+const parseList = t => String(t || '').split(/[\s,]+/).map(Number).filter(x => x > 0);
+VIEWS.settings = async (opt) => {
+  const s = { ...DEFAULTS, ...(await readSettings()) };
+  ['minDeposit','maxDeposit','minWithdrawal','maxWithdrawal'].forEach(k => { if (!(n(s[k]) > 0)) s[k] = DEFAULTS[k]; });
+  let prov = Array.isArray(s.providers) ? s.providers.map(p => ({ ...p })) : [];
+  const openId = opt.open || 'site';
+  const num = (id, label, v, hint) => `<div><label class="f" for="${id}">${label}</label><input id="${id}" type="number" step="any" inputmode="decimal" value="${esc(v)}">${hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
+  const sw = (id, t, d, v) => `<div class="sw"><div class="grow"><b>${t}</b><small>${d}</small></div><input id="${id}" type="checkbox" ${v ? 'checked' : ''}></div>`;
+  const sec = (id, icon, tone, title, desc, body) => `<div class="card sec ${openId === id ? 'open' : ''}"><button class="sec-h" data-sec="${id}"><span class="box" style="background:var(--${tone});color:var(--${tone}Ink)">${ic(icon)}</span><span class="grow"><b>${title}</b><small>${desc}</small></span>${ic('chev','ch')}</button>
+    <div class="sec-b ${openId === id ? '' : 'hide'}">${body}<button class="btn full" data-save="${id}" style="margin-top:18px">Save ${title.toLowerCase()}</button></div></div>`;
+  const provHTML = () => prov.map((p, i) => `<div class="prov"><div class="two"><div><label class="f">Phone number</label><input data-p="${i}" data-k="number" inputmode="tel" value="${esc(p.number)}"></div>
+    <div><label class="f">Network</label><select data-p="${i}" data-k="network"><option ${p.network === 'MTN' ? 'selected' : ''}>MTN</option><option ${p.network === 'Airtel' ? 'selected' : ''}>Airtel</option></select></div></div>
+    <label class="f">Name on the account</label><input data-p="${i}" data-k="name" value="${esc(p.name)}"><button class="btn red sm" data-rm="${i}" style="margin-top:10px">Remove this number</button></div>`).join('') || '<div class="empty">No numbers yet</div>';
 
+  $('#view').innerHTML = `<div class="help" style="margin-top:6px">Tap a section to open it. Each section has its own <b>Save</b> button, and the website uses the new values straight away.</div>
+    ${sec('site','sliders','mint','Website & support','Maintenance, banner and WhatsApp',
+      sw('s_mt','Maintenance mode','ON closes deposits and withdrawals for everyone', s.maintenanceMode === true) +
+      `<label class="f">Banner at the top of the site</label><input id="s_bn" maxlength="140" value="${esc(s.announcement || '')}" placeholder="Leave empty for no banner">
+       <label class="f">Support WhatsApp number</label><input id="s_wa" inputmode="tel" value="${esc(s.supportWhatsApp || '')}"><div class="hint">With country code, no plus sign. Example: 256765050916</div>`)}
+    ${sec('deposits','up','sky','Deposits','On/off, limits and quick amounts',
+      sw('s_dep','Accept deposits','Turn off to stop all new deposits', s.depositEnabled !== false) +
+      `<div class="two">${num('s_mnd','Smallest deposit (UGX)', s.minDeposit)}${num('s_mxd','Biggest deposit (UGX)', s.maxDeposit)}</div>
+       <label class="f">Quick amount buttons</label><input id="s_dp" value="${esc((s.depositPresets || []).join(', '))}"><div class="hint">Separate with commas. Example: 15000, 20000, 50000</div>`)}
+    ${sec('withdrawals','down','pink','Withdrawals','On/off, fee, limits and quick amounts',
+      sw('s_wd','Allow withdrawals','Turn off to stop all new withdrawal requests', s.withdrawalEnabled !== false) +
+      `<div class="two">${num('s_wf','Withdrawal fee (%)', pct(s.withdrawalFeeRate), 'Kept from each withdrawal')}<div></div>
+       ${num('s_mnw','Smallest withdrawal (UGX)', s.minWithdrawal)}${num('s_mxw','Biggest withdrawal (UGX)', s.maxWithdrawal)}</div>
+       <label class="f">Quick amount buttons</label><input id="s_wp" value="${esc((s.withdrawalPresets || []).join(', '))}"><div class="hint">Separate with commas</div>`)}
+    ${sec('earnings','money','amber','Earnings & welcome bonus','What laptops pay and what new members get',
+      `<div class="two">${num('s_dr','Daily earning (%)', pct(s.dailyReturnRate), 'Of the laptop price, every 24 hours')}${num('s_wb','Welcome bonus (UGX)', s.welcomeBonus, 'Given to every new member')}</div>
+       <div class="help">Changing the daily earning only affects what members <b>see</b>. The automatic payout in your database has its own rate.</div>`)}
+    ${sec('referral','users','mint','Referrals','Commission when invited people deposit',
+      `<div class="two">${num('s_l1','Commission (%)', pct(s.level1Commission), 'Paid to the inviter on each deposit')}${num('s_rb','Sign-up bonus (UGX)', s.referralBonus, 'Shown on the site only')}</div>`)}
+    ${sec('payments','phone','sky','Payment numbers','Numbers shown to members',
+      `<div id="provBox">${provHTML()}</div><button class="btn line full" id="addProv" style="margin-top:12px">+ Add a number</button>`)}`;
+
+  const SAVE = {
+    site: () => ({ maintenanceMode: $('#s_mt').checked, announcement: $('#s_bn').value.trim(), supportWhatsApp: $('#s_wa').value.replace(/\D/g, '') }),
+    deposits: () => {
+      const v = { depositEnabled: $('#s_dep').checked, minDeposit: n($('#s_mnd').value), maxDeposit: n($('#s_mxd').value), depositPresets: parseList($('#s_dp').value) };
+      if (!(v.minDeposit > 0 && v.maxDeposit > 0)) throw new Error('Deposit limits must be more than 0');
+      if (v.minDeposit > v.maxDeposit) throw new Error('The smallest deposit cannot be bigger than the biggest');
+      if (!v.depositPresets.length) v.depositPresets = DEFAULTS.depositPresets;
+      return v;
+    },
+    withdrawals: () => {
+      const v = { withdrawalEnabled: $('#s_wd').checked, withdrawalFeeRate: n($('#s_wf').value) / 100, minWithdrawal: n($('#s_mnw').value), maxWithdrawal: n($('#s_mxw').value), withdrawalPresets: parseList($('#s_wp').value) };
+      if (!(v.minWithdrawal > 0 && v.maxWithdrawal > 0)) throw new Error('Withdrawal limits must be more than 0');
+      if (v.minWithdrawal > v.maxWithdrawal) throw new Error('The smallest withdrawal cannot be bigger than the biggest');
+      if (v.withdrawalFeeRate < 0 || v.withdrawalFeeRate >= 1) throw new Error('The fee must be between 0 and 99 percent');
+      if (!v.withdrawalPresets.length) v.withdrawalPresets = DEFAULTS.withdrawalPresets;
+      return v;
+    },
+    earnings: () => {
+      const v = { dailyReturnRate: n($('#s_dr').value) / 100, welcomeBonus: n($('#s_wb').value) };
+      if (v.dailyReturnRate < 0 || v.welcomeBonus < 0) throw new Error('Numbers cannot be negative');
+      return v;
+    },
+    referral: () => {
+      const v = { level1Commission: n($('#s_l1').value) / 100, referralBonus: n($('#s_rb').value) };
+      if (v.level1Commission < 0 || v.level1Commission >= 1 || v.referralBonus < 0) throw new Error('Please check the referral numbers');
+      return v;
+    },
+    payments: () => {
+      const list = prov.map(p => ({ number: String(p.number || '').replace(/\s/g, ''), name: String(p.name || '').trim(), network: p.network || 'MTN' }));
+      if (list.some(p => !/^0\d{9}$/.test(p.number) || !p.name)) throw new Error('Each number needs 10 digits starting with 0, and a name');
+      return { providers: list };
+    }
+  };
+  $('#view').querySelectorAll('[data-sec]').forEach(h => h.onclick = () => {
+    const card = h.closest('.sec'), body = card.querySelector('.sec-b');
+    card.classList.toggle('open'); body.classList.toggle('hide');
+  });
+  $('#view').querySelectorAll('[data-save]').forEach(b => b.onclick = async () => {
+    const id = b.dataset.save;
     try {
-        const { error } = await supabase.auth.signInWithPassword({ email, password: pass });
-        if (error) throw error;
+      const v = SAVE[id]();
+      if (id === 'site' && v.maintenanceMode && !s.maintenanceMode) {
+        const c = await confirmSheet({ icon:'x', tone:'amber', title:'Turn on maintenance mode?', text:'Deposits and withdrawals will be closed for everyone.', ok:'Yes, turn on', danger:true });
+        if (!c.ok) return;
+      }
+      b.disabled = true;
+      await saveSettings(v, id);
+      b.disabled = false;
+      doneSheet('Saved', 'The website now uses these values.');
+      go('settings', { open: id });
+    } catch (e) { b.disabled = false; toast(friendly(e), false); }
+  });
+  const box = $('#provBox');
+  const redraw = () => { box.innerHTML = provHTML(); };
+  box.addEventListener('input', e => { const t = e.target; if (t.dataset.p !== undefined) prov[+t.dataset.p][t.dataset.k] = t.value; });
+  box.addEventListener('change', e => { const t = e.target; if (t.dataset.p !== undefined) prov[+t.dataset.p][t.dataset.k] = t.value; });
+  box.addEventListener('click', e => { const r = e.target.closest('[data-rm]'); if (r) { prov.splice(+r.dataset.rm, 1); redraw(); } });
+  $('#addProv').onclick = () => { prov.push({ number: '', name: '', network: 'MTN' }); redraw(); };
+};
 
-        showModal("Success", "Login successful!", true, "dashboard.html");
-    } catch (err) {
-        let m = "Login failed. Check your details.";
-        if (err.message.includes("Invalid login credentials")) m = "Incorrect email or password";
-        if (err.message.includes("Email not confirmed")) m = "Please check your email to confirm your account.";
-
-        showModal("Failed", m, false);
-        btn.innerHTML = "Login";
-        btn.disabled = false;
-    }
-});
-
-// ================================================================
-// SIGNUP (profile row + referral team are created by a database trigger)
-// ================================================================
-signupForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const name = document.getElementById("signupName").value.trim();
-    const email = document.getElementById("signupEmail").value.trim();
-    const phone = normalizePhone(document.getElementById("signupPhone").value.trim());
-    const password = document.getElementById("signupPassword").value.trim();
-    const referral = document.getElementById("signupReferral").value.trim();
-
-    if (!name || !email || !phone || !password || password.length < 6) {
-        return showModal("Invalid Input", "Please fill in all fields. Password must be at least 6 characters.", false);
-    }
-
-    if (!/^0(7[012456789])\d{7}$/.test(phone)) {
-        return showModal("Invalid Phone", "Please enter a valid Ugandan phone number (e.g. 0701234567).", false);
-    }
-
-    const btn = document.getElementById("signupBtn");
-    btn.innerHTML = LOADER_HTML;
-    btn.disabled = true;
-
+/* ================= REPORTS & PASSWORD ================= */
+async function fetchAll(table, order){
+  let out = [];
+  for (let i = 0; i < 25; i++) {
+    const { data, error } = await supabase.from(table).select('*').order(order, { ascending: false }).range(i * 1000, i * 1000 + 999);
+    if (error) throw error;
+    out = out.concat(data || []);
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+}
+function toCsv(rows, cols){
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  return [cols.map(c => q(c[0])).join(',')].concat(rows.map(r => cols.map(c => q(typeof c[1] === 'function' ? c[1](r) : r[c[1]])).join(','))).join('\n');
+}
+function saveFile(name, text){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/csv' }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+function reportsSheet(){
+  openSheet(`<button class="x" onclick="closeSheet()">×</button><h3>Download reports</h3>
+    <p class="mut" style="margin-top:4px">Saved as a file you can open in Excel or Google Sheets.</p>
+    <div class="acts" style="flex-direction:column"><button class="btn" id="rTx">All money records</button><button class="btn line" id="rMem">All members</button></div>`);
+  const day = new Date().toISOString().slice(0, 10);
+  $('#rTx').onclick = async e => {
+    e.target.disabled = true;
     try {
-        isSigningUp = true;
+      await loadUsersMap(); const rows = await fetchAll('transactions', 'created_at');
+      saveFile(`money-records-${day}.csv`, toCsv(rows, [['Date', r => r.created_at], ['Reference','id'], ['Member', r => uname(r.user_id)], ['Phone','phone'], ['Type','type'], ['Amount','amount'], ['Fee','fee'], ['You send','net_amount'], ['Status','status'], ['Note', r => r.fail_reason || r.note || '']]));
+      toast(`${rows.length} records saved`);
+    } catch (err) { toast(friendly(err), false); }
+    e.target.disabled = false;
+  };
+  $('#rMem').onclick = async e => {
+    e.target.disabled = true;
+    try {
+      const rows = await fetchAll('users', 'created_at');
+      saveFile(`members-${day}.csv`, toCsv(rows, [['Joined','created_at'], ['Username','username'], ['Phone','phone'], ['Email','email'], ['Balance','balance'], ['Referral wallet','referral_balance'], ['Total deposited','total_deposited'], ['Blocked', r => r.is_banned ? 'Yes' : 'No']]));
+      toast(`${rows.length} members saved`);
+    } catch (err) { toast(friendly(err), false); }
+    e.target.disabled = false;
+  };
+}
+function passwordSheet(){
+  openSheet(`<button class="x" onclick="closeSheet()">×</button><h3>Change my password</h3>
+    <label class="f">New password</label><input id="p1" type="password" autocomplete="new-password" placeholder="At least 8 characters">
+    <label class="f">Type it again</label><input id="p2" type="password" autocomplete="new-password">
+    <div class="acts"><button class="btn line" onclick="closeSheet()">Cancel</button><button class="btn" id="pgo">Change password</button></div>`);
+  $('#pgo').onclick = async e => {
+    const a = $('#p1').value, b = $('#p2').value;
+    if (a.length < 8) return toast('Use at least 8 characters', false);
+    if (a !== b) return toast('The two passwords are not the same', false);
+    e.target.disabled = true;
+    const { error } = await supabase.auth.updateUser({ password: a });
+    e.target.disabled = false;
+    if (error) return toast(friendly(error), false);
+    doneSheet('Password changed', 'Use the new password next time you sign in.');
+  };
+}
 
-        const { data: authData, error: authError } = await supabase.auth.signUp({
-            email,
-            password,
-            options: { data: { username: name, phone: phone, referral: referral || '' } }
-        });
-        if (authError) throw authError;
+/* ================= LAPTOPS ================= */
+VIEWS.laptops = async () => {
+  await loadUsersMap();
+  const { data, error } = await supabase.from('active_laptops').select('*').order('purchased_at', { ascending: false }).limit(600);
+  if (error) throw error;
+  const rows = data || [];
+  const st = r => String(r.status || 'active').toLowerCase();
+  const LBL = { active:'Running', completed:'Finished', cancelled:'Stopped' };
+  let f = '';
+  $('#view').innerHTML = `<div class="tiles"><div class="tile mint"><small>Laptops sold</small><b>${rows.length}</b></div><div class="tile amber"><small>Money invested</small><b>${ugx(rows.reduce((a, r) => a + n(r.price), 0))}</b></div></div>
+    <div class="chips"><button class="chip on" data-f="">All</button><button class="chip" data-f="active">Running</button><button class="chip" data-f="completed">Finished</button><button class="chip" data-f="cancelled">Stopped</button></div>
+    <div class="list" id="ll"></div>`;
+  const draw = () => {
+    const list = rows.filter(r => !f || st(r) === f).slice(0, 80);
+    $('#ll').innerHTML = list.length ? list.map(r => `<div class="card"><div class="row"><div class="av s">${ic('laptop')}</div>
+      <div class="grow"><b>${esc(r.name)}</b><small>${esc(uname(r.user_id))} · bought ${esc(dshort(r.purchased_at))}</small></div>${pill(st(r) === 'active' ? 'active' : st(r) === 'completed' ? 'completed' : 'failed', LBL[st(r)] || st(r))}</div>
+      <div class="tiles"><div class="tile mint"><small>Price</small><b>${ugx(r.price)}</b></div><div class="tile amber"><small>Days</small><b>${esc(r.duration_days)}</b></div></div>
+      <label class="f">Change status</label><select data-id="${esc(r.id)}"><option value="">Choose…</option><option value="active">Running</option><option value="completed">Finished</option><option value="cancelled">Stopped</option></select></div>`).join('')
+      : `<div class="card empty"><div class="big">💻</div><b>No laptops here</b></div>`;
+    $('#ll').querySelectorAll('select').forEach(s => s.onchange = async () => {
+      if (!s.value) return;
+      const c = await confirmSheet({ icon:'laptop', tone:'amber', title:`Mark as ${LBL[s.value]}?`, text:'This changes what the member sees.', ok:'Yes, change' });
+      if (!c.ok) { s.value = ''; return; }
+      const { error } = await supabase.from('active_laptops').update({ status: s.value }).eq('id', s.dataset.id);
+      if (error) return toast(friendly(error), false);
+      await supabase.from('admin_logs').insert({ admin_email: ME, action: 'laptop_status', target: s.dataset.id, details: s.value });
+      toast('Updated'); go('laptops');
+    });
+  };
+  $('#view').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { f = b.dataset.f; $('#view').querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', x === b)); draw(); });
+  draw();
+};
 
-        if (authData.session) {
-            showModal("Success!", "Account created successfully! Your welcome bonus has been added.", true, "dashboard.html");
-        } else {
-            isSigningUp = false;
-            showModal("Check your email", "Account created. Confirm your email, then log in.", true);
-            btn.innerHTML = "Create Account";
-            btn.disabled = false;
-        }
+/* ================= REFERRALS ================= */
+VIEWS.team = async () => {
+  await loadUsersMap();
+  const { data, error } = await supabase.from('team_members').select('*').order('joined', { ascending: false }).limit(2000);
+  if (error) throw error;
+  const rows = data || [];
+  const by = {}; rows.forEach(r => { const k = String(r.referrer_id); (by[k] ||= { c: 0, e: 0 }); by[k].c++; by[k].e += n(r.earned); });
+  const top = Object.entries(by).sort((a, b) => b[1].c - a[1].c).slice(0, 15);
+  $('#view').innerHTML = `<div class="tiles"><div class="tile mint"><small>People invited</small><b>${rows.length}</b></div><div class="tile amber"><small>Inviters</small><b>${Object.keys(by).length}</b></div></div>
+    <div class="card"><h3>Top inviters</h3>${top.length ? top.map(([id, v], i) => `<div class="row" style="padding:11px 0;border-top:1px solid var(--line)"><div class="av s">${i + 1}</div><div class="grow"><b>${esc(uname(id))}</b><small>${v.c} invited</small></div><b>${ugx(v.e)}</b></div>`).join('') : '<div class="empty">No referrals yet</div>'}</div>
+    <div class="card"><h3>Latest people invited</h3>${rows.length ? rows.slice(0, 20).map(r => `<div class="row" style="padding:11px 0;border-top:1px solid var(--line)"><div class="grow"><b>${esc(r.name || uname(r.member_id))}</b><small>invited by ${esc(uname(r.referrer_id))}</small></div><small>${esc(dshort(r.joined))}</small></div>`).join('') : '<div class="empty">Nothing yet</div>'}</div>`;
+};
 
-    } catch (err) {
-        isSigningUp = false;
-        console.error("Signup error:", err);
+/* ================= LOG ================= */
+VIEWS.logs = async () => {
+  const { data, error } = await supabase.from('admin_logs').select('*').order('created_at', { ascending: false }).limit(150);
+  if (error) throw error;
+  const rows = data || [];
+  const NAME = { balance_adjust:'Changed a balance', ban_user:'Blocked a member', unban_user:'Unblocked a member', withdrawal_approve:'Marked a withdrawal as paid', withdrawal_reject:'Rejected a withdrawal',
+    deposit_approve:'Confirmed a deposit', deposit_reject:'Rejected a deposit', run_daily_earnings:'Paid daily earnings', send_notification:'Sent a message', update_settings:'Changed settings', edit_user:'Edited a member', laptop_status:'Changed a laptop' };
+  $('#view').innerHTML = `<div class="card">${rows.length ? rows.map(r => `<div style="padding:12px 0;border-top:1px solid var(--line)"><b>${esc(NAME[r.action] || r.action)}</b><small style="display:block" class="mut">${esc(r.admin_email)} · ${esc(dt(r.created_at))}</small></div>`).join('') : '<div class="empty">Nothing recorded yet</div>'}</div>`;
+};
 
-        let m = err.message || "Signup failed. Please try again.";
-        if (m.includes("already registered")) m = "This email is already registered. Please login.";
-
-        showModal("Failed", m, false);
-        btn.innerHTML = "Create Account";
-        btn.disabled = false;
-    }
-});
+/* ================= start ================= */
+(async () => {
+  const { data } = await supabase.auth.getSession();
+  if (data?.session) await enter(data.session);
+})();
 </script>
-    <script src="welcome-popup.js"></script>
 </body>
 </html>
