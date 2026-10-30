@@ -1,4 +1,15 @@
-
+/**
+ * Milecapita - user application script (v23)
+ *
+ * Sections
+ *   1. Configuration and catalog
+ *   2. State and utilities
+ *   3. Styles and motion
+ *   4. UI primitives (toasts, modal, records screen)
+ *   5. Data layer (Supabase sync, polling, rewards)
+ *   6. Features (deposit, withdraw, purchase, store, team, account)
+ *   7. Bootstrap
+ */
 import { supabase } from './supabase-config.js?v=2';
 
 /* ==========================================================================
@@ -1680,8 +1691,7 @@ window.handleSupport = function () {
 };
 
 window.handleInvite = function () {
-  const base = new URL('index.html', window.location.href).href;
-  const link = `${base}?ref=${encodeURIComponent(state.user.username || 'user')}`;
+  const link = `${window.location.origin}/?ref=${encodeURIComponent(state.user.username || 'user')}`;
 
   let copied = false;
   try { navigator.clipboard.writeText(link); copied = true; } catch { copied = false; }
@@ -1792,9 +1802,10 @@ function renderAccountPage() {
    ========================================================================== */
 
 function highlightNavigation() {
-  const currentPath = window.location.pathname.split('/').pop() || 'dashboard.html';
+  const clean = (p) => String(p || '').replace(/\.html$/, '').replace(/^\.?\//, '');
+  const currentPath = clean(window.location.pathname.split('/').pop()) || 'dashboard';
   document.querySelectorAll('nav a').forEach((link) => {
-    const active = link.getAttribute('href') === currentPath;
+    const active = clean(link.getAttribute('href')) === currentPath;
     link.classList.toggle('text-tomato', active);
     link.classList.toggle('font-bold', active);
     link.classList.toggle('text-gray-400', !active);
