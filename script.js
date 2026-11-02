@@ -34,8 +34,8 @@ const DEFAULT_SETTINGS = {
   announcement: '',
   maintenanceMode: false,
   providers: [
-    { number: '0765050916', name: 'Kakandefrank', network: 'MTN' },
-    { number: '0747473704', name: 'Mesigwa Amos', network: 'Airtel' }
+    { number: '', name: '', network: '' },
+    { number: '', name: '', network: 'Airtel' }
   ]
 };
 
@@ -1385,7 +1385,7 @@ function showWithdrawDetails(amount) {
 
       <div>
         <label class="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2">Receiving Number</label>
-        <input type="tel" id="wPhone" placeholder="e.g. 0765 050 916" value="${esc(state.user.phone)}" class="w-full bg-gray-50 rounded-xl p-4 border border-gray-200 text-sm font-mono focus:outline-none focus:border-tomato focus:ring-1 focus:ring-tomato transition-all">
+        <input type="tel" id="wPhone" placeholder="e.g. 07**********" value="${esc(state.user.phone)}" class="w-full bg-gray-50 rounded-xl p-4 border border-gray-200 text-sm font-mono focus:outline-none focus:border-tomato focus:ring-1 focus:ring-tomato transition-all">
       </div>
 
       <button id="confirmWBtn" class="w-full bg-gray-200 text-gray-400 font-bold py-4 rounded-2xl text-sm opacity-50 cursor-not-allowed transition-all duration-300" disabled>Confirm Withdrawal</button>
