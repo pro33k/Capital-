@@ -1,5 +1,5 @@
 /**
- * Milecapita - user application script (v23)
+ * Sinovest - user application script (v23)
  *
  * Sections
  *   1. Configuration and catalog
@@ -11,6 +11,13 @@
  *   7. Bootstrap
  */
 import { supabase } from './supabase-config.js?v=2';
+
+/* Load Tailwind if the current page doesn't already include it (modals/records use its classes) */
+if (!window.tailwind && !document.querySelector('script[src*="tailwindcss"]')) {
+  const tw = document.createElement('script');
+  tw.src = 'https://cdn.tailwindcss.com';
+  document.head.appendChild(tw);
+}
 
 /* ==========================================================================
    1. CONFIGURATION AND CATALOG
@@ -55,7 +62,7 @@ const NON_INCOME_TYPES = ['Deposit', 'Withdrawal', 'Purchase'];
 const SERIES_DAYS = { Classic: 60, Power: 90, Smart: 120, Elite: 180 };
 const SERIES_NAMES = Object.keys(SERIES_DAYS);
 
-// Laptop N uses img/imageN.jpg (image1.jpg to image15.jpg).
+// Radio N uses img/imageN.jpg (image1.jpg to image15.jpg).
 const CATALOG = [
   ['Classic', 15000], ['Classic', 20000], ['Classic', 25000], ['Classic', 30000],
   ['Power', 35000], ['Power', 40000], ['Power', 50000], ['Power', 80000],
@@ -69,18 +76,18 @@ const CATALOG = [
 }));
 
 const CARD_BADGES = [
-  { label: 'HOT', gradient: 'from-[#FF6347] to-[#FF8C6B]' },
-  { label: 'POPULAR', gradient: 'from-purple-500 to-purple-400' },
-  { label: 'BEST', gradient: 'from-emerald-500 to-emerald-400' }
+  { label: 'HOT', gradient: 'from-[#073b27] to-[#0b7a4b]' },
+  { label: 'POPULAR', gradient: 'from-emerald-600 to-emerald-500' },
+  { label: 'BEST', gradient: 'from-[#0b7a4b] to-[#3aa76d]' }
 ];
 
-// Shown when a laptop photo fails to load
+// Shown when a radio photo fails to load
 window.LAPTOP_FALLBACK = 'data:image/svg+xml;utf8,' + encodeURIComponent(
   "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 260'>" +
-  "<rect width='400' height='260' fill='#fff1ec'/>" +
-  "<rect x='95' y='50' width='210' height='128' rx='10' fill='#1f2937'/>" +
-  "<rect x='105' y='60' width='190' height='108' rx='4' fill='#FF6347'/>" +
-  "<path d='M70 186h260l-18 22H88z' fill='#9ca3af'/></svg>"
+  "<rect width='400' height='260' fill='#e2f4e9'/>" +
+  "<rect x='95' y='50' width='210' height='128' rx='10' fill='#073b27'/>" +
+  "<rect x='105' y='60' width='190' height='108' rx='4' fill='#0b7a4b'/>" +
+  "<path d='M70 186h260l-18 22H88z' fill='#5d7268'/></svg>"
 );
 
 /* ==========================================================================
@@ -199,7 +206,7 @@ const storage = {
   set(key, value) { try { localStorage.setItem(key, value); } catch { /* storage unavailable */ } }
 };
 
-/* Withdrawals unlock after a deposit or a laptop purchase. */
+/* Withdrawals unlock after a deposit or a radio purchase. */
 function hasPurchased() {
   const u = state.user;
   return u.activeLaptops.length > 0 || u.transactions.some((t) => t.type === 'Purchase');
@@ -274,9 +281,11 @@ function animateNumber(el, target, { prefix = '', duration = MOTION.countUpMs } 
       --mc-modal-ms: ${MOTION.modalMs}ms;
     }
 
-    .text-tomato { color: #FF6347; }
-    .bg-tomato { background-color: #FF6347; }
-    .border-tomato { border-color: #FF6347; }
+    /* Sinovest brand aliases for legacy class names used by dynamic markup */
+    .text-tomato { color: #0b7a4b; }
+    .bg-tomato { background-color: #0b7a4b; }
+    .border-tomato { border-color: #0b7a4b; }
+    .bg-tomato-light { background-color: #e2f4e9; }
 
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -302,13 +311,13 @@ function animateNumber(el, target, { prefix = '', duration = MOTION.countUpMs } 
     @keyframes mcBounce { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-4px); } }
     .animate-bounce-short { animation: mcBounce .4s var(--mc-ease-out); }
 
-    @keyframes mcPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,99,71,.45); } 50% { box-shadow: 0 0 0 10px rgba(255,99,71,0); } }
+    @keyframes mcPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(11,122,75,.45); } 50% { box-shadow: 0 0 0 10px rgba(11,122,75,0); } }
     .mc-pulse { animation: mcPulse 1.6s ease-in-out infinite; }
 
     /* Loading shimmer and image reveal */
     @keyframes mcShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
     .mc-shimmer {
-      background: linear-gradient(110deg, #f1f5f9 30%, #e2e8f0 50%, #f1f5f9 70%);
+      background: linear-gradient(110deg, #e2f4e9 30%, #f3f8f5 50%, #e2f4e9 70%);
       background-size: 200% 100%;
       animation: mcShimmer 1.6s linear infinite;
     }
@@ -370,7 +379,7 @@ function dismissToast(el) {
 window.showToast = function (message, type = 'info') {
   const colors = { success: 'bg-emerald-500', error: 'bg-rose-500', warning: 'bg-amber-500', info: 'bg-sky-500' };
   const el = document.createElement('div');
-  el.className = 'reward-toast pointer-events-auto max-w-sm w-full bg-gray-900 text-white text-xs font-semibold rounded-2xl shadow-2xl px-4 py-3 flex items-center gap-3';
+  el.className = 'reward-toast pointer-events-auto max-w-sm w-full bg-[#073b27] text-white text-xs font-semibold rounded-2xl shadow-2xl px-4 py-3 flex items-center gap-3 border border-white/10';
   el.innerHTML = `<span class="w-2.5 h-2.5 rounded-full ${colors[type] || colors.info} flex-shrink-0"></span><span class="flex-1">${esc(message)}</span>`;
   toastLayer('toastBox').appendChild(el);
   setTimeout(() => dismissToast(el), 3200);
@@ -378,17 +387,17 @@ window.showToast = function (message, type = 'info') {
 
 window.showRewardToast = function (title, amount, message) {
   const el = document.createElement('div');
-  el.className = 'reward-toast pointer-events-auto max-w-sm w-full bg-gray-900 border border-gray-700 text-white rounded-2xl shadow-2xl p-4 flex items-center gap-4';
+  el.className = 'reward-toast pointer-events-auto max-w-sm w-full bg-[#073b27] border border-white/10 text-white rounded-2xl shadow-2xl p-4 flex items-center gap-4';
   el.innerHTML = `
-    <div class="w-12 h-12 rounded-full bg-emerald-500/20 flex items-center justify-center flex-shrink-0">
-      <svg class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+    <div class="w-12 h-12 rounded-2xl bg-[#b7f34d]/15 flex items-center justify-center flex-shrink-0">
+      <svg class="w-6 h-6 text-[#b7f34d]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
     </div>
     <div class="flex-1 min-w-0">
       <p class="text-sm font-bold text-white">${esc(title)}</p>
-      <p class="text-[11px] text-gray-400 leading-tight mt-0.5">${esc(message)}</p>
-      <p class="text-sm font-extrabold text-emerald-400 mt-1">+ UGX ${formatCurrency(amount)}</p>
+      <p class="text-[11px] text-white/60 leading-tight mt-0.5">${esc(message)}</p>
+      <p class="text-sm font-extrabold text-[#b7f34d] mt-1">+ UGX ${formatCurrency(amount)}</p>
     </div>
-    <button class="text-gray-500 hover:text-white transition-colors" aria-label="Dismiss">&times;</button>`;
+    <button class="text-white/50 hover:text-white transition-colors" aria-label="Dismiss">&times;</button>`;
   el.querySelector('button').addEventListener('click', () => dismissToast(el));
   toastLayer('rewardToastBox').appendChild(el);
   setTimeout(() => dismissToast(el), MOTION.toastMs);
@@ -407,7 +416,7 @@ function renderAnnouncementBanner() {
 
   const banner = document.createElement('div');
   banner.id = 'mcAnnouncementBanner';
-  banner.className = 'sticky top-0 z-[899] bg-gradient-to-r from-[#FF6347] to-[#FF8C6B] text-white px-4 py-2.5 flex items-center gap-2 shadow-md mc-slide-down';
+  banner.className = 'sticky top-0 z-[899] bg-gradient-to-r from-[#073b27] to-[#0b7a4b] text-white px-4 py-2.5 flex items-center gap-2 shadow-md mc-slide-down';
   banner.innerHTML = `
     <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path></svg>
     <p class="flex-1 text-xs font-semibold leading-snug">${esc(text)}</p>
@@ -535,23 +544,23 @@ const RESULT_STYLES = {
 window.showResultModal = function ({ kind = 'info', title = '', message = '', rows = [], buttonText = 'Done', onDone = null, key = null }) {
   const style = RESULT_STYLES[kind] || RESULT_STYLES.info;
   const rowsHTML = rows.length ? `
-    <div class="bg-gray-50 rounded-2xl p-4 w-full space-y-3 border border-gray-100 mt-2 text-left">
+    <div class="bg-[#f3f8f5] rounded-2xl p-4 w-full space-y-3 border border-[#e3ede7] mt-2 text-left">
       ${rows.map(([label, value]) => `
         <div class="flex justify-between items-center gap-3">
-          <span class="text-xs text-gray-400 font-medium">${esc(label)}</span>
-          <span class="font-bold text-gray-800 text-xs text-right break-all">${esc(value)}</span>
+          <span class="text-xs text-[#5d7268] font-medium">${esc(label)}</span>
+          <span class="font-bold text-[#10231b] text-xs text-right break-all">${esc(value)}</span>
         </div>`).join('')}
     </div>` : '';
 
   window.openModal('', `
     <div class="flex flex-col items-center text-center space-y-3 pt-2">
-      <div class="w-20 h-20 ${style.bg} rounded-full flex items-center justify-center shadow-inner mc-pop">
+      <div class="w-20 h-20 ${style.bg} rounded-3xl flex items-center justify-center shadow-inner mc-pop">
         <svg class="w-10 h-10 ${style.fg}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="${style.w}" d="${style.path}"></path></svg>
       </div>
-      <h3 class="text-xl font-extrabold text-gray-800">${esc(title)}</h3>
-      <p class="text-sm text-gray-500 leading-relaxed px-2">${esc(message)}</p>
+      <h3 class="text-xl font-extrabold text-[#10231b]">${esc(title)}</h3>
+      <p class="text-sm text-[#5d7268] leading-relaxed px-2">${esc(message)}</p>
       ${rowsHTML}
-      <button id="resultDoneBtn" class="mc-press w-full bg-gradient-to-r from-[#FF6347] to-[#FF8C6B] text-white font-bold py-4 rounded-2xl text-sm mt-3 shadow-lg shadow-tomato/30">${esc(buttonText)}</button>
+      <button id="resultDoneBtn" class="mc-press w-full bg-[#b7f34d] text-[#073b27] font-extrabold py-4 rounded-2xl text-sm mt-3 shadow-[0_4px_0_#7fb52a]">${esc(buttonText)}</button>
     </div>`, { hideHeader: true, key });
 
   $('resultDoneBtn').addEventListener('click', () => {
@@ -567,12 +576,12 @@ window.showLoadingModal = function (title = 'Please Wait', message = 'Loading yo
   window.openModal('', `
     <div class="flex flex-col items-center justify-center py-8 space-y-5">
       <div class="relative flex items-center justify-center">
-        <div class="w-16 h-16 border-4 border-gray-100 rounded-full"></div>
-        <div class="absolute w-16 h-16 border-4 border-tomato border-t-transparent rounded-full animate-spin"></div>
+        <div class="w-16 h-16 border-4 border-[#e3ede7] rounded-full"></div>
+        <div class="absolute w-16 h-16 border-4 border-[#0b7a4b] border-t-transparent rounded-full animate-spin"></div>
       </div>
       <div class="text-center space-y-1">
-        <h3 class="text-lg font-bold text-gray-800">${esc(title)}</h3>
-        <p class="text-xs text-gray-500">${esc(message)}</p>
+        <h3 class="text-lg font-bold text-[#10231b]">${esc(title)}</h3>
+        <p class="text-xs text-[#5d7268]">${esc(message)}</p>
       </div>
     </div>`, { hideHeader: true });
 };
@@ -602,21 +611,21 @@ window.openNotifications = function () {
   };
 
   const html = state.notifications.length === 0
-    ? emptyState('No notifications yet', 'Updates from Milecapita will appear here.')
+    ? emptyState('No notifications yet', 'Updates from Sinovest will appear here.')
     : state.notifications.map((n, i) => {
         const isNew = !seen.includes(n.id);
         const t = tone[n.type] || { box: 'border-gray-200 bg-gray-50', dot: 'bg-gray-400' };
         return `
-          <div class="mc-fade rounded-2xl border ${t.box} p-3 mb-2 ${isNew ? 'ring-2 ring-tomato/30' : ''}" style="animation-delay:${Math.min(i, 8) * 40}ms">
+          <div class="mc-fade rounded-2xl border ${t.box} p-3 mb-2 ${isNew ? 'ring-2 ring-[#b7f34d]' : ''}" style="animation-delay:${Math.min(i, 8) * 40}ms">
             <div class="flex items-start gap-2">
               <div class="w-2 h-2 rounded-full ${t.dot} mt-1.5 flex-shrink-0"></div>
               <div class="flex-1 min-w-0">
                 <div class="flex justify-between items-start gap-2">
-                  <p class="text-xs font-bold text-gray-800">${esc(n.title || 'Notification')}</p>
-                  ${isNew ? '<span class="text-[8px] font-bold text-white bg-tomato px-1.5 py-0.5 rounded-full flex-shrink-0">NEW</span>' : ''}
+                  <p class="text-xs font-bold text-[#10231b]">${esc(n.title || 'Notification')}</p>
+                  ${isNew ? '<span class="text-[8px] font-bold text-[#073b27] bg-[#b7f34d] px-1.5 py-0.5 rounded-full flex-shrink-0">NEW</span>' : ''}
                 </div>
-                <p class="text-[11px] text-gray-600 mt-1 leading-relaxed">${esc(n.message || '')}</p>
-                <p class="text-[9px] text-gray-400 mt-1.5">${formatDate(n.sentAt)}</p>
+                <p class="text-[11px] text-[#5d7268] mt-1 leading-relaxed">${esc(n.message || '')}</p>
+                <p class="text-[9px] text-[#9db0a6] mt-1.5">${formatDate(n.sentAt)}</p>
               </div>
             </div>
           </div>`;
@@ -654,21 +663,21 @@ function iconBox(kind) {
 }
 
 /** `title`, `amountText`, `date` and `statusText` must already be safe HTML. */
-function recordCard({ kind, title, amountText, amountClass = 'text-gray-900', date, status = 'success', statusText, extra = '', index = 0 }) {
+function recordCard({ kind, title, amountText, amountClass = 'text-[#10231b]', date, status = 'success', statusText, extra = '', index = 0 }) {
   const statusColor = { success: 'text-emerald-600', pending: 'text-amber-500', failed: 'text-rose-500' }[status] || 'text-gray-500';
   const delay = Math.min(index, 10) * 35;
   return `
-    <div class="mc-fade rounded-2xl p-1.5 bg-gradient-to-br from-[#FF6347] to-[#FF8C6B] shadow-md" style="animation-delay:${delay}ms">
+    <div class="mc-fade rounded-2xl p-1.5 bg-gradient-to-br from-[#0b7a4b] to-[#3aa76d] shadow-md" style="animation-delay:${delay}ms">
       <div class="flex gap-1.5">
         ${iconBox(kind)}
         <div class="flex-1 min-w-0 rounded-xl bg-white p-3">
           <div class="flex justify-between items-start gap-2">
-            <span class="font-bold text-sm text-tomato truncate">${title}</span>
+            <span class="font-bold text-sm text-[#0b7a4b] truncate">${title}</span>
             <span class="font-extrabold text-sm ${amountClass} whitespace-nowrap">${amountText}</span>
           </div>
           ${extra}
           <div class="flex justify-between items-end mt-4 gap-2">
-            <span class="text-[11px] text-gray-400">${date}</span>
+            <span class="text-[11px] text-[#9db0a6]">${date}</span>
             <span class="font-bold text-xs ${statusColor}">${statusText}</span>
           </div>
         </div>
@@ -678,12 +687,12 @@ function recordCard({ kind, title, amountText, amountClass = 'text-gray-900', da
 
 function emptyState(title, text, buttonHTML = '') {
   return `
-    <div class="mc-fade bg-white rounded-3xl p-8 text-center border border-gray-100 shadow-sm">
-      <div class="w-16 h-16 mx-auto rounded-full bg-gray-100 flex items-center justify-center mb-3">
-        <svg class="w-8 h-8 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+    <div class="mc-fade bg-white rounded-3xl p-8 text-center border border-[#e3ede7] shadow-sm">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-[#eef5f1] flex items-center justify-center mb-3">
+        <svg class="w-8 h-8 text-[#9db0a6]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
       </div>
-      <h4 class="font-bold text-gray-800 text-sm">${esc(title)}</h4>
-      <p class="text-xs text-gray-400 mt-1 leading-relaxed">${esc(text)}</p>
+      <h4 class="font-bold text-[#10231b] text-sm">${esc(title)}</h4>
+      <p class="text-xs text-[#5d7268] mt-1 leading-relaxed">${esc(text)}</p>
       ${buttonHTML}
     </div>`;
 }
@@ -692,9 +701,9 @@ function ensureRecordsScreen() {
   if ($('recordsScreen')) return;
   document.body.insertAdjacentHTML('beforeend', `
     <div id="recordsScreen" class="fixed inset-0 z-[998] hidden justify-center bg-black/60">
-      <div id="recordsPanel" class="mc-panel w-full max-w-md h-full flex flex-col bg-[#F4F5FA] translate-x-full">
-        <div class="flex-shrink-0 bg-gradient-to-r from-[#FF6347] to-[#FF8C6B] text-white px-4 py-4 flex items-center shadow-md">
-          <button id="recordsBack" class="mc-press w-9 h-9 rounded-full bg-white/20 flex items-center justify-center" aria-label="Back">
+      <div id="recordsPanel" class="mc-panel w-full max-w-md h-full flex flex-col bg-[#f3f8f5] translate-x-full">
+        <div class="flex-shrink-0 bg-gradient-to-r from-[#073b27] to-[#0b7a4b] text-white px-4 py-4 flex items-center shadow-md">
+          <button id="recordsBack" class="mc-press w-9 h-9 rounded-2xl bg-white/15 flex items-center justify-center" aria-label="Back">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"></path></svg>
           </button>
           <h2 id="recordsTitle" class="flex-1 text-center font-extrabold text-lg pr-9"></h2>
@@ -726,7 +735,7 @@ function renderRecords() {
   $('recordsTabs').innerHTML = `
     <div class="grid gap-2" style="grid-template-columns: repeat(${config.tabs.length}, minmax(0, 1fr));">
       ${config.tabs.map((t) => `
-        <button data-rtab="${t.key}" class="mc-press py-3 rounded-xl text-[12px] font-bold transition-colors duration-300 ${t.key === tab ? 'bg-tomato text-white shadow-md' : 'bg-white text-tomato border border-gray-100'}">${t.label}</button>`).join('')}
+        <button data-rtab="${t.key}" class="mc-press py-3 rounded-2xl text-[12px] font-bold transition-colors duration-300 ${t.key === tab ? 'bg-[#0b7a4b] text-white shadow-md' : 'bg-white text-[#0b7a4b] border border-[#e3ede7]'}">${t.label}</button>`).join('')}
     </div>`;
   $('recordsList').innerHTML = config.render(tab);
 }
@@ -769,7 +778,7 @@ function transactionCards(list) {
     return recordCard({
       kind, title, index,
       amountText: `${isDebit ? '-' : '+'}UGX ${formatCurrency(tx.amount)}`,
-      amountClass: isDebit ? 'text-gray-900' : 'text-emerald-600',
+      amountClass: isDebit ? 'text-[#10231b]' : 'text-emerald-600',
       date: formatDateTime(tx.date),
       status,
       statusText: STATUS_LABEL[status]
@@ -808,15 +817,15 @@ function laptopProgressCards(list) {
 
     const extra = `
       <div class="mt-3">
-        <div class="flex justify-between text-[10px] text-gray-400 font-semibold mb-1"><span>Day ${elapsed} of ${total}</span><span>${pct}%</span></div>
-        <div class="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
-          <div class="h-full bg-gradient-to-r from-[#FF6347] to-[#FF8C6B] rounded-full" style="width:0;transition:width 1s var(--mc-ease-out) ${index * 80}ms" data-progress="${pct}"></div>
+        <div class="flex justify-between text-[10px] text-[#9db0a6] font-semibold mb-1"><span>Day ${elapsed} of ${total}</span><span>${pct}%</span></div>
+        <div class="w-full h-1.5 bg-[#eef5f1] rounded-full overflow-hidden">
+          <div class="h-full bg-gradient-to-r from-[#0b7a4b] to-[#b7f34d] rounded-full" style="width:0;transition:width 1s var(--mc-ease-out) ${index * 80}ms" data-progress="${pct}"></div>
         </div>
       </div>`;
 
     return recordCard({
       kind: 'purchase', index, extra,
-      title: esc(laptop.name || 'Laptop'),
+      title: esc(laptop.name || 'Radio'),
       amountText: `+UGX ${formatCurrency(daily)}/day`,
       amountClass: 'text-emerald-600',
       date: `Bought ${formatDateTime(laptop.purchasedAt)}`,
@@ -845,13 +854,13 @@ window.handleEarnings = function () {
         </div>`;
       return `
         <div class="px-4 pt-4 mc-fade">
-          <div class="bg-gray-900 rounded-3xl p-5 shadow-xl relative overflow-hidden">
-            <div class="absolute -top-10 -right-10 w-32 h-32 bg-[#FF6347]/25 rounded-full"></div>
+          <div class="bg-gradient-to-br from-[#073b27] to-[#0b7a4b] rounded-3xl p-5 shadow-xl relative overflow-hidden">
+            <div class="absolute -top-10 -right-10 w-32 h-32 bg-[#b7f34d]/20 rounded-full"></div>
             <p class="text-[10px] font-bold text-white/60 uppercase tracking-wider">Daily Return</p>
             <p class="text-3xl font-extrabold text-white mt-1">UGX ${formatCurrency(dailyIncome())}</p>
-            <p class="text-[10px] text-white/50 mt-1">${formatPercent(cfg.dailyRate)}% of your active laptops every day</p>
+            <p class="text-[10px] text-white/50 mt-1">${formatPercent(cfg.dailyRate)}% of your active radios every day</p>
             <div class="grid grid-cols-3 gap-2 mt-4">
-              ${stat('Laptops', state.user.activeLaptops.length)}
+              ${stat('Radios', state.user.activeLaptops.length)}
               ${stat('Referral', formatCurrency(state.user.referralBalance))}
               ${stat('Total Income', formatCurrency(totalIncome))}
             </div>
@@ -860,15 +869,15 @@ window.handleEarnings = function () {
     },
     tabs: [
       { key: 'income', label: 'Income' },
-      { key: 'laptops', label: 'Laptops' },
+      { key: 'laptops', label: 'Radios' },
       { key: 'team', label: 'Team' }
     ],
     render: (tab) => {
       if (tab === 'laptops') {
         const list = state.user.activeLaptops;
         if (!list.length) {
-          return emptyState('No active laptops', 'Buy a laptop to start earning every day.',
-            '<a href="laptops.html" class="mc-press inline-block mt-4 bg-tomato text-white text-xs font-bold px-6 py-2.5 rounded-xl">Browse Laptops</a>');
+          return emptyState('No active radios', 'Buy a radio to start earning every day.',
+            '<a href="laptops.html" class="mc-press inline-block mt-4 bg-[#b7f34d] text-[#073b27] text-xs font-bold px-6 py-2.5 rounded-xl shadow-[0_3px_0_#7fb52a]">Browse Radios</a>');
         }
         setTimeout(() => { const l = $('recordsList'); if (l) playProgressBars(l); }, 0);
         return laptopProgressCards(list);
@@ -878,7 +887,7 @@ window.handleEarnings = function () {
         const members = state.user.teamMembers;
         if (!members.length) {
           return emptyState('No team income yet', 'Invite friends and earn commission when they invest.',
-            '<button onclick="closeRecords(); handleInvite()" class="mc-press mt-4 bg-tomato text-white text-xs font-bold px-6 py-2.5 rounded-xl">Invite Now</button>');
+            '<button onclick="closeRecords(); handleInvite()" class="mc-press mt-4 bg-[#b7f34d] text-[#073b27] text-xs font-bold px-6 py-2.5 rounded-xl shadow-[0_3px_0_#7fb52a]">Invite Now</button>');
         }
         return members.map((m, index) => recordCard({
           kind: 'team', index,
@@ -894,7 +903,7 @@ window.handleEarnings = function () {
       const list = incomeTransactions();
       if (!list.length) {
         return emptyState('No income yet', 'Your daily returns and bonuses will be listed here.',
-          '<a href="laptops.html" class="mc-press inline-block mt-4 bg-tomato text-white text-xs font-bold px-6 py-2.5 rounded-xl">Start Earning</a>');
+          '<a href="laptops.html" class="mc-press inline-block mt-4 bg-[#b7f34d] text-[#073b27] text-xs font-bold px-6 py-2.5 rounded-xl shadow-[0_3px_0_#7fb52a]">Start Earning</a>');
       }
       return transactionCards(list);
     }
@@ -1064,7 +1073,7 @@ function detectNewRewards(txs) {
   const title = titles.length === 1 ? titles[0] : 'Rewards Credited';
 
   let message;
-  if (title === 'Welcome Bonus') message = 'Welcome to Milecapita! Your bonus has been added to your balance.';
+  if (title === 'Welcome Bonus') message = 'Welcome to Sinovest! Your bonus has been added to your balance.';
   else if (fresh.length === 1) message = `You just received UGX ${formatCurrency(total)}.`;
   else message = `You received ${fresh.length} new rewards totalling UGX ${formatCurrency(total)}.`;
 
@@ -1108,7 +1117,7 @@ function depositWaitHTML(amount, reference, timedOut) {
     const dot = stepState === 'done'
       ? `<div class="w-7 h-7 rounded-full bg-emerald-500 flex items-center justify-center flex-shrink-0">${check}</div>`
       : stepState === 'active'
-        ? '<div class="w-7 h-7 rounded-full bg-tomato flex items-center justify-center flex-shrink-0 mc-pulse"><div class="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></div></div>'
+        ? '<div class="w-7 h-7 rounded-full bg-[#0b7a4b] flex items-center justify-center flex-shrink-0 mc-pulse"><div class="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></div></div>'
         : '<div class="w-7 h-7 rounded-full bg-gray-200 flex-shrink-0"></div>';
     return `<div class="flex items-center gap-3">${dot}<span class="text-xs font-bold ${stepState === 'idle' ? 'text-gray-400' : 'text-gray-800'}">${label}</span></div>`;
   };
@@ -1121,21 +1130,21 @@ function depositWaitHTML(amount, reference, timedOut) {
     <div class="space-y-4 pt-1">
       <div class="text-center">
         <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Deposit</p>
-        <p class="text-3xl font-extrabold text-gray-800 mt-1">UGX ${formatCurrency(amount)}</p>
+        <p class="text-3xl font-extrabold text-[#10231b] mt-1">UGX ${formatCurrency(amount)}</p>
       </div>
-      <div class="bg-gray-50 rounded-2xl p-4 border border-gray-100 space-y-3">
+      <div class="bg-[#f3f8f5] rounded-2xl p-4 border border-[#e3ede7] space-y-3">
         ${step('done', 'PIN prompt sent to your phone')}
         ${step(timedOut ? 'idle' : 'active', 'Approve the payment with your PIN')}
         ${step('idle', 'Balance credited automatically')}
       </div>
-      <p class="text-[11px] text-gray-400 text-center leading-relaxed px-2">${hint}</p>
-      <div class="flex items-center justify-between bg-gray-50 rounded-xl px-4 py-3 border border-gray-100">
-        <span class="text-[11px] text-gray-400 font-medium">Reference</span>
-        <span class="text-[11px] font-mono font-bold text-gray-700">${esc(reference)}</span>
+      <p class="text-[11px] text-[#5d7268] text-center leading-relaxed px-2">${hint}</p>
+      <div class="flex items-center justify-between bg-[#f3f8f5] rounded-xl px-4 py-3 border border-[#e3ede7]">
+        <span class="text-[11px] text-[#5d7268] font-medium">Reference</span>
+        <span class="text-[11px] font-mono font-bold text-[#10231b]">${esc(reference)}</span>
       </div>
       <div class="flex gap-3">
-        ${timedOut ? '<button id="depositRetryBtn" class="mc-press flex-1 bg-gray-900 text-white font-bold py-3.5 rounded-2xl text-sm">Check again</button>' : ''}
-        <button onclick="closeModal()" class="mc-press flex-1 bg-gray-100 text-gray-700 font-bold py-3.5 rounded-2xl text-sm">${timedOut ? 'Close' : 'Hide'}</button>
+        ${timedOut ? '<button id="depositRetryBtn" class="mc-press flex-1 bg-[#0b7a4b] text-white font-bold py-3.5 rounded-2xl text-sm">Check again</button>' : ''}
+        <button onclick="closeModal()" class="mc-press flex-1 bg-[#eef5f1] text-[#073b27] font-bold py-3.5 rounded-2xl text-sm">${timedOut ? 'Close' : 'Hide'}</button>
       </div>
     </div>`;
 }
@@ -1218,27 +1227,27 @@ window.handleDeposit = function () {
 
   window.openModal('Add Money', `
     <div class="space-y-5">
-      <div class="bg-gray-50 rounded-3xl p-6 text-center border border-gray-100 shadow-inner">
-        <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Amount to Deposit</p>
+      <div class="bg-[#f3f8f5] rounded-3xl p-6 text-center border border-[#e3ede7] shadow-inner">
+        <p class="text-[10px] font-bold text-[#5d7268] uppercase tracking-widest mb-2">Amount to Deposit</p>
         <div class="flex items-center justify-center gap-2">
-          <span class="text-xl font-bold text-gray-400 mt-1">UGX</span>
-          <input type="number" inputmode="numeric" id="depositAmount" placeholder="0" min="${minDeposit}" max="${maxDeposit}" class="amount-input bg-transparent text-gray-800 font-extrabold w-48 text-center focus:outline-none">
+          <span class="text-xl font-bold text-[#5d7268] mt-1">UGX</span>
+          <input type="number" inputmode="numeric" id="depositAmount" placeholder="0" min="${minDeposit}" max="${maxDeposit}" class="amount-input bg-transparent text-[#10231b] font-extrabold w-48 text-center focus:outline-none">
         </div>
         <p id="depositError" class="text-red-500 text-[10px] mt-2 hidden font-medium"></p>
       </div>
       <div class="flex flex-wrap gap-2 justify-center">
-        ${presets.map((v) => `<button data-preset="${v}" class="mc-press flex-1 min-w-[70px] bg-white text-gray-700 text-[12px] font-bold py-3.5 rounded-xl border border-gray-200 shadow-sm hover:bg-gray-50 transition-colors">${shortAmount(v)}</button>`).join('')}
+        ${presets.map((v) => `<button data-preset="${v}" class="mc-press flex-1 min-w-[70px] bg-white text-[#073b27] text-[12px] font-bold py-3.5 rounded-xl border border-[#e3ede7] shadow-sm hover:bg-[#f3f8f5] transition-colors">${shortAmount(v)}</button>`).join('')}
       </div>
       <div>
-        <label class="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2">Mobile Money Number</label>
+        <label class="block text-[11px] font-bold text-[#5d7268] uppercase tracking-wider mb-2">Mobile Money Number</label>
         <div class="relative">
           <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg>
+            <svg class="w-5 h-5 text-[#9db0a6]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg>
           </div>
-          <input type="tel" id="depositPhone" placeholder="07XXXXXXXX" value="${esc(state.user.phone)}" class="w-full bg-white rounded-xl pl-12 pr-4 py-4 border border-gray-200 text-sm font-mono focus:outline-none focus:border-tomato focus:ring-1 focus:ring-tomato transition-all">
+          <input type="tel" id="depositPhone" placeholder="07XXXXXXXX" value="${esc(state.user.phone)}" class="w-full bg-white rounded-xl pl-12 pr-4 py-4 border border-[#e3ede7] text-sm font-mono focus:outline-none focus:border-[#0b7a4b] focus:ring-1 focus:ring-[#0b7a4b] transition-all">
         </div>
       </div>
-      <button id="proceedDepositBtn" class="mc-press w-full bg-gradient-to-r from-[#FF6347] to-[#FF8C6B] text-white font-bold py-4 rounded-2xl shadow-lg shadow-tomato/30 text-sm flex items-center justify-center gap-2">${sendIcon} Send PIN Prompt</button>
+      <button id="proceedDepositBtn" class="mc-press w-full bg-[#b7f34d] text-[#073b27] font-extrabold py-4 rounded-2xl shadow-[0_4px_0_#7fb52a] text-sm flex items-center justify-center gap-2">${sendIcon} Send PIN Prompt</button>
     </div>`);
 
   document.querySelectorAll('[data-preset]').forEach((btn) => {
@@ -1300,7 +1309,7 @@ window.handleWithdraw = function () {
     return window.showResultModal({
       kind: 'warning',
       title: 'Deposit Required',
-      message: 'Make a deposit or buy a laptop before you can withdraw.',
+      message: 'Make a deposit or buy a radio before you can withdraw.',
       buttonText: 'Deposit Now',
       onDone: () => setTimeout(() => window.handleDeposit(), 350)
     });
@@ -1314,31 +1323,31 @@ window.handleWithdraw = function () {
 
   window.openModal('Withdraw Funds', `
     <div class="space-y-5">
-      <div class="bg-gradient-to-br from-gray-900 to-gray-800 rounded-3xl p-5 text-white shadow-xl relative overflow-hidden">
-        <div class="absolute -top-10 -right-10 w-32 h-32 bg-[#FF6347]/20 rounded-full blur-2xl"></div>
-        <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Available to Withdraw</p>
+      <div class="bg-gradient-to-br from-[#073b27] to-[#0b7a4b] rounded-3xl p-5 text-white shadow-xl relative overflow-hidden">
+        <div class="absolute -top-10 -right-10 w-32 h-32 bg-[#b7f34d]/20 rounded-full blur-2xl"></div>
+        <p class="text-[10px] font-bold text-white/60 uppercase tracking-widest mb-1">Available to Withdraw</p>
         <p class="text-3xl font-extrabold tracking-tight">UGX ${formatCurrency(available)}</p>
         <div class="flex gap-4 mt-3 pt-3 border-t border-white/10">
-          <div><p class="text-[9px] text-gray-400">Main</p><p class="text-xs font-bold text-emerald-400">${formatCurrency(state.user.balance)}</p></div>
-          <div><p class="text-[9px] text-gray-400">Referral</p><p class="text-xs font-bold text-purple-400">${formatCurrency(state.user.referralBalance)}</p></div>
+          <div><p class="text-[9px] text-white/60">Main</p><p class="text-xs font-bold text-[#b7f34d]">${formatCurrency(state.user.balance)}</p></div>
+          <div><p class="text-[9px] text-white/60">Referral</p><p class="text-xs font-bold text-purple-300">${formatCurrency(state.user.referralBalance)}</p></div>
         </div>
       </div>
 
       <div>
-        <label class="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2">Enter Amount</label>
+        <label class="block text-[11px] font-bold text-[#5d7268] uppercase tracking-wider mb-2">Enter Amount</label>
         <div class="relative">
-          <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"><span class="text-gray-400 font-bold text-sm">UGX</span></div>
-          <input type="number" inputmode="numeric" id="withdrawAmount" placeholder="0" class="w-full bg-gray-50 text-gray-800 text-lg font-extrabold rounded-2xl pl-14 pr-20 py-4 border border-gray-200 focus:outline-none focus:border-tomato focus:ring-1 focus:ring-tomato transition-all">
-          <button id="withdrawMaxBtn" class="mc-press absolute inset-y-2 right-2 px-3 bg-white border border-gray-200 rounded-xl text-xs font-bold text-tomato shadow-sm">MAX</button>
+          <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"><span class="text-[#9db0a6] font-bold text-sm">UGX</span></div>
+          <input type="number" inputmode="numeric" id="withdrawAmount" placeholder="0" class="w-full bg-[#f3f8f5] text-[#10231b] text-lg font-extrabold rounded-2xl pl-14 pr-20 py-4 border border-[#e3ede7] focus:outline-none focus:border-[#0b7a4b] focus:ring-1 focus:ring-[#0b7a4b] transition-all">
+          <button id="withdrawMaxBtn" class="mc-press absolute inset-y-2 right-2 px-3 bg-white border border-[#e3ede7] rounded-xl text-xs font-bold text-[#0b7a4b] shadow-sm">MAX</button>
         </div>
-        <p class="text-[10px] text-gray-400 mt-2 font-medium">Fee: ${formatPercent(cfg.withdrawalFee)}% &bull; Min: ${formatCurrency(minW)}</p>
+        <p class="text-[10px] text-[#5d7268] mt-2 font-medium">Fee: ${formatPercent(cfg.withdrawalFee)}% &bull; Min: ${formatCurrency(minW)}</p>
       </div>
 
       <div class="flex flex-wrap gap-2">
-        ${presets.map((v) => `<button data-preset="${v}" class="mc-press flex-1 min-w-[70px] bg-white text-gray-700 text-[11px] font-bold py-3 rounded-xl border border-gray-200 shadow-sm">${shortAmount(v)}</button>`).join('')}
+        ${presets.map((v) => `<button data-preset="${v}" class="mc-press flex-1 min-w-[70px] bg-white text-[#073b27] text-[11px] font-bold py-3 rounded-xl border border-[#e3ede7] shadow-sm">${shortAmount(v)}</button>`).join('')}
       </div>
 
-      <button id="proceedWithdrawBtn" class="mc-press w-full bg-gradient-to-r from-[#FF6347] to-[#FF8C6B] text-white font-bold py-4 rounded-2xl shadow-lg shadow-tomato/30 text-sm">Proceed to Withdraw</button>
+      <button id="proceedWithdrawBtn" class="mc-press w-full bg-[#b7f34d] text-[#073b27] font-extrabold py-4 rounded-2xl shadow-[0_4px_0_#7fb52a] text-sm">Proceed to Withdraw</button>
     </div>`);
 
   const amountInput = $('withdrawAmount');
@@ -1362,21 +1371,21 @@ function showWithdrawDetails(amount) {
   let network = null;
 
   const networkButton = (name, badgeClass) => `
-    <button data-net="${name}" class="net-btn mc-press bg-white border-2 border-gray-100 rounded-2xl p-4 flex flex-col items-center gap-1 transition-colors duration-200">
+    <button data-net="${name}" class="net-btn mc-press bg-white border-2 border-[#e3ede7] rounded-2xl p-4 flex flex-col items-center gap-1 transition-colors duration-200">
       <span class="${badgeClass} text-[11px] font-extrabold px-3 py-1 rounded w-full text-center">${name}</span>
-      <span class="text-[10px] text-gray-400 mt-1">Mobile Money</span>
+      <span class="text-[10px] text-[#5d7268] mt-1">Mobile Money</span>
     </button>`;
 
   window.openModal('Confirm Withdrawal', `
     <div class="space-y-5">
       <div class="text-center">
-        <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wider">You will receive</p>
+        <p class="text-[10px] text-[#5d7268] font-bold uppercase tracking-wider">You will receive</p>
         <p class="text-3xl font-extrabold text-emerald-500 mt-1">UGX ${formatCurrency(receive)}</p>
-        <p class="text-[10px] text-gray-400 mt-1">(Amount UGX ${formatCurrency(amount)} - Fee UGX ${formatCurrency(fee)})</p>
+        <p class="text-[10px] text-[#9db0a6] mt-1">(Amount UGX ${formatCurrency(amount)} - Fee UGX ${formatCurrency(fee)})</p>
       </div>
 
       <div>
-        <label class="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2">Select Network</label>
+        <label class="block text-[11px] font-bold text-[#5d7268] uppercase tracking-wider mb-2">Select Network</label>
         <div class="grid grid-cols-2 gap-3">
           ${networkButton('MTN', 'bg-yellow-400 text-yellow-900')}
           ${networkButton('Airtel', 'bg-red-500 text-white')}
@@ -1384,8 +1393,8 @@ function showWithdrawDetails(amount) {
       </div>
 
       <div>
-        <label class="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2">Receiving Number</label>
-        <input type="tel" id="wPhone" placeholder="e.g. 07**********" value="${esc(state.user.phone)}" class="w-full bg-gray-50 rounded-xl p-4 border border-gray-200 text-sm font-mono focus:outline-none focus:border-tomato focus:ring-1 focus:ring-tomato transition-all">
+        <label class="block text-[11px] font-bold text-[#5d7268] uppercase tracking-wider mb-2">Receiving Number</label>
+        <input type="tel" id="wPhone" placeholder="e.g. 07**********" value="${esc(state.user.phone)}" class="w-full bg-[#f3f8f5] rounded-xl p-4 border border-[#e3ede7] text-sm font-mono focus:outline-none focus:border-[#0b7a4b] focus:ring-1 focus:ring-[#0b7a4b] transition-all">
       </div>
 
       <button id="confirmWBtn" class="w-full bg-gray-200 text-gray-400 font-bold py-4 rounded-2xl text-sm opacity-50 cursor-not-allowed transition-all duration-300" disabled>Confirm Withdrawal</button>
@@ -1393,7 +1402,7 @@ function showWithdrawDetails(amount) {
 
   const confirmBtn = $('confirmWBtn');
   const phoneInput = $('wPhone');
-  const ON = ['bg-gradient-to-r', 'from-[#FF6347]', 'to-[#FF8C6B]', 'text-white', 'shadow-lg', 'shadow-tomato/30', 'mc-press'];
+  const ON = ['bg-[#b7f34d]', 'text-[#073b27]', 'shadow-[0_4px_0_#7fb52a]', 'mc-press'];
   const OFF = ['bg-gray-200', 'text-gray-400', 'opacity-50', 'cursor-not-allowed'];
   const SELECTED = {
     MTN: ['border-yellow-400', 'bg-yellow-50'],
@@ -1456,29 +1465,29 @@ function showWithdrawDetails(amount) {
 /* ---- Purchase ----------------------------------------------------------- */
 
 const WARNING_ICON = '<svg class="w-10 h-10 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>';
-const LAPTOP_ICON = '<svg class="w-10 h-10 text-tomato" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>';
+const LAPTOP_ICON = '<svg class="w-10 h-10 text-[#0b7a4b]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>';
 
 function showInsufficientBalance(price, balance) {
   const referral = state.user.referralBalance;
   const welcome = Math.min(welcomeBonusHeld(), state.user.balance);
   const bonusTotal = referral + welcome;
   const referralHint = bonusTotal > 0
-    ? `<p class="text-[10px] text-amber-600 font-bold mt-2 text-center">Note: Bonuses (UGX ${formatCurrency(bonusTotal)}) cannot be used for purchases. Only deposited money can buy a laptop.</p>`
+    ? `<p class="text-[10px] text-amber-600 font-bold mt-2 text-center">Note: Bonuses (UGX ${formatCurrency(bonusTotal)}) cannot be used for purchases. Only deposited money can buy a radio.</p>`
     : '';
 
   window.openModal('', `
     <div class="flex flex-col items-center text-center space-y-4 pt-2">
-      <div class="w-20 h-20 bg-yellow-100 rounded-full flex items-center justify-center mb-2 shadow-inner mc-pop">${WARNING_ICON}</div>
-      <h3 class="text-lg font-bold text-gray-800">Insufficient Balance</h3>
-      <p class="text-sm text-gray-500 leading-relaxed px-2">You need <b class="text-tomato">UGX ${formatCurrency(price)}</b> to purchase this laptop, but your available deposit balance is only <b class="text-gray-800">UGX ${formatCurrency(balance)}</b>.</p>
+      <div class="w-20 h-20 bg-yellow-100 rounded-3xl flex items-center justify-center mb-2 shadow-inner mc-pop">${WARNING_ICON}</div>
+      <h3 class="text-lg font-bold text-[#10231b]">Insufficient Balance</h3>
+      <p class="text-sm text-[#5d7268] leading-relaxed px-2">You need <b class="text-[#0b7a4b]">UGX ${formatCurrency(price)}</b> to purchase this radio, but your available deposit balance is only <b class="text-[#10231b]">UGX ${formatCurrency(balance)}</b>.</p>
       <div class="bg-yellow-50 border border-yellow-100 rounded-2xl p-3 w-full mt-2">
         <p class="text-[10px] text-yellow-700 font-bold uppercase tracking-wider mb-1">Shortfall</p>
         <p class="text-base font-extrabold text-yellow-800">UGX ${formatCurrency(price - balance)}</p>
       </div>
       ${referralHint}
       <div class="flex space-x-3 w-full mt-4">
-        <button onclick="closeModal()" class="mc-press flex-1 bg-gray-100 text-gray-700 font-bold py-3.5 rounded-2xl text-sm">Later</button>
-        <button onclick="closeModal(); setTimeout(handleDeposit, 350);" class="mc-press flex-1 bg-gradient-to-r from-[#FF6347] to-[#FF8C6B] text-white font-bold py-3.5 rounded-2xl text-sm shadow-lg shadow-tomato/30">Deposit Now</button>
+        <button onclick="closeModal()" class="mc-press flex-1 bg-[#eef5f1] text-[#073b27] font-bold py-3.5 rounded-2xl text-sm">Later</button>
+        <button onclick="closeModal(); setTimeout(handleDeposit, 350);" class="mc-press flex-1 bg-[#b7f34d] text-[#073b27] font-extrabold py-3.5 rounded-2xl text-sm shadow-[0_4px_0_#7fb52a]">Deposit Now</button>
       </div>
     </div>`, { hideHeader: true });
 }
@@ -1493,18 +1502,18 @@ window.handlePurchase = async function (productName, price, durationDays = 60) {
 
   window.openModal('', `
     <div class="flex flex-col items-center text-center space-y-4 pt-2">
-      <div class="w-20 h-20 bg-orange-50 rounded-full flex items-center justify-center mb-2 mc-pop">${LAPTOP_ICON}</div>
-      <h3 class="text-lg font-bold text-gray-800">Confirm Purchase</h3>
-      <p class="text-sm text-gray-500 leading-relaxed px-3">You are about to purchase the <b class="text-gray-800">${esc(productName)}</b> for <b class="text-tomato">UGX ${formatCurrency(price)}</b>.</p>
-      <div class="bg-gray-50 rounded-2xl p-4 w-full border border-gray-200 mt-3 space-y-2.5 text-left">
-        <div class="flex justify-between items-center"><span class="text-[11px] text-gray-400 font-medium">Available to Buy</span><span class="font-bold text-gray-800 text-xs">UGX ${formatCurrency(balance)}</span></div>
-        <div class="flex justify-between items-center"><span class="text-[11px] text-gray-400 font-medium">Purchase Price</span><span class="font-bold text-tomato text-xs">- UGX ${formatCurrency(price)}</span></div>
-        <div class="border-t border-dashed border-gray-200"></div>
-        <div class="flex justify-between items-center"><span class="text-[11px] text-gray-400 font-bold uppercase">New Balance</span><span class="font-extrabold text-emerald-600 text-sm">UGX ${formatCurrency(balance - price)}</span></div>
+      <div class="w-20 h-20 bg-[#e2f4e9] rounded-3xl flex items-center justify-center mb-2 mc-pop">${LAPTOP_ICON}</div>
+      <h3 class="text-lg font-bold text-[#10231b]">Confirm Purchase</h3>
+      <p class="text-sm text-[#5d7268] leading-relaxed px-3">You are about to purchase the <b class="text-[#10231b]">${esc(productName)}</b> for <b class="text-[#0b7a4b]">UGX ${formatCurrency(price)}</b>.</p>
+      <div class="bg-[#f3f8f5] rounded-2xl p-4 w-full border border-[#e3ede7] mt-3 space-y-2.5 text-left">
+        <div class="flex justify-between items-center"><span class="text-[11px] text-[#5d7268] font-medium">Available to Buy</span><span class="font-bold text-[#10231b] text-xs">UGX ${formatCurrency(balance)}</span></div>
+        <div class="flex justify-between items-center"><span class="text-[11px] text-[#5d7268] font-medium">Purchase Price</span><span class="font-bold text-[#0b7a4b] text-xs">- UGX ${formatCurrency(price)}</span></div>
+        <div class="border-t border-dashed border-[#cfe1d7]"></div>
+        <div class="flex justify-between items-center"><span class="text-[11px] text-[#5d7268] font-bold uppercase">New Balance</span><span class="font-extrabold text-emerald-600 text-sm">UGX ${formatCurrency(balance - price)}</span></div>
       </div>
       <div class="flex space-x-3 w-full mt-4">
-        <button onclick="closeModal()" class="mc-press flex-1 bg-gray-100 text-gray-700 font-bold py-3.5 rounded-2xl text-sm">Cancel</button>
-        <button id="confirmPurchaseBtn" class="mc-press flex-1 bg-gradient-to-r from-[#FF6347] to-[#FF8C6B] text-white font-bold py-3.5 rounded-2xl text-sm shadow-lg shadow-tomato/30 flex justify-center items-center gap-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>Buy Now</button>
+        <button onclick="closeModal()" class="mc-press flex-1 bg-[#eef5f1] text-[#073b27] font-bold py-3.5 rounded-2xl text-sm">Cancel</button>
+        <button id="confirmPurchaseBtn" class="mc-press flex-1 bg-[#b7f34d] text-[#073b27] font-extrabold py-3.5 rounded-2xl text-sm shadow-[0_4px_0_#7fb52a] flex justify-center items-center gap-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>Buy Now</button>
       </div>
     </div>`, { hideHeader: true });
 
@@ -1548,49 +1557,32 @@ window.handlePurchase = async function (productName, price, durationDays = 60) {
   });
 };
 
-/* ---- Laptop store ------------------------------------------------------- */
+/* ---- Radio store -------------------------------------------------------- */
 
 function laptopCardHTML(laptop, position) {
   const daily = laptop.price * cfg.dailyRate;
   const totalReturn = daily * laptop.durationDays;
-  const roi = Math.round(((totalReturn - laptop.price) / laptop.price) * 100);
-  const badge = CARD_BADGES[position];
+  const index = CATALOG.indexOf(laptop);
+  const title = `${laptop.series} VIP-${position + 1}`;
+  const badge = `0/${position + 1}`;
   const delay = position * MOTION.staggerMs;
 
-  const stat = (label, value, tone) => {
-    const palette = tone === 'accent'
-      ? 'bg-[#fce8e6] border-orange-100/50'
-      : 'bg-[#e6f4ea] border-emerald-100/50';
-    const labelColor = tone === 'accent' ? 'text-orange-600' : 'text-emerald-700';
-    return `
-      <div class="${palette} rounded-2xl p-3 text-center border">
-        <p class="text-[9px] ${labelColor} font-extrabold uppercase tracking-wider mb-1">${label}</p>
-        <p class="text-[13px] font-extrabold text-gray-800">${value}</p>
-      </div>`;
-  };
-
   return `
-    <article class="mc-card mc-fade bg-white rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-gray-100 overflow-hidden relative flex flex-col mb-4" style="animation-delay:${delay}ms">
-      <div class="mc-shimmer w-full h-52 relative overflow-hidden">
-        <img src="${laptop.image}" loading="lazy" decoding="async" alt="${laptop.series} Series laptop"
-             class="mc-img w-full h-full object-cover"
-             onload="this.classList.add('is-loaded')"
-             onerror="this.onerror=null;this.src=window.LAPTOP_FALLBACK;this.classList.add('is-loaded')">
-        <div class="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/25 to-transparent pointer-events-none"></div>
-        <div class="absolute top-4 right-4 bg-white/95 backdrop-blur-sm border border-emerald-100 text-emerald-600 text-[10px] font-extrabold px-3 py-1.5 rounded-full shadow-sm z-20">+${roi}% ROI</div>
-        <div class="absolute bottom-4 left-4 flex items-center gap-2 z-20">
-          <span class="bg-white/90 backdrop-blur-sm text-gray-800 text-[10px] font-extrabold px-3 py-1 rounded-full shadow-sm">${laptop.series} Series</span>
-          ${badge ? `<span class="bg-gradient-to-r ${badge.gradient} text-white text-[9px] font-extrabold px-2.5 py-1 rounded-full shadow-sm">${badge.label}</span>` : ''}
-        </div>
+    <article class="p-card mc-fade" style="animation-delay:${delay}ms">
+      <div class="p-media">
+        <span class="p-badge">${badge}</span>
+        <img src="${laptop.image}" loading="lazy" decoding="async" alt="${esc(laptop.series)} Series radio"
+             onerror="this.onerror=null;this.src=window.LAPTOP_FALLBACK">
       </div>
-      <div class="p-5">
-        <div class="grid grid-cols-2 gap-3 mb-5">
-          ${stat('Price', `UGX ${formatCurrency(laptop.price)}`)}
-          ${stat('Days', laptop.durationDays)}
-          ${stat('Daily', `UGX ${formatCurrency(daily)}`)}
-          ${stat('Total', `UGX ${formatCurrency(totalReturn)}`, 'accent')}
+      <div class="p-info">
+        <h3 class="p-title">${esc(title)}</h3>
+        <div class="p-stats">
+          <div class="p-stat"><span>Price</span><b>UGX ${formatCurrency(laptop.price)}</b></div>
+          <div class="p-stat"><span>Daily</span><b>UGX ${formatCurrency(daily)}</b></div>
+          <div class="p-stat"><span>Days</span><b>${laptop.durationDays}</b></div>
+          <div class="p-stat"><span>Total</span><b>UGX ${formatCurrency(totalReturn)}</b></div>
         </div>
-        <button data-buy="${CATALOG.indexOf(laptop)}" class="mc-press w-full bg-gradient-to-r from-[#FF416C] to-[#FF4B2B] text-white text-sm font-extrabold py-4 rounded-2xl shadow-lg shadow-red-500/20">Buy Now</button>
+        <button class="p-btn" data-buy="${index}" aria-label="Buy ${esc(title)}">BUY</button>
       </div>
     </article>`;
 }
@@ -1645,16 +1637,19 @@ function initTeamPage() {
       if (m.level === 1) totalCommission += earned * cfg.level1;
     });
 
-    $('totalTeamSize').textContent = `${members.length} Members`;
-    animateNumber($('teamIncome'), totalIncome, { prefix: 'UGX ' });
-    animateNumber($('totalCommission'), totalCommission, { prefix: 'UGX ' });
+    const sizeEl = $('totalTeamSize');
+    if (sizeEl) sizeEl.textContent = `${members.length} Members`;
+    const incomeEl = $('teamIncome');
+    if (incomeEl) animateNumber(incomeEl, totalIncome, { prefix: 'UGX ' });
+    const commissionEl = $('totalCommission');
+    if (commissionEl) animateNumber(commissionEl, totalCommission, { prefix: 'UGX ' });
 
     if (!members.length) {
       container.innerHTML = `
-        <div class="mc-fade bg-white rounded-2xl p-8 shadow-sm border border-gray-100 text-center">
-          <h4 class="font-bold text-gray-800 mb-1">No Team Members Yet</h4>
-          <p class="text-xs text-gray-500 mb-4">Invite friends to start earning!</p>
-          <button onclick="handleInvite()" class="mc-press bg-tomato text-white text-xs font-bold px-6 py-2.5 rounded-xl">Invite Now</button>
+        <div class="mc-fade bg-white rounded-2xl p-8 shadow-sm border border-[#e3ede7] text-center">
+          <h4 class="font-bold text-[#10231b] mb-1">No Team Members Yet</h4>
+          <p class="text-xs text-[#5d7268] mb-4">Invite friends to start earning!</p>
+          <button onclick="handleInvite()" class="mc-press bg-[#b7f34d] text-[#073b27] text-xs font-extrabold px-6 py-2.5 rounded-xl shadow-[0_3px_0_#7fb52a]">Invite Now</button>
         </div>`;
       return;
     }
@@ -1663,12 +1658,12 @@ function initTeamPage() {
       const name = m.name || 'Unknown';
       const initials = name.split(' ').filter(Boolean).map((part) => part[0]).join('').toUpperCase();
       return `
-        <div class="mc-fade bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex items-center justify-between" style="animation-delay:${Math.min(index, 10) * 40}ms">
+        <div class="mc-fade bg-white rounded-2xl p-4 shadow-sm border border-[#e3ede7] flex items-center justify-between" style="animation-delay:${Math.min(index, 10) * 40}ms">
           <div class="flex items-center space-x-3">
-            <div class="w-10 h-10 bg-orange-50 rounded-full flex items-center justify-center"><span class="text-tomato font-bold text-sm">${esc(initials)}</span></div>
-            <div><h4 class="font-bold text-sm text-gray-800">${esc(name)}</h4><p class="text-[10px] text-gray-500">Level ${m.level || 1} &bull; Joined ${formatDate(m.joined)}</p></div>
+            <div class="w-10 h-10 bg-[#e2f4e9] rounded-2xl flex items-center justify-center"><span class="text-[#0b7a4b] font-extrabold text-sm">${esc(initials)}</span></div>
+            <div><h4 class="font-bold text-sm text-[#10231b]">${esc(name)}</h4><p class="text-[10px] text-[#5d7268]">Level ${m.level || 1} &bull; Joined ${formatDate(m.joined)}</p></div>
           </div>
-          <div class="text-right"><p class="text-[10px] text-gray-400">Earned</p><p class="text-xs font-bold text-emerald-600">+UGX ${formatCurrency(m.earned || 0)}</p></div>
+          <div class="text-right"><p class="text-[10px] text-[#9db0a6]">Earned</p><p class="text-xs font-bold text-emerald-600">+UGX ${formatCurrency(m.earned || 0)}</p></div>
         </div>`;
     }).join('');
   };
@@ -1684,7 +1679,7 @@ const WHATSAPP_ICON = '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 
 window.handleSupport = function () {
   window.openModal('Customer Support', `
     <div class="space-y-4 text-center">
-      <p class="text-xs text-gray-500">Need help? Connect with our team on WhatsApp.</p>
+      <p class="text-xs text-[#5d7268]">Need help? Connect with our team on WhatsApp.</p>
       <button id="supportBtn" class="mc-press w-full bg-emerald-600 text-white font-bold py-4 rounded-2xl text-sm flex items-center justify-center gap-2">${WHATSAPP_ICON} Message Support</button>
     </div>`);
   $('supportBtn').addEventListener('click', () => window.open(`https://wa.me/${cfg.whatsapp}`, '_blank', 'noopener'));
@@ -1698,30 +1693,30 @@ window.handleInvite = function () {
 
   window.openModal('Invite Friends', `
     <div class="space-y-4 text-center">
-      <p class="text-xs text-gray-500">Earn ${formatPercent(cfg.level1)}% Level 1 commission!</p>
-      <div class="bg-gray-50 p-4 rounded-2xl text-sm text-tomato font-mono break-all border border-gray-200">${esc(link)}</div>
+      <p class="text-xs text-[#5d7268]">Earn ${formatPercent(cfg.level1)}% Level 1 commission!</p>
+      <div class="bg-[#f3f8f5] p-4 rounded-2xl text-sm text-[#0b7a4b] font-mono break-all border border-[#e3ede7]">${esc(link)}</div>
       <p class="text-[10px] text-emerald-600 font-bold">${copied ? 'Link copied!' : 'Tap and hold the link to copy'}</p>
       <button id="shareBtn" class="mc-press w-full bg-emerald-600 text-white font-bold py-3.5 rounded-2xl text-sm">Share on WhatsApp</button>
     </div>`);
   $('shareBtn').addEventListener('click', () => {
-    window.open(`https://wa.me/?text=${encodeURIComponent('Join me on Milecapita: ' + link)}`, '_blank', 'noopener');
+    window.open(`https://wa.me/?text=${encodeURIComponent('Join me on Sinovest: ' + link)}`, '_blank', 'noopener');
   });
 };
 
 window.handleVIP = function () {
   window.openModal('VIP Status', `
     <div class="space-y-4 text-center py-4">
-      <h3 class="text-xl font-bold text-gray-800">VIP Program</h3>
-      <p class="text-sm font-bold text-tomato bg-orange-50 inline-block px-4 py-1.5 rounded-full">Coming Soon</p>
+      <h3 class="text-xl font-bold text-[#10231b]">VIP Program</h3>
+      <p class="text-sm font-bold text-[#0b7a4b] bg-[#e2f4e9] inline-block px-4 py-1.5 rounded-full">Coming Soon</p>
     </div>`);
 };
 
 /* ---- Account page ------------------------------------------------------- */
 
 const infoRow = (label, value, extra = '') => `
-  <div class="bg-gray-50 rounded-2xl p-4 border border-gray-200">
-    <p class="text-[10px] text-gray-400 font-bold uppercase mb-1">${label}</p>
-    <p class="text-sm font-bold text-gray-800 ${extra}">${esc(value || '\u2014')}</p>
+  <div class="bg-[#f3f8f5] rounded-2xl p-4 border border-[#e3ede7]">
+    <p class="text-[10px] text-[#5d7268] font-bold uppercase mb-1">${label}</p>
+    <p class="text-sm font-bold text-[#10231b] ${extra}">${esc(value || '\u2014')}</p>
   </div>`;
 
 window.showPersonalInfo = function () {
@@ -1742,12 +1737,12 @@ window.showPaymentMethods = function () {
   window.openModal('Payment Methods', `
     <div class="space-y-3">
       ${cfg.providers.map((p) => `
-        <div class="flex items-center justify-between bg-gray-50 p-4 rounded-2xl border border-gray-200">
+        <div class="flex items-center justify-between bg-[#f3f8f5] p-4 rounded-2xl border border-[#e3ede7]">
           <div>
-            <div class="flex items-center gap-2">${networkBadge(p.network)}<p class="text-gray-800 font-mono font-bold text-lg">${esc(p.number)}</p></div>
-            <p class="text-[11px] text-gray-500 mt-0.5">${esc(p.name)}</p>
+            <div class="flex items-center gap-2">${networkBadge(p.network)}<p class="text-[#10231b] font-mono font-bold text-lg">${esc(p.number)}</p></div>
+            <p class="text-[11px] text-[#5d7268] mt-0.5">${esc(p.name)}</p>
           </div>
-          <button class="copy-btn mc-press bg-tomato text-white text-xs font-bold px-4 py-2.5 rounded-xl" data-copy="${esc(p.number)}">Copy</button>
+          <button class="copy-btn mc-press bg-[#0b7a4b] text-white text-xs font-bold px-4 py-2.5 rounded-xl" data-copy="${esc(p.number)}">Copy</button>
         </div>`).join('')}
     </div>`);
 
@@ -1761,19 +1756,19 @@ window.showPaymentMethods = function () {
 };
 
 window.showNotifications = () => window.openNotifications();
-window.showTerms = () => window.openModal('Terms', "<p class='text-xs text-gray-500'>Standard terms apply.</p>");
-window.showPrivacy = () => window.openModal('Privacy', "<p class='text-xs text-gray-500'>Your data is secure.</p>");
+window.showTerms = () => window.openModal('Terms', "<p class='text-xs text-[#5d7268]'>Standard terms apply.</p>");
+window.showPrivacy = () => window.openModal('Privacy', "<p class='text-xs text-[#5d7268]'>Your data is secure.</p>");
 
 window.handleLogout = function () {
   window.openModal('', `
     <div class="flex flex-col items-center text-center space-y-4 pt-2">
-      <div class="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mb-2 shadow-inner mc-pop">
+      <div class="w-20 h-20 bg-red-100 rounded-3xl flex items-center justify-center mb-2 shadow-inner mc-pop">
         <svg class="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
       </div>
-      <h3 class="text-xl font-bold text-gray-800">Log Out?</h3>
-      <p class="text-sm text-gray-500 leading-relaxed">Are you sure you want to log out of your Milecapita account?</p>
+      <h3 class="text-xl font-bold text-[#10231b]">Log Out?</h3>
+      <p class="text-sm text-[#5d7268] leading-relaxed">Are you sure you want to log out of your Sinovest account?</p>
       <div class="flex space-x-3 w-full mt-4">
-        <button onclick="closeModal()" class="mc-press flex-1 bg-gray-100 text-gray-700 font-bold py-3.5 rounded-2xl text-sm">Cancel</button>
+        <button onclick="closeModal()" class="mc-press flex-1 bg-[#eef5f1] text-[#073b27] font-bold py-3.5 rounded-2xl text-sm">Cancel</button>
         <button onclick="confirmLogout()" class="mc-press flex-1 bg-gradient-to-r from-red-500 to-red-600 text-white font-bold py-3.5 rounded-2xl text-sm shadow-lg">Log Out</button>
       </div>
     </div>`, { hideHeader: true });
@@ -1806,9 +1801,12 @@ function highlightNavigation() {
   const currentPath = clean(window.location.pathname.split('/').pop()) || 'dashboard';
   document.querySelectorAll('nav a').forEach((link) => {
     const active = clean(link.getAttribute('href')) === currentPath;
+    link.classList.toggle('active', active);
     link.classList.toggle('text-tomato', active);
     link.classList.toggle('font-bold', active);
     link.classList.toggle('text-gray-400', !active);
+    if (active) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
 
     link.addEventListener('click', () => {
       const icon = link.querySelector('svg');
