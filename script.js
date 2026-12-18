@@ -1,5 +1,5 @@
 /**
- * Sinovest - user application script (v27)
+ * Sinovest - user application script (v28)
  *
  * Sections
  *   1. Configuration and catalog
@@ -7,7 +7,7 @@
  *   3. Styles and motion
  *   4. UI primitives (toasts, modal, records screen)
  *   5. Data layer (Supabase sync, polling, rewards)
- *   6. Features (deposit, withdraw, purchase, store, team, account)
+ *   6. Features (deposit [manual], withdraw [manual], purchase, store, team, account)
  *   7. Bootstrap
  */
 import { supabase } from './supabase-config.js?v=2';
@@ -43,6 +43,8 @@ const DEFAULT_SETTINGS = {
   /* Coming Soon controls — written by Admin.html, read here */
   comingSoonAll: false,
   comingSoon: [],
+  /* Payment numbers — edited by Admin → Settings → Payment numbers.
+     Empty defaults mean the deposit modal will warn "No payment numbers" until admin fills them. */
   providers: [
     { number: '', name: '', network: '' },
     { number: '', name: '', network: 'Airtel' }
@@ -58,7 +60,7 @@ const MOTION = {
 
 const POLL_INTERVAL_MS = 15000;
 const DEPOSIT_POLL_MS = 3000;
-const DEPOSIT_TIMEOUT_MS = 180000;
+const DEPOSIT_TIMEOUT_MS = 30 * 60 * 1000;  // 30 minutes — admin can confirm at any time
 const REWARD_LOOKBACK_MS = 48 * 3600 * 1000;
 const NON_INCOME_TYPES = ['Deposit', 'Withdrawal', 'Purchase'];
 
@@ -84,14 +86,12 @@ const CATALOG = [
   image: `img/image${i + 1}.jpg`
 }));
 
-// Kept for legacy reference; the horizontal card uses .p-badge now.
 const CARD_BADGES = [
   { label: 'HOT', gradient: 'from-[#073b27] to-[#0b7a4b]' },
   { label: 'POPULAR', gradient: 'from-emerald-600 to-emerald-500' },
   { label: 'BEST', gradient: 'from-[#0b7a4b] to-[#3aa76d]' }
 ];
 
-// Shown when a speaker photo fails to load
 window.LAPTOP_FALLBACK = 'data:image/svg+xml;utf8,' + encodeURIComponent(
   "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 260'>" +
   "<rect width='400' height='260' fill='#e2f4e9'/>" +
@@ -120,13 +120,11 @@ const state = {
   pollTimer: null,
   depositWatch: null,
   records: null,
-  /* store view state */
   currentSeries: 'All',
   lastComingSoonKey: null,
   modal: { key: null, onClose: null, timer: null }
 };
 
-/** Live view of configurable values, falling back to defaults. */
 const cfg = {
   get dailyRate()      { return state.settings.dailyReturnRate ?? DEFAULT_SETTINGS.dailyReturnRate; },
   get withdrawalFee()  { return state.settings.withdrawalFeeRate ?? DEFAULT_SETTINGS.withdrawalFeeRate; },
@@ -141,7 +139,6 @@ const cfg = {
   get withdrawalsOn()  { return state.settings.withdrawalEnabled !== false && !state.settings.maintenanceMode; }
 };
 
-/** True if this product should show the "Coming Soon" disabled button. */
 function productComingSoon(laptop) {
   const s = state.settings || {};
   if (s.comingSoonAll) return true;
@@ -156,7 +153,6 @@ const prefersReducedMotion = () =>
   window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const ESCAPE_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-/** Escapes text before it is placed inside HTML. */
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ESCAPE_MAP[c]);
 }
@@ -175,7 +171,6 @@ function shortAmount(value) {
   return String(v);
 }
 
-/** Turns a rate such as 0.15 into "15" without floating point noise. */
 function formatPercent(rate) {
   return String(Math.round(rate * 10000) / 100);
 }
@@ -208,7 +203,6 @@ function normStatus(status) {
   return 'pending';
 }
 
-/** Edge Functions hide the real reason behind a generic message; read it from the body. */
 async function fnError(error) {
   try {
     const body = await error.context.json();
@@ -229,7 +223,6 @@ const storage = {
   set(key, value) { try { localStorage.setItem(key, value); } catch { /* storage unavailable */ } }
 };
 
-/* Withdrawals unlock after a deposit or a speaker purchase. */
 function hasPurchased() {
   const u = state.user;
   return u.activeLaptops.length > 0 || u.transactions.some((t) => t.type === 'Purchase');
@@ -238,8 +231,6 @@ const canWithdraw = () => state.user.totalDeposited > 0 || hasPurchased();
 const availableForWithdrawal = () =>
   canWithdraw() ? Math.max(0, state.user.balance + state.user.referralBalance) : 0;
 
-/* Bonuses cannot buy products. The referral bonus lives in its own balance;
-   the welcome bonus is credited to the main balance, so it is held back here. */
 function welcomeBonusHeld() {
   return state.user.transactions
     .filter((t) => String(t.type || '').toLowerCase().includes('welcome') && t.amount > 0)
@@ -262,7 +253,6 @@ function networkBadge(network) {
 
 const SPINNER_SVG = '<svg class="animate-spin h-4 w-4 inline text-white mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>';
 
-/** Counts a numeric label up (or down) to its new value. */
 function animateNumber(el, target, { prefix = '', duration = MOTION.countUpMs } = {}) {
   const to = Number(target) || 0;
   const hasPrev = el.dataset.value !== undefined;
@@ -304,7 +294,6 @@ function animateNumber(el, target, { prefix = '', duration = MOTION.countUpMs } 
       --mc-modal-ms: ${MOTION.modalMs}ms;
     }
 
-    /* Sinovest brand aliases for legacy class names used by dynamic markup */
     .text-tomato { color: #0b7a4b; }
     .bg-tomato { background-color: #0b7a4b; }
     .border-tomato { border-color: #0b7a4b; }
@@ -337,7 +326,6 @@ function animateNumber(el, target, { prefix = '', duration = MOTION.countUpMs } 
     @keyframes mcPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(11,122,75,.45); } 50% { box-shadow: 0 0 0 10px rgba(11,122,75,0); } }
     .mc-pulse { animation: mcPulse 1.6s ease-in-out infinite; }
 
-    /* Loading shimmer and image reveal */
     @keyframes mcShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
     .mc-shimmer {
       background: linear-gradient(110deg, #e2f4e9 30%, #f3f8f5 50%, #e2f4e9 70%);
@@ -347,21 +335,120 @@ function animateNumber(el, target, { prefix = '', duration = MOTION.countUpMs } 
     .mc-img { opacity: 0; transform: scale(1.04); transition: opacity .6s var(--mc-ease-out), transform .9s var(--mc-ease-out); }
     .mc-img.is-loaded { opacity: 1; transform: scale(1); }
 
-    /* Cards */
     .mc-card { transition: transform .35s var(--mc-ease-out), box-shadow .35s var(--mc-ease-out); will-change: transform; }
     @media (hover: hover) {
       .mc-card:hover { transform: translateY(-4px); box-shadow: 0 18px 40px rgba(0,0,0,.10); }
       .mc-card:hover .mc-img.is-loaded { transform: scale(1.05); }
     }
 
-    /* Sheets and panels */
     .mc-backdrop { transition: opacity var(--mc-modal-ms) ease; }
     .mc-sheet { transition: transform var(--mc-modal-ms) var(--mc-sheet-ease); will-change: transform; }
     .mc-panel { transition: transform var(--mc-modal-ms) var(--mc-sheet-ease); will-change: transform; }
 
-    /* Press feedback */
     .mc-press { transition: transform .15s var(--mc-ease-out); }
     .mc-press:active { transform: scale(.96); }
+
+    /* ---- Manual deposit provider rows ---- */
+    @keyframes mcRowIn {
+      from { opacity: 0; transform: translateX(-10px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    .mc-stagger > * {
+      opacity: 0;
+      animation: mcRowIn .5s var(--mc-ease-out) both;
+      animation-delay: calc(var(--i, 0) * 70ms + 100ms);
+    }
+
+    .mc-provider {
+      transition: border-color .25s ease, background .25s ease, transform .25s var(--mc-ease-spring);
+      position: relative;
+    }
+    .mc-provider:active { transform: scale(.98); }
+    .mc-provider.is-selected {
+      border-color: #0b7a4b !important;
+      background: #f3f8f5 !important;
+      animation: mcSelPop .4s var(--mc-ease-spring);
+    }
+    @keyframes mcSelPop {
+      0%   { transform: scale(1); }
+      40%  { transform: scale(1.02); }
+      100% { transform: scale(1); }
+    }
+    .mc-provider.is-selected::after {
+      content: "";
+      position: absolute;
+      top: 6px; right: 6px;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: #0b7a4b url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'><path d='M5 13l4 4L19 7'/></svg>") center/11px no-repeat;
+      animation: mcCheckPop .35s var(--mc-ease-spring) both;
+    }
+
+    @keyframes mcCheckPop {
+      0%   { transform: scale(.2); opacity: 0; }
+      60%  { transform: scale(1.18); opacity: 1; }
+      100% { transform: scale(1); }
+    }
+    .mc-check-pop { animation: mcCheckPop .4s var(--mc-ease-spring) both; }
+
+    /* Copy flash */
+    @keyframes mcCopyFlash {
+      0%   { background: #b7f34d; color: #073b27; }
+      100% { background: #e2f4e9; color: #0b7a4b; }
+    }
+    .mc-copy-flash { animation: mcCopyFlash .8s ease-out; }
+
+    /* Animated ring around the active step spinner */
+    .mc-ring-wrap { position: relative; }
+    .mc-ring-wrap::before {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border-radius: 999px;
+      border: 2px solid rgba(11,122,75,.4);
+      animation: mcRing 1.6s ease-out infinite;
+    }
+    @keyframes mcRing {
+      0%   { transform: scale(.85); opacity: .9; }
+      100% { transform: scale(1.5); opacity: 0; }
+    }
+
+    /* Step strip for the "waiting for admin" progress */
+    .mc-step-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px;
+      background: #f3f8f5;
+      border: 1px solid #e3ede7;
+      border-radius: 16px;
+    }
+    .mc-step-dot {
+      width: 28px; height: 28px;
+      border-radius: 999px;
+      display: grid; place-items: center;
+      flex-shrink: 0;
+      transition: background .3s ease;
+    }
+    .mc-step-dot.is-done   { background: #10b981; }
+    .mc-step-dot.is-active { background: #0b7a4b; }
+    .mc-step-dot.is-idle   { background: #e5e7eb; }
+
+    /* Amount input focus glimmer */
+    @keyframes mcAmountGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(11,122,75,0); }
+      50%      { box-shadow: 0 0 0 6px rgba(11,122,75,.08); }
+    }
+    .mc-amount-wrap { animation: mcAmountGlow 2.6s ease-in-out infinite; border-radius: 24px; }
+
+    /* Success celebration pop */
+    @keyframes mcCelebrate {
+      0%   { transform: scale(.4) rotate(-8deg); opacity: 0; }
+      55%  { transform: scale(1.14) rotate(3deg); opacity: 1; }
+      75%  { transform: scale(.96) rotate(0); opacity: 1; }
+      100% { transform: scale(1) rotate(0); opacity: 1; }
+    }
+    .mc-celebrate { animation: mcCelebrate .65s var(--mc-ease-spring) both; }
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -369,6 +456,7 @@ function animateNumber(el, target, { prefix = '', duration = MOTION.countUpMs } 
         animation-iteration-count: 1 !important;
         transition-duration: .01ms !important;
       }
+      .mc-stagger > * { opacity: 1; }
     }
   `;
   document.head.appendChild(style);
@@ -378,7 +466,7 @@ function animateNumber(el, target, { prefix = '', duration = MOTION.countUpMs } 
    4. UI PRIMITIVES
    ========================================================================== */
 
-/* ---- Toasts ------------------------------------------------------------- */
+/* ---- Toasts ---- */
 
 function toastLayer(id) {
   let layer = $(id);
@@ -426,7 +514,7 @@ window.showRewardToast = function (title, amount, message) {
   setTimeout(() => dismissToast(el), MOTION.toastMs);
 };
 
-/* ---- Announcement banner ------------------------------------------------ */
+/* ---- Announcement banner ---- */
 
 function renderAnnouncementBanner() {
   const text = (state.settings.announcement || '').trim();
@@ -458,7 +546,7 @@ window.dismissAnnouncement = function (key) {
   setTimeout(() => banner.remove(), 300);
 };
 
-/* ---- Bottom-sheet modal ------------------------------------------------- */
+/* ---- Bottom-sheet modal ---- */
 
 const MODAL_TEMPLATE = `
   <div id="actionModal" class="fixed inset-0 z-[999] hidden">
@@ -530,7 +618,6 @@ function initModalSystem() {
   $('closeModal').addEventListener('click', window.closeModal);
   backdrop.addEventListener('click', window.closeModal);
 
-  // Swipe down on the handle to dismiss
   let startY = null;
   let delta = 0;
   drag.addEventListener('touchstart', (e) => {
@@ -577,7 +664,7 @@ window.showResultModal = function ({ kind = 'info', title = '', message = '', ro
 
   window.openModal('', `
     <div class="flex flex-col items-center text-center space-y-3 pt-2">
-      <div class="w-20 h-20 ${style.bg} rounded-3xl flex items-center justify-center shadow-inner mc-pop">
+      <div class="w-20 h-20 ${style.bg} rounded-3xl flex items-center justify-center shadow-inner mc-celebrate">
         <svg class="w-10 h-10 ${style.fg}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="${style.w}" d="${style.path}"></path></svg>
       </div>
       <h3 class="text-xl font-extrabold text-[#10231b]">${esc(title)}</h3>
@@ -609,7 +696,7 @@ window.showLoadingModal = function (title = 'Please Wait', message = 'Loading yo
     </div>`, { hideHeader: true });
 };
 
-/* ---- Notifications ------------------------------------------------------ */
+/* ---- Notifications ---- */
 
 const seenNotificationIds = () => {
   try { return JSON.parse(storage.get('seenNotifs') || '[]'); } catch { return []; }
@@ -659,7 +746,7 @@ window.openNotifications = function () {
   updateNotificationBadge();
 };
 
-/* ---- Records screens (history and earnings) ----------------------------- */
+/* ---- Records screens (history and earnings) ---- */
 
 const ICON_PATHS = {
   deposit:  'M12 4v12m0 0l-4-4m4 4l4-4M5 20h14',
@@ -685,7 +772,6 @@ function iconBox(kind) {
     </div>`;
 }
 
-/** `title`, `amountText`, `date` and `statusText` must already be safe HTML. */
 function recordCard({ kind, title, amountText, amountClass = 'text-[#10231b]', date, status = 'success', statusText, extra = '', index = 0 }) {
   const statusColor = { success: 'text-emerald-600', pending: 'text-amber-500', failed: 'text-rose-500' }[status] || 'text-gray-500';
   const delay = Math.min(index, 10) * 35;
@@ -858,7 +944,6 @@ function laptopProgressCards(list) {
   }).join('');
 }
 
-/** Fills progress bars after they are in the DOM so the width change animates. */
 function playProgressBars(root) {
   requestAnimationFrame(() => requestAnimationFrame(() => {
     root.querySelectorAll('[data-progress]').forEach((bar) => { bar.style.width = bar.dataset.progress + '%'; });
@@ -1067,7 +1152,7 @@ function stopPolling() {
   if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
 }
 
-/* ---- Reward pop-ups (welcome bonus, referral bonus, daily earnings) ------ */
+/* ---- Reward pop-ups ---- */
 
 function isReward(tx) {
   if (NON_INCOME_TYPES.includes(tx.type) || !(tx.amount > 0)) return false;
@@ -1083,7 +1168,6 @@ function rewardTitle(type) {
   return type || 'Reward';
 }
 
-/** Remembers which rewards each user has already seen, across reloads. */
 function detectNewRewards(txs) {
   if (!state.user.uid) return;
 
@@ -1139,69 +1223,73 @@ window.showSmartReward = function (title, amount, message) {
    6. FEATURES
    ========================================================================== */
 
-/* ---- Deposit ------------------------------------------------------------ */
+/* ---- Deposit (MANUAL — member sends money, pastes transaction ID, admin confirms) ---- */
 
 function stopDepositWatch() {
   if (state.depositWatch) { clearInterval(state.depositWatch); state.depositWatch = null; }
 }
 
-function depositWaitHTML(amount, reference, timedOut) {
-  const check = '<svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>';
-  const step = (stepState, label) => {
-    const dot = stepState === 'done'
-      ? `<div class="w-7 h-7 rounded-full bg-emerald-500 flex items-center justify-center flex-shrink-0">${check}</div>`
-      : stepState === 'active'
-        ? '<div class="w-7 h-7 rounded-full bg-[#0b7a4b] flex items-center justify-center flex-shrink-0 mc-pulse"><div class="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></div></div>'
-        : '<div class="w-7 h-7 rounded-full bg-gray-200 flex-shrink-0"></div>';
-    return `<div class="flex items-center gap-3">${dot}<span class="text-xs font-bold ${stepState === 'idle' ? 'text-gray-400' : 'text-gray-800'}">${label}</span></div>`;
-  };
-
-  const hint = timedOut
-    ? 'Still waiting for confirmation. If you already approved, your balance will update as soon as the payment is confirmed.'
-    : 'Keep this open, it updates on its own. You can also close it, we will notify you when the money arrives.';
-
+function depositWaitHTML(amount, reference) {
   return `
     <div class="space-y-4 pt-1">
       <div class="text-center">
-        <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Deposit</p>
+        <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Deposit submitted</p>
         <p class="text-3xl font-extrabold text-[#10231b] mt-1">UGX ${formatCurrency(amount)}</p>
       </div>
-      <div class="bg-[#f3f8f5] rounded-2xl p-4 border border-[#e3ede7] space-y-3">
-        ${step('done', 'PIN prompt sent to your phone')}
-        ${step(timedOut ? 'idle' : 'active', 'Approve the payment with your PIN')}
-        ${step('idle', 'Balance credited automatically')}
+
+      <div class="mc-step-strip space-y-3" style="display:block">
+        <div class="flex items-center gap-3">
+          <span class="mc-step-dot is-done mc-check-pop">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+          </span>
+          <span class="text-xs font-bold text-gray-800">Deposit submitted</span>
+        </div>
+
+        <div class="flex items-center gap-3 mt-3">
+          <span class="mc-step-dot is-active mc-ring-wrap">
+            <span class="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+          </span>
+          <span class="text-xs font-bold text-gray-800">Admin is verifying your payment…</span>
+        </div>
+
+        <div class="flex items-center gap-3 mt-3">
+          <span class="mc-step-dot is-idle"></span>
+          <span class="text-xs font-bold text-gray-400">Balance credited automatically</span>
+        </div>
       </div>
-      <p class="text-[11px] text-[#5d7268] text-center leading-relaxed px-2">${hint}</p>
+
+      <p class="text-[11px] text-[#5d7268] text-center leading-relaxed px-2">
+        You can close this. Your balance updates as soon as the admin confirms your payment.
+      </p>
+
       <div class="flex items-center justify-between bg-[#f3f8f5] rounded-xl px-4 py-3 border border-[#e3ede7]">
         <span class="text-[11px] text-[#5d7268] font-medium">Reference</span>
         <span class="text-[11px] font-mono font-bold text-[#10231b]">${esc(reference)}</span>
       </div>
-      <div class="flex gap-3">
-        ${timedOut ? '<button id="depositRetryBtn" class="mc-press flex-1 bg-[#0b7a4b] text-white font-bold py-3.5 rounded-2xl text-sm">Check again</button>' : ''}
-        <button onclick="closeModal()" class="mc-press flex-1 bg-[#eef5f1] text-[#073b27] font-bold py-3.5 rounded-2xl text-sm">${timedOut ? 'Close' : 'Hide'}</button>
-      </div>
+
+      <button onclick="closeModal()" class="mc-press w-full bg-[#eef5f1] text-[#073b27] font-bold py-3.5 rounded-2xl text-sm">Hide</button>
     </div>`;
 }
 
 function watchDeposit(reference, amount) {
   stopDepositWatch();
   const startedAt = Date.now();
-  window.openModal('Waiting for payment', depositWaitHTML(amount, reference, false), { key: 'deposit-wait' });
+  window.openModal('Waiting for confirmation', depositWaitHTML(amount, reference), { key: 'deposit-wait' });
 
   state.depositWatch = setInterval(async () => {
     try {
       const { data } = await supabase.from('transactions').select('status, fail_reason').eq('id', reference).maybeSingle();
-      const status = String(data?.status || '').toLowerCase();
+      const st = normStatus(data?.status);
       const waitingInModal = () => state.modal.key === 'deposit-wait';
 
-      if (status === 'completed') {
+      if (st === 'success') {
         stopDepositWatch();
         await loadAllData();
         if (waitingInModal()) {
           window.showResultModal({
             kind: 'success',
             title: 'Deposit Confirmed',
-            message: 'Your money has been added to your balance.',
+            message: 'Your payment has been verified and added to your balance.',
             rows: [
               ['Amount', `UGX ${formatCurrency(amount)}`],
               ['New balance', `UGX ${formatCurrency(state.user.balance)}`],
@@ -1211,29 +1299,25 @@ function watchDeposit(reference, amount) {
         } else {
           window.showToast(`Deposit of UGX ${formatCurrency(amount)} confirmed`, 'success');
         }
-      } else if (status === 'failed') {
+      } else if (st === 'failed') {
         stopDepositWatch();
         const reason = data?.fail_reason ? ` (${data.fail_reason})` : '';
         if (waitingInModal()) {
           window.showResultModal({
             kind: 'error',
-            title: 'Deposit Cancelled',
-            message: `The transaction was cancelled, PIN was not entered, or it timed out${reason}. No money was deducted.`,
+            title: 'Deposit Not Confirmed',
+            message: `Admin could not verify this payment${reason}. Check the transaction ID you submitted and try again.`,
             buttonText: 'Try Again',
             onDone: () => setTimeout(() => window.handleDeposit(), 350)
           });
         } else {
-          window.showToast('Deposit was not completed', 'error');
+          window.showToast('Deposit was not confirmed', 'error');
         }
       } else if (Date.now() - startedAt > DEPOSIT_TIMEOUT_MS) {
         stopDepositWatch();
-        if (waitingInModal()) {
-          $('modalBody').innerHTML = depositWaitHTML(amount, reference, true);
-          const retry = $('depositRetryBtn');
-          if (retry) retry.addEventListener('click', () => watchDeposit(reference, amount));
-        }
+        // manual flow — leave modal open, user can check later from History
       }
-    } catch { /* transient network error: try again on the next tick */ }
+    } catch { /* retry next tick */ }
   }, DEPOSIT_POLL_MS);
 }
 
@@ -1257,11 +1341,38 @@ window.handleDeposit = function () {
     .filter((v) => v >= minDeposit && v <= maxDeposit);
   if (!presets.length) presets.push(minDeposit);
 
-  const sendIcon = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>';
+  /* Payment numbers come from Admin → Settings → Payment numbers */
+  const providers = (cfg.providers || []).filter((p) => p && String(p.number || '').trim());
+  if (!providers.length) {
+    return window.showResultModal({
+      kind: 'warning',
+      title: 'No payment numbers',
+      message: 'Payment numbers are not set up right now. Please contact support.'
+    });
+  }
+
+  const provCards = providers.map((p, i) => {
+    const net = String(p.network || '').toUpperCase();
+    const badgeClass = net === 'MTN' ? 'bg-yellow-400 text-yellow-900'
+                      : net === 'AIRTEL' ? 'bg-red-500 text-white'
+                      : 'bg-gray-200 text-gray-700';
+    return `
+      <div class="mc-provider" data-prov="${i}" style="--i:${i};display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;border:2px solid #e3ede7;background:#fff;cursor:pointer;text-align:left">
+        <span class="${badgeClass} text-[10px] font-extrabold px-2 py-1 rounded flex-shrink-0">${esc(net || 'PAY')}</span>
+        <div style="flex:1;min-width:0">
+          <p style="margin:0;font-size:11px;color:#5d7268">${esc(p.name || '')}</p>
+          <p style="margin:2px 0 0;font-size:15px;font-weight:800;color:#10231b;font-family:ui-monospace,SFMono-Regular,monospace">${esc(p.number)}</p>
+        </div>
+        <button type="button" data-copy="${esc(p.number)}"
+                style="background:#e2f4e9;color:#0b7a4b;font-size:11px;font-weight:800;padding:8px 12px;border-radius:12px;border:0;cursor:pointer;white-space:nowrap;transition:background .25s,color .25s">
+          Copy
+        </button>
+      </div>`;
+  }).join('');
 
   window.openModal('Add Money', `
-    <div class="space-y-5">
-      <div class="bg-[#f3f8f5] rounded-3xl p-6 text-center border border-[#e3ede7] shadow-inner">
+    <div class="space-y-4">
+      <div class="mc-amount-wrap bg-[#f3f8f5] rounded-3xl p-5 text-center border border-[#e3ede7] shadow-inner">
         <p class="text-[10px] font-bold text-[#5d7268] uppercase tracking-widest mb-2">Amount to Deposit</p>
         <div class="flex items-center justify-center gap-2">
           <span class="text-xl font-bold text-[#5d7268] mt-1">UGX</span>
@@ -1269,58 +1380,111 @@ window.handleDeposit = function () {
         </div>
         <p id="depositError" class="text-red-500 text-[10px] mt-2 hidden font-medium"></p>
       </div>
+
       <div class="flex flex-wrap gap-2 justify-center">
-        ${presets.map((v) => `<button data-preset="${v}" class="mc-press flex-1 min-w-[70px] bg-white text-[#073b27] text-[12px] font-bold py-3.5 rounded-xl border border-[#e3ede7] shadow-sm hover:bg-[#f3f8f5] transition-colors">${shortAmount(v)}</button>`).join('')}
+        ${presets.map((v) => `<button data-preset="${v}" class="mc-press flex-1 min-w-[70px] bg-white text-[#073b27] text-[12px] font-bold py-3.5 rounded-xl border border-[#e3ede7] shadow-sm">${shortAmount(v)}</button>`).join('')}
       </div>
+
       <div>
-        <label class="block text-[11px] font-bold text-[#5d7268] uppercase tracking-wider mb-2">Mobile Money Number</label>
-        <div class="relative">
-          <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-            <svg class="w-5 h-5 text-[#9db0a6]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg>
-          </div>
-          <input type="tel" id="depositPhone" placeholder="07XXXXXXXX" value="${esc(state.user.phone)}" class="w-full bg-white rounded-xl pl-12 pr-4 py-4 border border-[#e3ede7] text-sm font-mono focus:outline-none focus:border-[#0b7a4b] focus:ring-1 focus:ring-[#0b7a4b] transition-all">
-        </div>
+        <label class="block text-[11px] font-bold text-[#5d7268] uppercase tracking-wider mb-2">1. Send money to one of these numbers</label>
+        <div id="provList" class="mc-stagger space-y-2">${provCards}</div>
+        <p class="text-[10px] text-[#5d7268] mt-2">Tap the number you sent to. Then copy the SMS or transaction ID you received.</p>
       </div>
-      <button id="proceedDepositBtn" class="mc-press w-full bg-[#b7f34d] text-[#073b27] font-extrabold py-4 rounded-2xl shadow-[0_4px_0_#7fb52a] text-sm flex items-center justify-center gap-2">${sendIcon} Send PIN Prompt</button>
+
+      <div>
+        <label class="block text-[11px] font-bold text-[#5d7268] uppercase tracking-wider mb-2">2. Transaction ID or SMS message</label>
+        <input type="text" id="depositTxId" autocomplete="off" placeholder="e.g. 12345678 or paste the SMS"
+               class="w-full bg-white rounded-xl px-4 py-3 border border-[#e3ede7] text-sm focus:outline-none focus:border-[#0b7a4b] focus:ring-1 focus:ring-[#0b7a4b]">
+        <p class="text-[10px] text-[#5d7268] mt-1.5">Paste the message from MTN or Airtel Money, or the transaction ID.</p>
+      </div>
+
+      <button id="proceedDepositBtn" class="mc-press w-full bg-[#b7f34d] text-[#073b27] font-extrabold py-4 rounded-2xl shadow-[0_4px_0_#7fb52a] text-sm">Submit Deposit</button>
     </div>`);
+
+  let selectedProv = -1;
+  const rows = document.querySelectorAll('#provList .mc-provider');
+
+  function selectProv(idx) {
+    selectedProv = idx;
+    rows.forEach((r, i) => {
+      if (i === idx) r.classList.add('is-selected');
+      else r.classList.remove('is-selected');
+    });
+  }
 
   document.querySelectorAll('[data-preset]').forEach((btn) => {
     btn.addEventListener('click', () => { $('depositAmount').value = btn.dataset.preset; });
   });
 
+  rows.forEach((row) => {
+    row.addEventListener('click', (e) => {
+      if (e.target.closest('[data-copy]')) return;
+      selectProv(Number(row.dataset.prov));
+    });
+  });
+
+  document.querySelectorAll('#provList [data-copy]').forEach((btn) => {
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      try { await navigator.clipboard.writeText(btn.dataset.copy); } catch {}
+      const row = btn.closest('.mc-provider');
+      if (row) selectProv(Number(row.dataset.prov));
+      btn.classList.add('mc-copy-flash');
+      const old = btn.textContent;
+      btn.textContent = 'Copied';
+      setTimeout(() => {
+        btn.textContent = old;
+        btn.classList.remove('mc-copy-flash');
+      }, 1400);
+    });
+  });
+
   $('proceedDepositBtn').addEventListener('click', async function () {
     const amount = parseFloat($('depositAmount').value);
-    const phone = $('depositPhone').value.trim();
+    const txid = $('depositTxId').value.trim();
     const errorEl = $('depositError');
     const fail = (msg) => { errorEl.textContent = msg; errorEl.classList.remove('hidden'); };
     errorEl.classList.add('hidden');
 
     if (!amount || amount < minDeposit) return fail(`Minimum deposit is UGX ${formatCurrency(minDeposit)}.`);
     if (amount > maxDeposit) return fail(`Maximum deposit is UGX ${formatCurrency(maxDeposit)}.`);
-    if (!/^07\d{8}$/.test(phone.replace(/\s/g, ''))) {
-      return window.showAlertModal('Invalid Phone', 'Enter mobile money number as 07XXXXXXXX.');
-    }
+    if (selectedProv < 0) return fail('Tap the number you sent the money to.');
+    if (!txid) return fail('Enter the transaction ID or SMS message you received.');
 
+    const prov = providers[selectedProv];
     const button = this;
     button.disabled = true;
     button.classList.add('opacity-80');
-    button.innerHTML = `${SPINNER_SVG}Sending PIN...`;
+    button.innerHTML = `${SPINNER_SVG}Submitting…`;
 
     try {
-      const { data, error } = await supabase.functions.invoke('api/deposit', { body: { amount, phone } });
-      if (error) throw new Error(await fnError(error));
-      if (!data.success) throw new Error(data.message || 'Deposit failed');
-      watchDeposit(data.reference, amount);
+      const { data, error } = await supabase
+        .from('transactions')
+        .insert({
+          user_id: state.session.user.id,
+          type: 'Deposit',
+          amount,
+          status: 'pending',
+          phone: state.user.phone || '',
+          network: prov.network || '',
+          note: `${txid} | sent to ${prov.number}`,
+          product: null
+        })
+        .select('id')
+        .single();
+      if (error) throw error;
+
+      watchDeposit(data.id, amount);
     } catch (err) {
       button.disabled = false;
       button.classList.remove('opacity-80');
-      button.innerHTML = `${sendIcon} Send PIN Prompt`;
+      button.textContent = 'Submit Deposit';
       window.showAlertModal('Deposit Failed', err.message);
     }
   });
 };
 
-/* ---- Withdrawal --------------------------------------------------------- */
+/* ---- Withdrawal (MANUAL — member submits request, admin sends + approves) ---- */
 
 window.handleWithdraw = function () {
   if (!state.ready || !state.user.uid) return window.showLoadingModal();
@@ -1371,7 +1535,8 @@ window.handleWithdraw = function () {
         <label class="block text-[11px] font-bold text-[#5d7268] uppercase tracking-wider mb-2">Enter Amount</label>
         <div class="relative">
           <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"><span class="text-[#9db0a6] font-bold text-sm">UGX</span></div>
-          <input type="number" inputmode="numeric" id="withdrawAmount" placeholder="0" class="w-full bg-[#f3f8f5] text-[#10231b] text-lg font-extrabold rounded-2xl pl-14 pr-20 py-4 border border-[#e3ede7] focus:outline-none focus:border-[#0b7a4b] focus:ring-1 focus:ring-[#0b7a4b] transition-all">
+          <input type="number" inputmode="numeric" id="withdrawAmount" placeholder="0"
+                 class="w-full bg-[#f3f8f5] text-[#10231b] text-lg font-extrabold rounded-2xl pl-14 pr-20 py-4 border border-[#e3ede7] focus:outline-none focus:border-[#0b7a4b] focus:ring-1 focus:ring-[#0b7a4b] transition-all">
           <button id="withdrawMaxBtn" class="mc-press absolute inset-y-2 right-2 px-3 bg-white border border-[#e3ede7] rounded-xl text-xs font-bold text-[#0b7a4b] shadow-sm">MAX</button>
         </div>
         <p class="text-[10px] text-[#5d7268] mt-2 font-medium">Fee: ${formatPercent(cfg.withdrawalFee)}% &bull; Min: ${formatCurrency(minW)}</p>
@@ -1404,8 +1569,8 @@ function showWithdrawDetails(amount) {
   const receive = amount - fee;
   let network = null;
 
-  const networkButton = (name, badgeClass) => `
-    <button data-net="${name}" class="net-btn mc-press bg-white border-2 border-[#e3ede7] rounded-2xl p-4 flex flex-col items-center gap-1 transition-colors duration-200">
+  const networkButton = (name, badgeClass, delayIdx) => `
+    <button data-net="${name}" class="net-btn mc-press bg-white border-2 border-[#e3ede7] rounded-2xl p-4 flex flex-col items-center gap-1 transition-colors duration-200 mc-provider" style="--i:${delayIdx}">
       <span class="${badgeClass} text-[11px] font-extrabold px-3 py-1 rounded w-full text-center">${name}</span>
       <span class="text-[10px] text-[#5d7268] mt-1">Mobile Money</span>
     </button>`;
@@ -1420,15 +1585,16 @@ function showWithdrawDetails(amount) {
 
       <div>
         <label class="block text-[11px] font-bold text-[#5d7268] uppercase tracking-wider mb-2">Select Network</label>
-        <div class="grid grid-cols-2 gap-3">
-          ${networkButton('MTN', 'bg-yellow-400 text-yellow-900')}
-          ${networkButton('Airtel', 'bg-red-500 text-white')}
+        <div class="grid grid-cols-2 gap-3 mc-stagger">
+          ${networkButton('MTN', 'bg-yellow-400 text-yellow-900', 0)}
+          ${networkButton('Airtel', 'bg-red-500 text-white', 1)}
         </div>
       </div>
 
       <div>
         <label class="block text-[11px] font-bold text-[#5d7268] uppercase tracking-wider mb-2">Receiving Number</label>
-        <input type="tel" id="wPhone" placeholder="e.g. 07**********" value="${esc(state.user.phone)}" class="w-full bg-[#f3f8f5] rounded-xl p-4 border border-[#e3ede7] text-sm font-mono focus:outline-none focus:border-[#0b7a4b] focus:ring-1 focus:ring-[#0b7a4b] transition-all">
+        <input type="tel" id="wPhone" placeholder="e.g. 07**********" value="${esc(state.user.phone)}"
+               class="w-full bg-[#f3f8f5] rounded-xl p-4 border border-[#e3ede7] text-sm font-mono focus:outline-none focus:border-[#0b7a4b] focus:ring-1 focus:ring-[#0b7a4b] transition-all">
       </div>
 
       <button id="confirmWBtn" class="w-full bg-gray-200 text-gray-400 font-bold py-4 rounded-2xl text-sm opacity-50 cursor-not-allowed transition-all duration-300" disabled>Confirm Withdrawal</button>
@@ -1438,10 +1604,6 @@ function showWithdrawDetails(amount) {
   const phoneInput = $('wPhone');
   const ON = ['bg-[#b7f34d]', 'text-[#073b27]', 'shadow-[0_4px_0_#7fb52a]', 'mc-press'];
   const OFF = ['bg-gray-200', 'text-gray-400', 'opacity-50', 'cursor-not-allowed'];
-  const SELECTED = {
-    MTN: ['border-yellow-400', 'bg-yellow-50'],
-    Airtel: ['border-red-500', 'bg-red-50']
-  };
 
   function syncConfirmButton() {
     const ready = network && phoneInput.value.trim().length > 9;
@@ -1453,10 +1615,8 @@ function showWithdrawDetails(amount) {
   document.querySelectorAll('.net-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       network = btn.dataset.net;
-      document.querySelectorAll('.net-btn').forEach((b) => {
-        b.classList.remove(...SELECTED.MTN, ...SELECTED.Airtel);
-      });
-      btn.classList.add(...SELECTED[network]);
+      document.querySelectorAll('.net-btn').forEach((b) => b.classList.remove('is-selected'));
+      btn.classList.add('is-selected');
       syncConfirmButton();
     });
   });
@@ -1468,22 +1628,36 @@ function showWithdrawDetails(amount) {
     if (!network || phone.length < 10) return;
 
     this.disabled = true;
-    this.innerHTML = `${SPINNER_SVG}Submitting...`;
+    this.innerHTML = `${SPINNER_SVG}Submitting…`;
 
     try {
-      const { data, error } = await supabase.functions.invoke('api/withdraw', { body: { amount, phone, network } });
-      if (error) throw new Error(await fnError(error));
-      if (!data.success) throw new Error(data.message || 'Withdrawal failed');
+      /* manual flow — insert pending withdrawal; admin pays & approves on the Admin side */
+      const { data, error } = await supabase
+        .from('transactions')
+        .insert({
+          user_id: state.session.user.id,
+          type: 'Withdrawal',
+          amount,
+          fee,
+          net_amount: receive,
+          status: 'pending',
+          phone,
+          network,
+          product: null
+        })
+        .select('id')
+        .single();
+      if (error) throw error;
 
       window.showResultModal({
         kind: 'success',
         title: 'Withdrawal Submitted',
-        message: `You'll receive UGX ${formatCurrency(receive)} on ${network}.`,
+        message: `Your request has been received. Admin will send UGX ${formatCurrency(receive)} to ${phone} on ${network} shortly.`,
         rows: [
           ['Amount', `UGX ${formatCurrency(amount)}`],
           ['Fee', `UGX ${formatCurrency(fee)}`],
           ['You receive', `UGX ${formatCurrency(receive)}`],
-          ['Reference', data.reference || '\u2014']
+          ['Reference', data.id]
         ],
         onDone: () => loadAllData()
       });
@@ -1511,7 +1685,7 @@ function showInsufficientBalance(price, balance) {
 
   window.openModal('', `
     <div class="flex flex-col items-center text-center space-y-4 pt-2">
-      <div class="w-20 h-20 bg-yellow-100 rounded-3xl flex items-center justify-center mb-2 shadow-inner mc-pop">${WARNING_ICON}</div>
+      <div class="w-20 h-20 bg-yellow-100 rounded-3xl flex items-center justify-center mb-2 shadow-inner mc-celebrate">${WARNING_ICON}</div>
       <h3 class="text-lg font-bold text-[#10231b]">Insufficient Balance</h3>
       <p class="text-sm text-[#5d7268] leading-relaxed px-2">You need <b class="text-[#0b7a4b]">UGX ${formatCurrency(price)}</b> to purchase this speaker, but your available deposit balance is only <b class="text-[#10231b]">UGX ${formatCurrency(balance)}</b>.</p>
       <div class="bg-yellow-50 border border-yellow-100 rounded-2xl p-3 w-full mt-2">
@@ -1530,7 +1704,6 @@ window.handlePurchase = async function (productName, price, durationDays = 60) {
   if (!state.ready || !state.user.uid) return window.showLoadingModal();
   if (!productName || !price || isNaN(price)) return window.showAlertModal('Error', 'Invalid product. Please try again.');
 
-  /* extra safety: block purchase if the caller passed a coming-soon item */
   const match = CATALOG.find((c) => `${c.series} Series` === productName && c.price === price);
   if (match && productComingSoon(match)) {
     return window.showResultModal({
@@ -1546,7 +1719,7 @@ window.handlePurchase = async function (productName, price, durationDays = 60) {
 
   window.openModal('', `
     <div class="flex flex-col items-center text-center space-y-4 pt-2">
-      <div class="w-20 h-20 bg-[#e2f4e9] rounded-3xl flex items-center justify-center mb-2 mc-pop">${LAPTOP_ICON}</div>
+      <div class="w-20 h-20 bg-[#e2f4e9] rounded-3xl flex items-center justify-center mb-2 mc-celebrate">${LAPTOP_ICON}</div>
       <h3 class="text-lg font-bold text-[#10231b]">Confirm Purchase</h3>
       <p class="text-sm text-[#5d7268] leading-relaxed px-3">You are about to purchase the <b class="text-[#10231b]">${esc(productName)}</b> for <b class="text-[#0b7a4b]">UGX ${formatCurrency(price)}</b>.</p>
       <div class="bg-[#f3f8f5] rounded-2xl p-4 w-full border border-[#e3ede7] mt-3 space-y-2.5 text-left">
@@ -1564,7 +1737,7 @@ window.handlePurchase = async function (productName, price, durationDays = 60) {
   $('confirmPurchaseBtn').addEventListener('click', async function () {
     this.disabled = true;
     this.classList.add('opacity-80', 'cursor-not-allowed');
-    this.innerHTML = `${SPINNER_SVG}Processing...`;
+    this.innerHTML = `${SPINNER_SVG}Processing…`;
 
     try {
       const txId = 'BUY-' + Math.random().toString(36).substring(2, 8).toUpperCase();
@@ -1601,15 +1774,12 @@ window.handlePurchase = async function (productName, price, durationDays = 60) {
   });
 };
 
-/* ---- Speaker store (single "All" list, numbered 1 → 7 sequentially) ----- */
+/* ---- Speaker store (single "All" list, numbered 1 → 7 sequentially) ---- */
 
 function laptopCardHTML(laptop) {
   const daily = laptop.price * cfg.dailyRate;
   const totalReturn = daily * laptop.durationDays;
   const index = CATALOG.indexOf(laptop);
-
-  /* Sequential 1 → 7 across the whole catalog.
-     Classic = 1, 2 · Power = 3, 4 · Smart = 5, 6 · Elite = 7 */
   const globalNum = index + 1;
 
   const title = `${laptop.series} VIP-${globalNum}`;
@@ -1659,14 +1829,12 @@ function initLaptopStore() {
     series = series || 'All';
     state.currentSeries = series;
 
-    /* highlight the single All tab */
     const allTab = $('tab-All');
     if (allTab) {
       allTab.classList.add('bg-tomato', 'text-white');
       allTab.classList.remove('text-gray-700');
     }
 
-    /* clear any legacy per-series tabs if they still exist */
     SERIES_NAMES.forEach((name) => {
       const tab = $(`tab-${name}`);
       if (!tab) return;
@@ -1690,7 +1858,7 @@ function initLaptopStore() {
   revealUI();
 }
 
-/* ---- Team page ---------------------------------------------------------- */
+/* ---- Team page ---- */
 
 function initTeamPage() {
   const container = $('teamListContainer');
@@ -1741,7 +1909,7 @@ function initTeamPage() {
   revealUI();
 }
 
-/* ---- Support, invite, VIP ------------------------------------------------ */
+/* ---- Support, invite, VIP ---- */
 
 const WHATSAPP_ICON = '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>';
 
@@ -1780,7 +1948,7 @@ window.handleVIP = function () {
     </div>`);
 };
 
-/* ---- Account page ------------------------------------------------------- */
+/* ---- Account page ---- */
 
 const infoRow = (label, value, extra = '') => `
   <div class="bg-[#f3f8f5] rounded-2xl p-4 border border-[#e3ede7]">
