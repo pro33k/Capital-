@@ -1,5 +1,5 @@
 /**
- * Sinovest - user application script (v25)
+ * Sinovest - user application script (v26)
  *
  * Sections
  *   1. Configuration and catalog
@@ -88,7 +88,7 @@ const CARD_BADGES = [
   { label: 'BEST', gradient: 'from-[#0b7a4b] to-[#3aa76d]' }
 ];
 
-// Shown when a radio photo fails to load
+// Shown when a speaker photo fails to load
 window.LAPTOP_FALLBACK = 'data:image/svg+xml;utf8,' + encodeURIComponent(
   "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 260'>" +
   "<rect width='400' height='260' fill='#e2f4e9'/>" +
@@ -226,7 +226,7 @@ const storage = {
   set(key, value) { try { localStorage.setItem(key, value); } catch { /* storage unavailable */ } }
 };
 
-/* Withdrawals unlock after a deposit or a radio purchase. */
+/* Withdrawals unlock after a deposit or a speaker purchase. */
 function hasPurchased() {
   const u = state.user;
   return u.activeLaptops.length > 0 || u.transactions.some((t) => t.type === 'Purchase');
@@ -845,7 +845,7 @@ function laptopProgressCards(list) {
 
     return recordCard({
       kind: 'purchase', index, extra,
-      title: esc(laptop.name || 'Radio'),
+      title: esc(laptop.name || 'Speaker'),
       amountText: `+UGX ${formatCurrency(daily)}/day`,
       amountClass: 'text-emerald-600',
       date: `Bought ${formatDateTime(laptop.purchasedAt)}`,
@@ -878,9 +878,9 @@ window.handleEarnings = function () {
             <div class="absolute -top-10 -right-10 w-32 h-32 bg-[#b7f34d]/20 rounded-full"></div>
             <p class="text-[10px] font-bold text-white/60 uppercase tracking-wider">Daily Return</p>
             <p class="text-3xl font-extrabold text-white mt-1">UGX ${formatCurrency(dailyIncome())}</p>
-            <p class="text-[10px] text-white/50 mt-1">${formatPercent(cfg.dailyRate)}% of your active radios every day</p>
+            <p class="text-[10px] text-white/50 mt-1">${formatPercent(cfg.dailyRate)}% of your active speakers every day</p>
             <div class="grid grid-cols-3 gap-2 mt-4">
-              ${stat('Radios', state.user.activeLaptops.length)}
+              ${stat('Speakers', state.user.activeLaptops.length)}
               ${stat('Referral', formatCurrency(state.user.referralBalance))}
               ${stat('Total Income', formatCurrency(totalIncome))}
             </div>
@@ -889,15 +889,15 @@ window.handleEarnings = function () {
     },
     tabs: [
       { key: 'income', label: 'Income' },
-      { key: 'laptops', label: 'Radios' },
+      { key: 'laptops', label: 'Speakers' },
       { key: 'team', label: 'Team' }
     ],
     render: (tab) => {
       if (tab === 'laptops') {
         const list = state.user.activeLaptops;
         if (!list.length) {
-          return emptyState('No active radios', 'Buy a radio to start earning every day.',
-            '<a href="laptops.html" class="mc-press inline-block mt-4 bg-[#b7f34d] text-[#073b27] text-xs font-bold px-6 py-2.5 rounded-xl shadow-[0_3px_0_#7fb52a]">Browse Radios</a>');
+          return emptyState('No active speakers', 'Buy a speaker to start earning every day.',
+            '<a href="laptops.html" class="mc-press inline-block mt-4 bg-[#b7f34d] text-[#073b27] text-xs font-bold px-6 py-2.5 rounded-xl shadow-[0_3px_0_#7fb52a]">Browse Speakers</a>');
         }
         setTimeout(() => { const l = $('recordsList'); if (l) playProgressBars(l); }, 0);
         return laptopProgressCards(list);
@@ -1340,7 +1340,7 @@ window.handleWithdraw = function () {
     return window.showResultModal({
       kind: 'warning',
       title: 'Deposit Required',
-      message: 'Make a deposit or buy a radio before you can withdraw.',
+      message: 'Make a deposit or buy a speaker before you can withdraw.',
       buttonText: 'Deposit Now',
       onDone: () => setTimeout(() => window.handleDeposit(), 350)
     });
@@ -1503,14 +1503,14 @@ function showInsufficientBalance(price, balance) {
   const welcome = Math.min(welcomeBonusHeld(), state.user.balance);
   const bonusTotal = referral + welcome;
   const referralHint = bonusTotal > 0
-    ? `<p class="text-[10px] text-amber-600 font-bold mt-2 text-center">Note: Bonuses (UGX ${formatCurrency(bonusTotal)}) cannot be used for purchases. Only deposited money can buy a radio.</p>`
+    ? `<p class="text-[10px] text-amber-600 font-bold mt-2 text-center">Note: Bonuses (UGX ${formatCurrency(bonusTotal)}) cannot be used for purchases. Only deposited money can buy a speaker.</p>`
     : '';
 
   window.openModal('', `
     <div class="flex flex-col items-center text-center space-y-4 pt-2">
       <div class="w-20 h-20 bg-yellow-100 rounded-3xl flex items-center justify-center mb-2 shadow-inner mc-pop">${WARNING_ICON}</div>
       <h3 class="text-lg font-bold text-[#10231b]">Insufficient Balance</h3>
-      <p class="text-sm text-[#5d7268] leading-relaxed px-2">You need <b class="text-[#0b7a4b]">UGX ${formatCurrency(price)}</b> to purchase this radio, but your available deposit balance is only <b class="text-[#10231b]">UGX ${formatCurrency(balance)}</b>.</p>
+      <p class="text-sm text-[#5d7268] leading-relaxed px-2">You need <b class="text-[#0b7a4b]">UGX ${formatCurrency(price)}</b> to purchase this speaker, but your available deposit balance is only <b class="text-[#10231b]">UGX ${formatCurrency(balance)}</b>.</p>
       <div class="bg-yellow-50 border border-yellow-100 rounded-2xl p-3 w-full mt-2">
         <p class="text-[10px] text-yellow-700 font-bold uppercase tracking-wider mb-1">Shortfall</p>
         <p class="text-base font-extrabold text-yellow-800">UGX ${formatCurrency(price - balance)}</p>
@@ -1533,7 +1533,7 @@ window.handlePurchase = async function (productName, price, durationDays = 60) {
     return window.showResultModal({
       kind: 'info',
       title: 'Coming Soon',
-      message: 'This radio is not available for purchase yet. Please check back later.'
+      message: 'This speaker is not available for purchase yet. Please check back later.'
     });
   }
 
@@ -1598,7 +1598,7 @@ window.handlePurchase = async function (productName, price, durationDays = 60) {
   });
 };
 
-/* ---- Radio store (single "All" list) ------------------------------------ */
+/* ---- Speaker store (single "All" list) ---------------------------------- */
 
 function laptopCardHTML(laptop, position) {
   const daily = laptop.price * cfg.dailyRate;
@@ -1625,7 +1625,7 @@ function laptopCardHTML(laptop, position) {
     <article class="p-card mc-fade" style="animation-delay:${delay}ms">
       <div class="p-media">
         <span class="p-badge">${badge}</span>
-        <img src="${laptop.image}" loading="lazy" decoding="async" alt="${esc(laptop.series)} Series radio"
+        <img src="${laptop.image}" loading="lazy" decoding="async" alt="${esc(laptop.series)} Series speaker"
              onerror="this.onerror=null;this.src=window.LAPTOP_FALLBACK">
       </div>
       <div class="p-info">
