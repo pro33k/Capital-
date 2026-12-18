@@ -300,7 +300,7 @@ $('#loginForm').addEventListener('submit', async e => {
 
 /* ================= navigation ================= */
 const TABS = [['home','home','Home'],['money','money','Money'],['members','users','Members'],['messages','chat','Messages'],['more','menu','More']];
-const SUBS = { settings:'Rules & settings', laptops:'Radios sold', team:'Referrals', logs:'Activity log' };
+const SUBS = { settings:'Rules & settings', laptops:'Speakers sold', team:'Referrals', logs:'Activity log' };
 const TITLES = { home:'Home', money:'Money', members:'Members', messages:'Messages', more:'More', ...SUBS };
 const PARENT = { settings:'more', laptops:'more', team:'more', logs:'more' };
 function buildTabs(){
@@ -363,7 +363,7 @@ VIEWS.home = async (opt) => {
     <div class="card"><h3>Your business</h3><div class="sub">Totals since you started</div>
       <div class="tiles">
         <div class="tile mint"><small>Members</small><b>${n(s.users).toLocaleString()}</b></div>
-        <div class="tile mint"><small>Radios running</small><b>${n(s.active_laptops)}</b></div>
+        <div class="tile mint"><small>Speakers running</small><b>${n(s.active_laptops)}</b></div>
         <div class="tile amber"><small>All deposits</small><b>${ugx(s.total_deposited)}</b></div>
         <div class="tile pink"><small>Paid out</small><b>${ugx(s.paid_withdrawals)}</b></div>
         <div class="tile sky"><small>Members hold (balance)</small><b>${ugx(s.total_balance)}</b></div>
@@ -522,7 +522,7 @@ async function memberSheet(id){
     <div class="row"><div class="av">${esc((u.username||'?').charAt(0).toUpperCase())}</div><div class="grow"><h3 style="margin:0">${esc(u.username)}</h3>${u.is_banned ? pill('blocked','Blocked') : pill('active','Active')}</div></div>
     <div class="tiles"><div class="tile mint"><small>Balance</small><b>${ugx(u.balance)}</b></div><div class="tile sky"><small>Referral wallet</small><b>${ugx(u.referral_balance)}</b></div></div>
     <dl class="kv"><dt>Phone</dt><dd>${esc(u.phone||'-')}</dd><dt>Email</dt><dd>${esc(u.email||'-')}</dd>
-      <dt>Deposited</dt><dd>${ugx(u.total_deposited)}</dd><dt>Radios</dt><dd>${(lp.data||[]).length}</dd>
+      <dt>Deposited</dt><dd>${ugx(u.total_deposited)}</dd><dt>Speakers</dt><dd>${(lp.data||[]).length}</dd>
       <dt>Invited people</dt><dd>${(tm.data||[]).length}</dd><dt>Joined</dt><dd>${esc(dt(u.created_at))}</dd></dl>
     <div class="acts"><button class="btn green" id="mAdd">${ic('up')} Add money</button><button class="btn red" id="mTake">${ic('down')} Take money</button></div>
     <div class="acts" style="margin-top:8px"><button class="btn line" id="mEdit">Edit details</button>
@@ -642,7 +642,7 @@ VIEWS.more = async () => {
   $('#view').innerHTML = `<div class="card menu">
     ${item('settings','sliders','var(--mint);color:var(--mintInk)','Rules & settings','Deposits, withdrawals, fees, earnings, referrals, coming soon, payment numbers')}
     ${item('reports','log','var(--pink);color:var(--pinkInk)','Download reports','Save members and money records to a spreadsheet file')}
-    ${item('laptops','laptop','var(--sky);color:var(--skyInk)','Radios sold','See who bought what, and stop or finish a radio')}
+    ${item('laptops','laptop','var(--sky);color:var(--skyInk)','Speakers sold','See who bought what, and stop or finish a speaker')}
     ${item('team','users','var(--amber);color:var(--amberInk)','Referrals','Who invited who, and top inviters')}
     ${item('logs','log','var(--pink);color:var(--pinkInk)','Activity log','Everything admins have done')}
     ${item('password','gear','var(--sky);color:var(--skyInk)','Change my password','Keep your admin account safe')}
@@ -659,7 +659,7 @@ const DEFAULTS = { welcomeBonus:3000, referralBonus:500, dailyReturnRate:0.20, w
   depositPresets:[15000,20000,50000,100000], withdrawalPresets:[7000,15000,50000,100000],
   providers:[{number:'0765050916',name:'Kakandefrank',network:'MTN'},{number:'0747473704',name:'Mesigwa Amos',network:'Airtel'}] };
 
-/* The 7 radio products — IDs must match CATALOG in script.js */
+/* The 7 speaker products — IDs must match CATALOG in script.js */
 const PRODUCTS = [
   { id:'classic-1', series:'Classic', price:15000 },
   { id:'classic-2', series:'Classic', price:20000 },
@@ -669,9 +669,11 @@ const PRODUCTS = [
   { id:'smart-2',   series:'Smart',   price:200000 },
   { id:'elite-1',   series:'Elite',   price:500000 }
 ];
+/* Sequential VIP numbers 1 → 7 across the whole catalog,
+   matching the badge/title on the speaker store cards */
 const VIP_NUM = (() => {
-  const c = {}; const out = {};
-  PRODUCTS.forEach(p => { c[p.series] = (c[p.series] || 0) + 1; out[p.id] = c[p.series]; });
+  const out = {};
+  PRODUCTS.forEach((p, i) => { out[p.id] = i + 1; });
   return out;
 })();
 const productLabel = p => `${p.series} VIP-${VIP_NUM[p.id]}`;
@@ -714,10 +716,10 @@ VIEWS.settings = async (opt) => {
       `<div class="two">${num('s_wf','Withdrawal fee (%)', pct(s.withdrawalFeeRate), 'Kept from each withdrawal')}<div></div>
        ${num('s_mnw','Smallest withdrawal (UGX)', s.minWithdrawal)}${num('s_mxw','Biggest withdrawal (UGX)', s.maxWithdrawal)}</div>
        <label class="f">Quick amount buttons</label><input id="s_wp" value="${esc((s.withdrawalPresets || []).join(', '))}"><div class="hint">Separate with commas</div>`)}
-    ${sec('earnings','money','amber','Earnings & welcome bonus','What radios pay and what new members get',
-      `<div class="two">${num('s_dr','Daily earning (%)', pct(s.dailyReturnRate), 'Of the radio price, every 24 hours')}${num('s_wb','Welcome bonus (UGX)', s.welcomeBonus, 'Given to every new member')}</div>
+    ${sec('earnings','money','amber','Earnings & welcome bonus','What speakers pay and what new members get',
+      `<div class="two">${num('s_dr','Daily earning (%)', pct(s.dailyReturnRate), 'Of the speaker price, every 24 hours')}${num('s_wb','Welcome bonus (UGX)', s.welcomeBonus, 'Given to every new member')}</div>
        <div class="help">Changing the daily earning only affects what members <b>see</b>. The automatic payout in your database has its own rate.</div>`)}
-    ${sec('products','laptop','mint','Products & Coming Soon','Decide which radios members can buy',
+    ${sec('products','laptop','mint','Products & Coming Soon','Decide which speakers members can buy',
       sw('s_cs_all','Coming Soon for all products','When ON, every product shows Coming Soon and cannot be bought', allOn) +
       `<div id="csList">${prodSwitches}</div>
        <div class="hint" id="csHint"></div>`)}
@@ -800,7 +802,7 @@ VIEWS.settings = async (opt) => {
       const hint = $('#csHint');
       if (hint) hint.textContent = on
         ? 'All products are marked Coming Soon. Individual switches below are ignored while this is ON.'
-        : 'Switch ON a product to show "Coming Soon" on that card in the radio store.';
+        : 'Switch ON a product to show "Coming Soon" on that card in the speaker store.';
     };
     allCb.addEventListener('change', syncCs);
     syncCs();
@@ -875,7 +877,7 @@ function passwordSheet(){
   };
 }
 
-/* ================= RADIOS ================= */
+/* ================= SPEAKERS ================= */
 VIEWS.laptops = async () => {
   await loadUsersMap();
   const { data, error } = await supabase.from('active_laptops').select('*').order('purchased_at', { ascending: false }).limit(600);
@@ -884,7 +886,7 @@ VIEWS.laptops = async () => {
   const st = r => String(r.status || 'active').toLowerCase();
   const LBL = { active:'Running', completed:'Finished', cancelled:'Stopped' };
   let f = '';
-  $('#view').innerHTML = `<div class="tiles"><div class="tile mint"><small>Radios sold</small><b>${rows.length}</b></div><div class="tile amber"><small>Money invested</small><b>${ugx(rows.reduce((a, r) => a + n(r.price), 0))}</b></div></div>
+  $('#view').innerHTML = `<div class="tiles"><div class="tile mint"><small>Speakers sold</small><b>${rows.length}</b></div><div class="tile amber"><small>Money invested</small><b>${ugx(rows.reduce((a, r) => a + n(r.price), 0))}</b></div></div>
     <div class="chips"><button class="chip on" data-f="">All</button><button class="chip" data-f="active">Running</button><button class="chip" data-f="completed">Finished</button><button class="chip" data-f="cancelled">Stopped</button></div>
     <div class="list" id="ll"></div>`;
   const draw = () => {
@@ -893,7 +895,7 @@ VIEWS.laptops = async () => {
       <div class="grow"><b>${esc(r.name)}</b><small>${esc(uname(r.user_id))} · bought ${esc(dshort(r.purchased_at))}</small></div>${pill(st(r) === 'active' ? 'active' : st(r) === 'completed' ? 'completed' : 'failed', LBL[st(r)] || st(r))}</div>
       <div class="tiles"><div class="tile mint"><small>Price</small><b>${ugx(r.price)}</b></div><div class="tile amber"><small>Days</small><b>${esc(r.duration_days)}</b></div></div>
       <label class="f">Change status</label><select data-id="${esc(r.id)}"><option value="">Choose…</option><option value="active">Running</option><option value="completed">Finished</option><option value="cancelled">Stopped</option></select></div>`).join('')
-      : `<div class="card empty"><div class="big">📻</div><b>No radios here</b></div>`;
+      : `<div class="card empty"><div class="big">🔊</div><b>No speakers here</b></div>`;
     $('#ll').querySelectorAll('select').forEach(s => s.onchange = async () => {
       if (!s.value) return;
       const c = await confirmSheet({ icon:'laptop', tone:'amber', title:`Mark as ${LBL[s.value]}?`, text:'This changes what the member sees.', ok:'Yes, change' });
@@ -927,7 +929,7 @@ VIEWS.logs = async () => {
   if (error) throw error;
   const rows = data || [];
   const NAME = { balance_adjust:'Changed a balance', ban_user:'Blocked a member', unban_user:'Unblocked a member', withdrawal_approve:'Marked a withdrawal as paid', withdrawal_reject:'Rejected a withdrawal',
-    deposit_approve:'Confirmed a deposit', deposit_reject:'Rejected a deposit', run_daily_earnings:'Paid daily earnings', send_notification:'Sent a message', update_settings:'Changed settings', edit_user:'Edited a member', laptop_status:'Changed a radio' };
+    deposit_approve:'Confirmed a deposit', deposit_reject:'Rejected a deposit', run_daily_earnings:'Paid daily earnings', send_notification:'Sent a message', update_settings:'Changed settings', edit_user:'Edited a member', laptop_status:'Changed a speaker' };
   $('#view').innerHTML = `<div class="card">${rows.length ? rows.map(r => `<div style="padding:12px 0;border-top:1px solid var(--line)"><b>${esc(NAME[r.action] || r.action)}</b><small style="display:block" class="mut">${esc(r.admin_email)} · ${esc(dt(r.created_at))}</small></div>`).join('') : '<div class="empty">Nothing recorded yet</div>'}</div>`;
 };
 
@@ -938,4 +940,4 @@ VIEWS.logs = async () => {
 })();
 </script>
 </body>
-  </html>
+</html>
