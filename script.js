@@ -1,5 +1,5 @@
 /**
- * Sinovest - user application script (v24)
+ * Sinovest - user application script (v25)
  *
  * Sections
  *   1. Configuration and catalog
@@ -65,7 +65,7 @@ const NON_INCOME_TYPES = ['Deposit', 'Withdrawal', 'Purchase'];
 const SERIES_DAYS = { Classic: 60, Power: 90, Smart: 120, Elite: 180 };
 const SERIES_NAMES = Object.keys(SERIES_DAYS);
 
-/* 7 products, split 2/2/2/1 across the tabs.
+/* 7 products shown together under the "All" tab.
    IDs MUST match PRODUCTS in Admin.html so Coming Soon switches line up. */
 const CATALOG = [
   { id: 'classic-1', series: 'Classic', price: 15000 },
@@ -118,7 +118,7 @@ const state = {
   depositWatch: null,
   records: null,
   /* store view state */
-  currentSeries: 'Classic',
+  currentSeries: 'All',
   lastComingSoonKey: null,
   modal: { key: null, onClose: null, timer: null }
 };
@@ -1019,7 +1019,7 @@ async function loadAllData() {
       if (csKey !== state.lastComingSoonKey) {
         state.lastComingSoonKey = csKey;
         if ($('laptopGrid') && typeof window.renderLaptops === 'function') {
-          window.renderLaptops(state.currentSeries || 'Classic');
+          window.renderLaptops(state.currentSeries || 'All');
         }
       }
     }
@@ -1598,15 +1598,23 @@ window.handlePurchase = async function (productName, price, durationDays = 60) {
   });
 };
 
-/* ---- Radio store -------------------------------------------------------- */
+/* ---- Radio store (single "All" list) ------------------------------------ */
 
 function laptopCardHTML(laptop, position) {
   const daily = laptop.price * cfg.dailyRate;
   const totalReturn = daily * laptop.durationDays;
   const index = CATALOG.indexOf(laptop);
+
+  /* position within its own series — keeps Classic VIP-1, Classic VIP-2,
+     Power VIP-1, Power VIP-2 ... even when all 7 are shown together */
+  if (typeof position !== 'number' || position < 0) {
+    position = CATALOG.filter((c) => c.series === laptop.series)
+                      .findIndex((c) => c.id === laptop.id);
+  }
+
   const title = `${laptop.series} VIP-${position + 1}`;
   const badge = `0/${position + 1}`;
-  const delay = position * MOTION.staggerMs;
+  const delay = index * MOTION.staggerMs;
   const comingSoon = productComingSoon(laptop);
 
   const action = comingSoon
@@ -1638,23 +1646,38 @@ function initLaptopStore() {
   if (!grid) return;
 
   window.renderLaptops = function (series) {
-    state.currentSeries = series;
-    grid.innerHTML = CATALOG
-      .filter((l) => l.series === series)
-      .map((laptop, position) => laptopCardHTML(laptop, position))
-      .join('');
+    state.currentSeries = series || 'All';
+
+    const list = (!series || series === 'All')
+      ? CATALOG
+      : CATALOG.filter((l) => l.series === series);
+
+    grid.innerHTML = list.map((laptop) => {
+      const pos = CATALOG.filter((c) => c.series === laptop.series)
+                         .findIndex((c) => c.id === laptop.id);
+      return laptopCardHTML(laptop, pos);
+    }).join('');
   };
 
   window.switchTab = function (series) {
+    series = series || 'All';
     state.currentSeries = series;
+
+    /* highlight the single All tab */
+    const allTab = $('tab-All');
+    if (allTab) {
+      allTab.classList.add('bg-tomato', 'text-white');
+      allTab.classList.remove('text-gray-700');
+    }
+
+    /* clear any legacy per-series tabs if they still exist */
     SERIES_NAMES.forEach((name) => {
       const tab = $(`tab-${name}`);
       if (!tab) return;
-      const active = name === series;
-      tab.classList.toggle('bg-tomato', active);
-      tab.classList.toggle('text-white', active);
-      tab.classList.toggle('text-gray-700', !active);
+      tab.classList.remove('bg-tomato', 'text-white');
+      tab.classList.add('text-gray-700');
     });
+
     window.renderLaptops(series);
   };
 
@@ -1667,7 +1690,7 @@ function initLaptopStore() {
     }
   });
 
-  window.renderLaptops('Classic');
+  window.renderLaptops('All');
   revealUI();
 }
 
