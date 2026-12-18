@@ -110,6 +110,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 </head>
 <body>
 
+<!-- shared icons -->
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
   <symbol id="bell" viewBox="0 0 24 24"><path d="M6 17v-6a6 6 0 0112 0v6M4 17h16M10 20.5h4"/></symbol>
   <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9" r="3.5"/><path d="M5.5 19c1.5-3 3.8-4 6.5-4s5 1 6.5 4"/></symbol>
@@ -140,9 +141,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   </header>
 
   <main class="main">
+
+    <!-- ========== SKELETON LOADER ========== -->
     <div id="skeletonLoader">
       <div class="sk" style="height:48px"></div>
       <div class="sk" style="height:42px"></div>
+
       <div class="sk-card">
         <div class="sk-left"><div class="sk-badge"></div><div class="sk-img"></div></div>
         <div class="sk-right">
@@ -151,6 +155,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
           <div class="sk-btn"></div>
         </div>
       </div>
+
       <div class="sk-card">
         <div class="sk-left"><div class="sk-badge"></div><div class="sk-img"></div></div>
         <div class="sk-right">
@@ -161,6 +166,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       </div>
     </div>
 
+    <!-- ========== REAL CONTENT ========== -->
     <div id="realContent" style="display:none">
       <div class="page-head">
         <h2>Radios</h2>
@@ -175,9 +181,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       </div>
 
       <div id="laptopGrid">
-        <!-- script.js injects cards here -->
+        <!-- script.js injects the horizontal .p-card cards here -->
       </div>
     </div>
+
   </main>
 
   <nav class="tabs">
@@ -189,6 +196,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 </div>
 
 <script>
+// no-op shims so clicks don't throw if script.js is slow or broken
 if (typeof window.switchTab !== "function") window.switchTab = () => {};
 if (typeof window.openNotifications !== "function") window.openNotifications = () => {};
 
@@ -201,39 +209,9 @@ window.revealDashboard = function () {
   r.style.display = "block";
   r.classList.add("fade-in-up");
 };
+// open the page even if script.js fails
 setTimeout(() => window.revealDashboard(), 2500);
-
-/* Helper for script.js to generate the new horizontal card HTML */
-window.radioCardHTML = function (item) {
-  const badge = item.badge ?? item.count ?? "0/0";
-  const title = item.name ?? item.title ?? "Sinovest VIP";
-  const price = item.priceFormatted ?? ("UGX " + Number(item.price || 0).toLocaleString());
-  const daily = item.dailyFormatted ?? ("UGX " + Number(item.daily || 0).toLocaleString());
-  const days  = item.days ?? 360;
-  const total = item.totalFormatted ?? ("UGX " + Number(item.total || 0).toLocaleString());
-  const disabled = item.comingSoon || item.disabled;
-
-  return `
-    <div class="p-card">
-      <div class="p-media">
-        <span class="p-badge">${badge}</span>
-        <img src="${item.image || item.img || 'radio.webp'}" alt="${title}" loading="lazy">
-      </div>
-      <div class="p-info">
-        <h3 class="p-title">${title}</h3>
-        <div class="p-stats">
-          <div class="p-stat"><span>Price</span><b>${price}</b></div>
-          <div class="p-stat"><span>Daily</span><b>${daily}</b></div>
-          <div class="p-stat"><span>Days</span><b>${days}</b></div>
-          <div class="p-stat"><span>Total</span><b>${total}</b></div>
-        </div>
-        <button class="p-btn ${disabled ? 'is-disabled' : ''}" ${disabled ? 'disabled' : ''}>
-          ${disabled ? 'Coming Soon' : 'BUY'}
-        </button>
-      </div>
-    </div>`;
-};
 </script>
 <script type="module" src="script.js"></script>
 </body>
-    </html>
+</html>
