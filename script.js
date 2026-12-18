@@ -1,5 +1,5 @@
 /**
- * Sinovest - user application script (v23)
+ * Sinovest - user application script (v24)
  *
  * Sections
  *   1. Configuration and catalog
@@ -40,6 +40,9 @@ const DEFAULT_SETTINGS = {
   supportWhatsApp: '256765050916',
   announcement: '',
   maintenanceMode: false,
+  /* Coming Soon controls — written by Admin.html, read here */
+  comingSoonAll: false,
+  comingSoon: [],
   providers: [
     { number: '', name: '', network: '' },
     { number: '', name: '', network: 'Airtel' }
@@ -62,19 +65,23 @@ const NON_INCOME_TYPES = ['Deposit', 'Withdrawal', 'Purchase'];
 const SERIES_DAYS = { Classic: 60, Power: 90, Smart: 120, Elite: 180 };
 const SERIES_NAMES = Object.keys(SERIES_DAYS);
 
-// Radio N uses img/imageN.jpg (image1.jpg to image15.jpg).
+/* 7 products, split 2/2/2/1 across the tabs.
+   IDs MUST match PRODUCTS in Admin.html so Coming Soon switches line up. */
 const CATALOG = [
-  ['Classic', 15000], ['Classic', 20000], ['Classic', 25000], ['Classic', 30000],
-  ['Power', 35000], ['Power', 40000], ['Power', 50000], ['Power', 80000],
-  ['Smart', 130000], ['Smart', 150000], ['Smart', 200000], ['Smart', 250000],
-  ['Elite', 300000], ['Elite', 500000], ['Elite', 1000000]
-].map(([series, price], i) => ({
-  series,
-  price,
-  durationDays: SERIES_DAYS[series],
+  { id: 'classic-1', series: 'Classic', price: 15000 },
+  { id: 'classic-2', series: 'Classic', price: 20000 },
+  { id: 'power-1',   series: 'Power',   price: 35000 },
+  { id: 'power-2',   series: 'Power',   price: 50000 },
+  { id: 'smart-1',   series: 'Smart',   price: 130000 },
+  { id: 'smart-2',   series: 'Smart',   price: 200000 },
+  { id: 'elite-1',   series: 'Elite',   price: 500000 }
+].map((item, i) => ({
+  ...item,
+  durationDays: SERIES_DAYS[item.series],
   image: `img/image${i + 1}.jpg`
 }));
 
+// Kept for legacy reference; the horizontal card uses .p-badge now.
 const CARD_BADGES = [
   { label: 'HOT', gradient: 'from-[#073b27] to-[#0b7a4b]' },
   { label: 'POPULAR', gradient: 'from-emerald-600 to-emerald-500' },
@@ -110,6 +117,9 @@ const state = {
   pollTimer: null,
   depositWatch: null,
   records: null,
+  /* store view state */
+  currentSeries: 'Classic',
+  lastComingSoonKey: null,
   modal: { key: null, onClose: null, timer: null }
 };
 
@@ -127,6 +137,16 @@ const cfg = {
   get depositsOn()     { return state.settings.depositEnabled !== false && !state.settings.maintenanceMode; },
   get withdrawalsOn()  { return state.settings.withdrawalEnabled !== false && !state.settings.maintenanceMode; }
 };
+
+/** True if this product should show the "Coming Soon" disabled button. */
+function productComingSoon(laptop) {
+  const s = state.settings || {};
+  if (s.comingSoonAll) return true;
+  const cs = s.comingSoon;
+  if (Array.isArray(cs)) return cs.includes(laptop.id);
+  if (cs && typeof cs === 'object') return !!cs[laptop.id];
+  return !!laptop.comingSoon;
+}
 
 const $ = (id) => document.getElementById(id);
 const prefersReducedMotion = () =>
@@ -991,7 +1011,18 @@ async function loadAllData() {
       lastEarningPaid: u.last_earning_paid
     };
 
-    if (settingsRow?.value) state.settings = { ...DEFAULT_SETTINGS, ...settingsRow.value };
+    /* ---- settings + re-render when Coming Soon config changes ---- */
+    if (settingsRow?.value) {
+      state.settings = { ...DEFAULT_SETTINGS, ...settingsRow.value };
+
+      const csKey = JSON.stringify([state.settings.comingSoonAll, state.settings.comingSoon]);
+      if (csKey !== state.lastComingSoonKey) {
+        state.lastComingSoonKey = csKey;
+        if ($('laptopGrid') && typeof window.renderLaptops === 'function') {
+          window.renderLaptops(state.currentSeries || 'Classic');
+        }
+      }
+    }
     renderAnnouncementBanner();
 
     state.notifications = (notifs || []).map((n) => ({
@@ -1496,6 +1527,16 @@ window.handlePurchase = async function (productName, price, durationDays = 60) {
   if (!state.ready || !state.user.uid) return window.showLoadingModal();
   if (!productName || !price || isNaN(price)) return window.showAlertModal('Error', 'Invalid product. Please try again.');
 
+  /* extra safety: block purchase if the caller passed a coming-soon item */
+  const match = CATALOG.find((c) => `${c.series} Series` === productName && c.price === price);
+  if (match && productComingSoon(match)) {
+    return window.showResultModal({
+      kind: 'info',
+      title: 'Coming Soon',
+      message: 'This radio is not available for purchase yet. Please check back later.'
+    });
+  }
+
   await loadAllData();
   const balance = purchasableBalance();
   if (balance < price) return showInsufficientBalance(price, balance);
@@ -1566,6 +1607,11 @@ function laptopCardHTML(laptop, position) {
   const title = `${laptop.series} VIP-${position + 1}`;
   const badge = `0/${position + 1}`;
   const delay = position * MOTION.staggerMs;
+  const comingSoon = productComingSoon(laptop);
+
+  const action = comingSoon
+    ? `<button class="p-btn is-disabled" disabled aria-disabled="true">Coming Soon</button>`
+    : `<button class="p-btn" data-buy="${index}" aria-label="Buy ${esc(title)}">BUY</button>`;
 
   return `
     <article class="p-card mc-fade" style="animation-delay:${delay}ms">
@@ -1582,7 +1628,7 @@ function laptopCardHTML(laptop, position) {
           <div class="p-stat"><span>Days</span><b>${laptop.durationDays}</b></div>
           <div class="p-stat"><span>Total</span><b>UGX ${formatCurrency(totalReturn)}</b></div>
         </div>
-        <button class="p-btn" data-buy="${index}" aria-label="Buy ${esc(title)}">BUY</button>
+        ${action}
       </div>
     </article>`;
 }
@@ -1592,6 +1638,7 @@ function initLaptopStore() {
   if (!grid) return;
 
   window.renderLaptops = function (series) {
+    state.currentSeries = series;
     grid.innerHTML = CATALOG
       .filter((l) => l.series === series)
       .map((laptop, position) => laptopCardHTML(laptop, position))
@@ -1599,6 +1646,7 @@ function initLaptopStore() {
   };
 
   window.switchTab = function (series) {
+    state.currentSeries = series;
     SERIES_NAMES.forEach((name) => {
       const tab = $(`tab-${name}`);
       if (!tab) return;
@@ -1614,7 +1662,9 @@ function initLaptopStore() {
     const btn = e.target.closest('[data-buy]');
     if (!btn) return;
     const laptop = CATALOG[Number(btn.dataset.buy)];
-    if (laptop) window.handlePurchase(`${laptop.series} Series`, laptop.price, laptop.durationDays);
+    if (laptop && !productComingSoon(laptop)) {
+      window.handlePurchase(`${laptop.series} Series`, laptop.price, laptop.durationDays);
+    }
   });
 
   window.renderLaptops('Classic');
