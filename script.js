@@ -1,5 +1,5 @@
 /**
- * Sinovest - user application script (v26)
+ * Sinovest - user application script (v27)
  *
  * Sections
  *   1. Configuration and catalog
@@ -65,8 +65,11 @@ const NON_INCOME_TYPES = ['Deposit', 'Withdrawal', 'Purchase'];
 const SERIES_DAYS = { Classic: 60, Power: 90, Smart: 120, Elite: 180 };
 const SERIES_NAMES = Object.keys(SERIES_DAYS);
 
-/* 7 products shown together under the "All" tab.
-   IDs MUST match PRODUCTS in Admin.html so Coming Soon switches line up. */
+/* 7 products shown together under the "All" tab, numbered 1 → 7 in this order.
+   IDs MUST match PRODUCTS in Admin.html so Coming Soon switches line up.
+   Image mapping: image1.jpg → classic-1, image2.jpg → classic-2,
+   image3.jpg → power-1, image4.jpg → power-2, image5.jpg → smart-1,
+   image6.jpg → smart-2, image7.jpg → elite-1 */
 const CATALOG = [
   { id: 'classic-1', series: 'Classic', price: 15000 },
   { id: 'classic-2', series: 'Classic', price: 20000 },
@@ -1598,22 +1601,19 @@ window.handlePurchase = async function (productName, price, durationDays = 60) {
   });
 };
 
-/* ---- Speaker store (single "All" list) ---------------------------------- */
+/* ---- Speaker store (single "All" list, numbered 1 → 7 sequentially) ----- */
 
-function laptopCardHTML(laptop, position) {
+function laptopCardHTML(laptop) {
   const daily = laptop.price * cfg.dailyRate;
   const totalReturn = daily * laptop.durationDays;
   const index = CATALOG.indexOf(laptop);
 
-  /* position within its own series — keeps Classic VIP-1, Classic VIP-2,
-     Power VIP-1, Power VIP-2 ... even when all 7 are shown together */
-  if (typeof position !== 'number' || position < 0) {
-    position = CATALOG.filter((c) => c.series === laptop.series)
-                      .findIndex((c) => c.id === laptop.id);
-  }
+  /* Sequential 1 → 7 across the whole catalog.
+     Classic = 1, 2 · Power = 3, 4 · Smart = 5, 6 · Elite = 7 */
+  const globalNum = index + 1;
 
-  const title = `${laptop.series} VIP-${position + 1}`;
-  const badge = `0/${position + 1}`;
+  const title = `${laptop.series} VIP-${globalNum}`;
+  const badge = `0/${globalNum}`;
   const delay = index * MOTION.staggerMs;
   const comingSoon = productComingSoon(laptop);
 
@@ -1652,11 +1652,7 @@ function initLaptopStore() {
       ? CATALOG
       : CATALOG.filter((l) => l.series === series);
 
-    grid.innerHTML = list.map((laptop) => {
-      const pos = CATALOG.filter((c) => c.series === laptop.series)
-                         .findIndex((c) => c.id === laptop.id);
-      return laptopCardHTML(laptop, pos);
-    }).join('');
+    grid.innerHTML = list.map((laptop) => laptopCardHTML(laptop)).join('');
   };
 
   window.switchTab = function (series) {
