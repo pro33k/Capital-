@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0b7a4b">
 <title>My Account - Sinovest</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='15' fill='%230b7a4b'/%3E%3Cpath d='M11 33c8 4 17 1 14-5s-11-5-9-11 11-7 18-3' fill='none' stroke='white' stroke-width='4.5' stroke-linecap='round'/%3E%3Ccircle cx='36' cy='32' r='4' fill='%23b7f34d'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='22' fill='%230b7a4b'/%3E%3Cpath d='M11 33c8 4 17 1 14-5s-11-5-9-11 11-7 18-3' fill='none' stroke='white' stroke-width='4.5' stroke-linecap='round'/%3E%3Ccircle cx='36' cy='32' r='4' fill='%23b7f34d'/%3E%3C/svg%3E">
 <script async src="https://cdn.tailwindcss.com"></script>
 <style>
 :root{--g:#0b7a4b;--d:#073b27;--lime:#b7f34d;--bg:#f3f8f5;--ink:#10231b;--mute:#5d7268;--soft:#e2f4e9}
 .bg-tomato{background-color:var(--g)}.text-tomato{color:var(--g)}.border-tomato{border-color:var(--g)}
-.ring-g{box-shadow:0 0 0 2px rgba(11,122,75,.3)}
+/* lime ring to match script.js "new" notification highlight */
+.ring-g{box-shadow:0 0 0 2px var(--lime)}
 .hidden{display:none}
 @view-transition{navigation:auto}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -23,8 +24,9 @@ a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;backgroun
 .brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:800}
 .logo{width:40px;height:40px;flex:none}
 .icons{display:flex;gap:10px}
-.ibtn{position:relative;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--g)}
-#notifBadge{position:absolute;top:-2px;right:-2px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#e5484d;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center}
+/* squircle icon button — matches dashboard */
+.ibtn{position:relative;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:var(--soft);color:var(--g)}
+#notifBadge{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#e5484d;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center}
 #notifBadge.hidden{display:none}
 .main{flex:1;overflow-y:auto;padding:18px;scrollbar-width:none}
 #skeletonLoader>*+*,#realContent>*+*{margin-top:18px}
@@ -59,7 +61,8 @@ a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;backgroun
 .logout .ic{width:22px;height:22px}
 .tabs{flex:none;display:flex;background:#fff;border-top:1px solid #e3ede7;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
 .tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;color:var(--mute)}
-.tabs .ic{width:56px;height:30px;padding:3px 0;border-radius:99px;transition:.25s}
+/* squircle nav icon — matches dashboard */
+.tabs .ic{width:48px;height:30px;padding:3px 0;border-radius:12px;transition:.25s}
 .tabs a.active{color:var(--g)}.tabs .active .ic{background:var(--soft)}
 .ibtn:active,.tabs a:active,.row:active{transform:scale(.97)}
 .sk{border-radius:22px;background:linear-gradient(100deg,#e3ede7 30%,#fff 50%,#e3ede7 70%);background-size:220% 100%;animation:shine 1.2s linear infinite}
@@ -67,7 +70,9 @@ a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;backgroun
 .fade-in-up .row{animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i)*60ms + 80ms)}
 .fade-in-up>.logout{animation:rise .5s cubic-bezier(.2,.8,.2,1) .5s backwards}
 .animate-bounce-short{animation:bounce .4s}
-#accountModalCard{border-radius:28px}
+/* bottom-sheet modal — matches script.js modal style */
+#accountModalCard{transform:translateY(100%);transition:transform .32s cubic-bezier(.32,.72,0,1)}
+#accountModalCard.is-open{transform:none}
 @keyframes rise{from{opacity:0;transform:translateY(18px)}}
 @keyframes rise3d{from{opacity:0;transform:perspective(900px) rotateX(-22deg) translateY(30px)}}
 @keyframes flip{to{transform:rotateY(360deg)}}
@@ -80,8 +85,8 @@ a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;backgroun
 <body>
 
 <!-- Shared icons -->
-<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
-  <symbol id="logo" viewBox="0 0 48 48"><rect width="48" height="48" rx="15" fill="#0b7a4b"/><path d="M11 33c8 4 17 1 14-5s-11-5-9-11 11-7 18-3" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><circle cx="36" cy="32" r="4" fill="#b7f34d"/></symbol>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+  <symbol id="logo" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#0b7a4b"/><path d="M11 33c8 4 17 1 14-5s-11-5-9-11 11-7 18-3" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><circle cx="36" cy="32" r="4" fill="#b7f34d"/></symbol>
   <symbol id="bell" viewBox="0 0 24 24"><path d="M6 17v-6a6 6 0 0112 0v6M4 17h16M10 20.5h4"/></symbol>
   <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9" r="3.5"/><path d="M5.5 19c1.5-3 3.8-4 6.5-4s5 1 6.5 4"/></symbol>
   <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3M12 15v2"/></symbol>
@@ -134,7 +139,6 @@ a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;backgroun
         <p class="tip">💡 Referral bonuses can be withdrawn but not used to purchase radios.</p>
       </section>
 
-      <!-- Account Settings Section -->
       <section>
         <h2 class="head">Account Settings</h2>
         <div class="list">
@@ -145,7 +149,6 @@ a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;backgroun
         </div>
       </section>
 
-      <!-- Support & Legal Section -->
       <section>
         <h2 class="head">Support &amp; Legal</h2>
         <div class="list">
@@ -165,32 +168,29 @@ a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;backgroun
     <a href="dashboard.html"><svg class="ic"><use href="#home"/></svg>Home</a>
     <a href="laptops.html"><svg class="ic"><use href="#radio"/></svg>Radios</a>
     <a href="team.html"><svg class="ic"><use href="#team"/></svg>Team</a>
-    <a class="active" href="account.html"><svg class="ic"><use href="#user"/></svg>Account</a>
+    <a class="active" href="account.html" aria-current="page"><svg class="ic"><use href="#user"/></svg>Account</a>
   </nav>
 </div>
 
-<!-- CUSTOM MODAL -->
-<div id="accountModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[999] flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
-  <div id="accountModalCard" class="bg-white p-6 w-11/12 max-w-sm shadow-2xl transform scale-95 transition-transform duration-300 relative overflow-hidden border border-gray-100">
-    <div class="flex justify-between items-center mb-5 relative z-10">
+<!-- BOTTOM-SHEET MODAL (matches script.js style) -->
+<div id="accountModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[999] flex items-end justify-center hidden opacity-0 transition-opacity duration-300">
+  <div id="accountModalCard" class="bg-white w-full max-w-md shadow-2xl rounded-t-[2rem] max-h-[92vh] flex flex-col border border-gray-100 overflow-hidden">
+    <div class="pt-3 pb-1 flex justify-center flex-shrink-0"><div class="w-11 h-1.5 rounded-full bg-gray-200"></div></div>
+    <div class="flex justify-between items-center px-6 pt-2 pb-3 flex-shrink-0">
       <h3 id="accountModalTitle" class="text-xl font-bold text-gray-800 tracking-tight"></h3>
-      <button id="accountModalClose" class="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:text-gray-800 hover:bg-gray-200 transition-colors">&times;</button>
+      <button id="accountModalClose" class="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:text-gray-800 hover:bg-gray-200 transition-colors text-lg leading-none" aria-label="Close">&times;</button>
     </div>
-    <div id="accountModalBody" class="text-sm text-gray-600 max-h-[75vh] overflow-y-auto no-scrollbar relative z-10"></div>
+    <div id="accountModalBody" class="text-sm text-gray-600 overflow-y-auto no-scrollbar px-6 pb-8 pt-1"></div>
   </div>
 </div>
 
-<!-- ============================================================= -->
-<!-- SCRIPT — Pure Supabase (logic unchanged)                       -->
-<!-- ============================================================= -->
 <script type="module">
-    import { supabase } from './supabase-config.js';
+    import { supabase } from './supabase-config.js?v=2';
 
     let POLL_INTERVAL = null;
     let ACCOUNT_NOTIFICATIONS = [];
     let CURRENT_USER_DATA = {};
 
-    // ── Format helpers ──
     function formatUGX(n) {
         return parseFloat(n || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
     }
@@ -201,7 +201,6 @@ a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;backgroun
         return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
     }
 
-    // ── Show real content ──
     function showRealContent() {
         const skeleton = document.getElementById("skeletonLoader");
         const real = document.getElementById("realContent");
@@ -211,8 +210,9 @@ a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;backgroun
             real.classList.add("fade-in-up");
         }
     }
+    // fallback so the page never stays on the skeleton if data fetch fails
+    setTimeout(showRealContent, 3000);
 
-    // ── Load & render ──
     async function loadAccountData() {
         const { data: { session } } = await supabase.auth.getSession();
         if (!session) return;
@@ -220,25 +220,25 @@ a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;backgroun
         try {
             const uid = session.user.id;
 
-            // Fetch user
             const { data: u, error: uErr } = await supabase.from('users').select('*').eq('id', uid).single();
             if (uErr) throw uErr;
             CURRENT_USER_DATA = u;
 
-            // Fetch notifications
             const { data: notifs } = await supabase.from('notifications').select('*').or(`target.eq.${u.username},target.eq.all`).order('sent_at', { ascending: false }).limit(50);
             ACCOUNT_NOTIFICATIONS = (notifs || []).map(n => ({
                 id: n.id, title: n.title, message: n.message, type: n.type, sentAt: n.sent_at
             }));
 
-            // Fetch earnings logic
+            // read daily rate from global settings (falls back to 20%)
+            const { data: settingsRow } = await supabase.from('settings').select('value').eq('key', 'global').maybeSingle();
+            const dailyRate = parseFloat(settingsRow?.value?.dailyReturnRate) || 0.20;
+
             const { data: laptops } = await supabase.from('active_laptops').select('*').eq('user_id', uid);
             let earnings = 0;
             (laptops || []).forEach(l => {
-                earnings += (parseFloat(l.price) || 0) * 0.20;
+                earnings += (parseFloat(l.price) || 0) * dailyRate;
             });
 
-            // Render
             document.getElementById("userFullName").innerText = u.username || "User";
             document.getElementById("userEmail").innerText = u.email || "No email";
             document.getElementById("walletBalance").innerText = `UGX ${formatUGX(u.balance)}`;
@@ -250,6 +250,7 @@ a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;backgroun
 
         } catch (e) {
             console.error('Load account error:', e);
+            showRealContent();
         }
     }
 
@@ -318,7 +319,7 @@ a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;backgroun
     };
 
     // =================================================================
-    // MODAL SYSTEM
+    // MODAL SYSTEM (bottom-sheet)
     // =================================================================
     const accountModal = document.getElementById("accountModal");
     const accountModalCard = document.getElementById("accountModalCard");
@@ -329,22 +330,22 @@ a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;backgroun
     function openAccountModal(title, contentHTML) {
         accountModalTitle.innerText = title;
         accountModalBody.innerHTML = contentHTML;
+        accountModalBody.scrollTop = 0;
         accountModal.classList.remove("hidden");
-        setTimeout(() => {
+        requestAnimationFrame(() => requestAnimationFrame(() => {
             accountModal.classList.remove("opacity-0");
-            accountModalCard.classList.remove("scale-95");
-            accountModalCard.classList.add("scale-100");
-        }, 10);
+            accountModalCard.classList.add("is-open");
+        }));
     }
     function closeAccountModal() {
         accountModal.classList.add("opacity-0");
-        accountModalCard.classList.remove("scale-100");
-        accountModalCard.classList.add("scale-95");
-        setTimeout(() => accountModal.classList.add("hidden"), 300);
+        accountModalCard.classList.remove("is-open");
+        setTimeout(() => accountModal.classList.add("hidden"), 320);
     }
     accountModalClose.addEventListener("click", closeAccountModal);
     accountModal.addEventListener("click", (e) => { if (e.target === accountModal) closeAccountModal(); });
     window.closeAccountModal = closeAccountModal;
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !accountModal.classList.contains("hidden")) closeAccountModal(); });
 
     // =================================================================
     // AUTH STATE
@@ -358,6 +359,12 @@ a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;backgroun
         loadAccountData();
         startPolling();
     });
+
+    // initial load (auth state change may not fire on first visit)
+    (async () => {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session) { loadAccountData(); startPolling(); }
+    })();
 
     // =================================================================
     // ACTION HANDLERS
@@ -447,7 +454,7 @@ a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;backgroun
     window.handleLogout = function() {
         openAccountModal("Log Out?", `
             <div class="flex flex-col items-center text-center space-y-4 pt-2">
-                <div class="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mb-2 shadow-inner">
+                <div class="w-20 h-20 bg-red-100 rounded-3xl flex items-center justify-center mb-2 shadow-inner">
                     <svg class="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
                     </svg>
