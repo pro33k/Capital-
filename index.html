@@ -83,6 +83,7 @@ input{font:inherit}
 .field input::placeholder{color:#9db0a6}
 .field input:focus{border-color:var(--g);box-shadow:0 0 0 3px rgba(11,122,75,.12)}
 .field input.is-locked{background:#fff8e1;border-color:#f3df9b}
+.field input[readonly]{cursor:pointer}
 
 .switch-line{text-align:center;font-size:12px;color:var(--mute);margin:14px 0 12px}
 .switch-line a{color:var(--g);font-weight:700;margin-left:4px}
@@ -166,15 +167,18 @@ input{font:inherit}
         <button id="tabSignup" type="button">Sign Up</button>
       </div>
 
-      <!-- LOGIN -->
-      <form id="loginForm">
+      <!-- LOGIN — autofill blocked so old saved credentials are not suggested -->
+      <form id="loginForm" autocomplete="off">
         <div class="field">
           <label for="loginEmail">Email</label>
-          <input type="email" id="loginEmail" autocomplete="email" inputmode="email" placeholder="Enter email" required>
+          <input type="email" id="loginEmail" name="sinovest-id"
+                 autocomplete="off" autocapitalize="off" spellcheck="false"
+                 inputmode="email" placeholder="Enter email" readonly required>
         </div>
         <div class="field">
           <label for="loginPassword">Password</label>
-          <input type="password" id="loginPassword" autocomplete="current-password" placeholder="Enter password" required>
+          <input type="password" id="loginPassword" name="sinovest-pw"
+                 autocomplete="new-password" placeholder="Enter password" readonly required>
         </div>
         <p class="switch-line">Don't have account? <a href="#" id="loginToggleBtn">Sign Up</a></p>
         <button type="submit" id="loginBtn" class="btn">Login</button>
@@ -230,6 +234,18 @@ input{font:inherit}
   tryPlay();
   v.addEventListener("canplay", tryPlay, { once: true });
   document.addEventListener("touchstart", tryPlay, { passive: true, once: true });
+})();
+
+// Unlock the login fields on first tap so Chrome cannot paint saved credentials
+(function () {
+  ['loginEmail', 'loginPassword'].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const unlock = function () { el.removeAttribute('readonly'); };
+    el.addEventListener('pointerdown', unlock, { passive: true });
+    el.addEventListener('focus', unlock);
+    el.addEventListener('keydown', unlock);
+  });
 })();
 </script>
 
@@ -406,4 +422,4 @@ signupForm.addEventListener("submit", async (e) => {
 </script>
 <script src="welcome-popup.js"></script>
 </body>
-</html>
+  </html>
