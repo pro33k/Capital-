@@ -95,7 +95,7 @@ a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;backgroun
   <symbol id="doc" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></symbol>
   <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.2 7.9-8 9-4.8-1.1-8-4.5-8-9V6zM8.5 12l2.5 2.5 4.5-5"/></symbol>
   <symbol id="out" viewBox="0 0 24 24"><path d="M10 4H6.5A2.5 2.5 0 004 6.5v11A2.5 2.5 0 006.5 20H10M15 8l4 4-4 4M19 12H9"/></symbol>
-  <symbol id="radio" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="13" rx="3"/><path d="M7 8l11-5M14 12.5h4M14 16.5h4"/><circle cx="8.5" cy="14.5" r="2.8"/></symbol>
+  <symbol id="speaker" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="13" rx="3"/><path d="M7 8l11-5M14 12.5h4M14 16.5h4"/><circle cx="8.5" cy="14.5" r="2.8"/></symbol>
   <symbol id="home" viewBox="0 0 24 24"><path d="M3 11.5L12 4l9 7.5M5.5 10v10h13V10M10 20v-5h4v5"/></symbol>
   <symbol id="team" viewBox="0 0 24 24"><circle cx="12" cy="6" r="3"/><circle cx="5" cy="17" r="3"/><circle cx="19" cy="17" r="3"/><path d="M10 9l-3.5 5.5M14 9l3.5 5.5M8 17h8"/></symbol>
   <symbol id="go" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
@@ -136,7 +136,7 @@ a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;backgroun
           <div class="stat"><small>Referral</small><b id="referralBalance">UGX 0</b></div>
           <div class="stat lime"><small>Earnings</small><b id="totalEarnings">UGX 0</b></div>
         </div>
-        <p class="tip">💡 Referral bonuses can be withdrawn but not used to purchase radios.</p>
+        <p class="tip">💡 Referral bonuses can be withdrawn but not used to purchase speakers.</p>
       </section>
 
       <section>
@@ -166,7 +166,7 @@ a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;backgroun
   <!-- BOTTOM NAVIGATION -->
   <nav class="tabs">
     <a href="dashboard.html"><svg class="ic"><use href="#home"/></svg>Home</a>
-    <a href="laptops.html"><svg class="ic"><use href="#radio"/></svg>Radios</a>
+    <a href="laptops.html"><svg class="ic"><use href="#speaker"/></svg>Speakers</a>
     <a href="team.html"><svg class="ic"><use href="#team"/></svg>Team</a>
     <a class="active" href="account.html" aria-current="page"><svg class="ic"><use href="#user"/></svg>Account</a>
   </nav>
@@ -425,10 +425,10 @@ a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;backgroun
         openAccountModal("Terms of Service", `
             <div class="space-y-3 text-xs text-gray-600 leading-relaxed">
                 <p><b>1. Minimum Deposit:</b> 15,000 UGX</p>
-                <p><b>2. Daily Returns:</b> 20% on active radios</p>
+                <p><b>2. Daily Returns:</b> 20% on active speakers</p>
                 <p><b>3. Withdrawal Fee:</b> 10% on all withdrawals</p>
                 <p><b>4. Welcome Bonus:</b> 3,000 UGX one-time</p>
-                <p><b>5. Referral Bonus:</b> 15% of each referee's deposit (withdrawable only, cannot buy radios)</p>
+                <p><b>5. Referral Bonus:</b> 15% of each referee's deposit (withdrawable only, cannot buy speakers)</p>
                 <p><b>6. Withdrawal Rule:</b> You must make at least one deposit before you can withdraw</p>
             </div>
         `);
@@ -491,4 +491,4 @@ a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;backgroun
     };
 </script>
 </body>
-</html>
+  </html>
