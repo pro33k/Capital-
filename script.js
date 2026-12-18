@@ -1,5 +1,5 @@
 /**
- * Sinovest - user application script (v28)
+ * Sinovest - user application script (v29)
  *
  * Sections
  *   1. Configuration and catalog
@@ -7,7 +7,7 @@
  *   3. Styles and motion
  *   4. UI primitives (toasts, modal, records screen)
  *   5. Data layer (Supabase sync, polling, rewards)
- *   6. Features (deposit [manual], withdraw [manual], purchase, store, team, account)
+ *   6. Features (deposit [manual], withdraw [edge fn], purchase, store, team, account)
  *   7. Bootstrap
  */
 import { supabase } from './supabase-config.js?v=2';
@@ -43,8 +43,7 @@ const DEFAULT_SETTINGS = {
   /* Coming Soon controls — written by Admin.html, read here */
   comingSoonAll: false,
   comingSoon: [],
-  /* Payment numbers — edited by Admin → Settings → Payment numbers.
-     Empty defaults mean the deposit modal will warn "No payment numbers" until admin fills them. */
+  /* Payment numbers — edited by Admin → Settings → Payment numbers. */
   providers: [
     { number: '', name: '', network: '' },
     { number: '', name: '', network: 'Airtel' }
@@ -60,18 +59,14 @@ const MOTION = {
 
 const POLL_INTERVAL_MS = 15000;
 const DEPOSIT_POLL_MS = 3000;
-const DEPOSIT_TIMEOUT_MS = 30 * 60 * 1000;  // 30 minutes — admin can confirm at any time
+const DEPOSIT_TIMEOUT_MS = 30 * 60 * 1000;
 const REWARD_LOOKBACK_MS = 48 * 3600 * 1000;
 const NON_INCOME_TYPES = ['Deposit', 'Withdrawal', 'Purchase'];
 
 const SERIES_DAYS = { Classic: 60, Power: 90, Smart: 120, Elite: 180 };
 const SERIES_NAMES = Object.keys(SERIES_DAYS);
 
-/* 7 products shown together under the "All" tab, numbered 1 → 7 in this order.
-   IDs MUST match PRODUCTS in Admin.html so Coming Soon switches line up.
-   Image mapping: image1.jpg → classic-1, image2.jpg → classic-2,
-   image3.jpg → power-1, image4.jpg → power-2, image5.jpg → smart-1,
-   image6.jpg → smart-2, image7.jpg → elite-1 */
+/* 7 products numbered 1 → 7 sequentially. IDs match Admin.html PRODUCTS. */
 const CATALOG = [
   { id: 'classic-1', series: 'Classic', price: 15000 },
   { id: 'classic-2', series: 'Classic', price: 20000 },
@@ -1315,7 +1310,6 @@ function watchDeposit(reference, amount) {
         }
       } else if (Date.now() - startedAt > DEPOSIT_TIMEOUT_MS) {
         stopDepositWatch();
-        // manual flow — leave modal open, user can check later from History
       }
     } catch { /* retry next tick */ }
   }, DEPOSIT_POLL_MS);
@@ -1341,7 +1335,6 @@ window.handleDeposit = function () {
     .filter((v) => v >= minDeposit && v <= maxDeposit);
   if (!presets.length) presets.push(minDeposit);
 
-  /* Payment numbers come from Admin → Settings → Payment numbers */
   const providers = (cfg.providers || []).filter((p) => p && String(p.number || '').trim());
   if (!providers.length) {
     return window.showResultModal({
@@ -1484,7 +1477,7 @@ window.handleDeposit = function () {
   });
 };
 
-/* ---- Withdrawal (MANUAL — member submits request, admin sends + approves) ---- */
+/* ---- Withdrawal (edge function + admin approval) ---- */
 
 window.handleWithdraw = function () {
   if (!state.ready || !state.user.uid) return window.showLoadingModal();
@@ -1628,36 +1621,22 @@ function showWithdrawDetails(amount) {
     if (!network || phone.length < 10) return;
 
     this.disabled = true;
-    this.innerHTML = `${SPINNER_SVG}Submitting…`;
+    this.innerHTML = `${SPINNER_SVG}Submitting...`;
 
     try {
-      /* manual flow — insert pending withdrawal; admin pays & approves on the Admin side */
-      const { data, error } = await supabase
-        .from('transactions')
-        .insert({
-          user_id: state.session.user.id,
-          type: 'Withdrawal',
-          amount,
-          fee,
-          net_amount: receive,
-          status: 'pending',
-          phone,
-          network,
-          product: null
-        })
-        .select('id')
-        .single();
-      if (error) throw error;
+      const { data, error } = await supabase.functions.invoke('api/withdraw', { body: { amount, phone, network } });
+      if (error) throw new Error(await fnError(error));
+      if (!data.success) throw new Error(data.message || 'Withdrawal failed');
 
       window.showResultModal({
         kind: 'success',
         title: 'Withdrawal Submitted',
-        message: `Your request has been received. Admin will send UGX ${formatCurrency(receive)} to ${phone} on ${network} shortly.`,
+        message: `You'll receive UGX ${formatCurrency(receive)} on ${network}.`,
         rows: [
           ['Amount', `UGX ${formatCurrency(amount)}`],
           ['Fee', `UGX ${formatCurrency(fee)}`],
           ['You receive', `UGX ${formatCurrency(receive)}`],
-          ['Reference', data.id]
+          ['Reference', data.reference || '\u2014']
         ],
         onDone: () => loadAllData()
       });
