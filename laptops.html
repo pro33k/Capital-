@@ -44,33 +44,27 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .page-head h2{font-size:18px;font-weight:800;color:var(--d)}
 .page-head span{font-size:11px;font-weight:600;color:var(--mute)}
 
-/* Category tabs */
-.cat-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.tab-btn{height:42px;border-radius:14px;font-size:11px;font-weight:800;background:#fff;color:var(--mute);box-shadow:0 4px 12px -10px rgba(7,59,39,.55);transition:.2s}
+/* Single "All" tab (full width) */
+.cat-tabs{display:grid;grid-template-columns:1fr;gap:8px}
+.tab-btn{height:42px;border-radius:14px;font-size:12px;font-weight:800;background:#fff;color:var(--mute);box-shadow:0 4px 12px -10px rgba(7,59,39,.55);transition:.2s}
 .tab-btn:active{transform:scale(.96)}
 .tab-btn.bg-tomato{background:var(--g)!important;color:#fff!important;box-shadow:0 6px 0 #075c38,0 10px 16px -8px rgba(7,59,39,.45);transform:translateY(-1px)}
 
 /* ============================================================
    PRODUCT CARD — HORIZONTAL SPLIT ARRANGEMENT
-   Left: image + top-left badge + divider
-   Right: title + 2x2 stats + pill button
    ============================================================ */
 #laptopGrid{display:flex;flex-direction:column;gap:16px}
 
 .p-card{display:grid;grid-template-columns:43% 57%;background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 8px 24px -18px #0b3b27;min-height:190px}
 
-/* Left media column */
 .p-media{position:relative;display:flex;align-items:center;justify-content:center;padding:14px 10px;border-right:1px solid var(--line);background:#fff}
 .p-media img{width:100%;height:auto;max-height:150px;object-fit:contain;display:block}
 
-/* top-left stock/count badge */
 .p-badge{position:absolute;top:0;left:0;padding:4px 13px 5px 11px;background:var(--g);color:#fff;font-size:12px;font-weight:800;line-height:1;border-radius:0 0 16px 0}
 
-/* Right info column */
 .p-info{padding:12px 12px 12px 10px;display:flex;flex-direction:column;justify-content:space-between;text-align:center}
 .p-title{font-size:16px;font-weight:800;color:var(--g);line-height:1.2;margin-bottom:8px}
 
-/* 2x2 stats grid with subtle dividers */
 .p-stats{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #edf3ef;border-bottom:1px solid #edf3ef;margin-bottom:10px}
 .p-stat{padding:8px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .p-stat:nth-child(odd){border-right:1px solid #edf3ef}
@@ -78,7 +72,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .p-stat span{display:block;font-size:11px;font-weight:600;color:var(--mute);margin-bottom:2px}
 .p-stat b{display:block;font-size:12.5px;font-weight:800;color:var(--ink);line-height:1.25;word-break:break-word}
 
-/* Action button */
 .p-btn{width:100%;height:42px;border-radius:99px;background:linear-gradient(180deg,#0f8e58,var(--g));color:#fff;font-size:13px;font-weight:800;letter-spacing:.02em;box-shadow:0 4px 0 #075c38;transition:.15s;display:flex;align-items:center;justify-content:center}
 .p-btn:active{transform:translateY(4px);box-shadow:0 0 0 #075c38}
 .p-btn.is-disabled,.p-btn:disabled{background:#e4e8e6;color:#8a9a92;box-shadow:none;pointer-events:none}
@@ -174,14 +167,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       </div>
 
       <div class="cat-tabs">
-        <button onclick="switchTab('Classic')" id="tab-Classic" class="tab-btn bg-tomato text-white">Classic</button>
-        <button onclick="switchTab('Power')"   id="tab-Power"   class="tab-btn">Power</button>
-        <button onclick="switchTab('Smart')"   id="tab-Smart"   class="tab-btn">Smart</button>
-        <button onclick="switchTab('Elite')"   id="tab-Elite"   class="tab-btn">Elite</button>
+        <button onclick="switchTab('All')" id="tab-All" class="tab-btn bg-tomato text-white">All</button>
       </div>
 
       <div id="laptopGrid">
-        <!-- script.js injects the horizontal .p-card cards here -->
+        <!-- script.js injects all 7 horizontal cards here -->
       </div>
     </div>
 
@@ -196,7 +186,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 </div>
 
 <script>
-// no-op shims so clicks don't throw if script.js is slow or broken
 if (typeof window.switchTab !== "function") window.switchTab = () => {};
 if (typeof window.openNotifications !== "function") window.openNotifications = () => {};
 
@@ -209,7 +198,6 @@ window.revealDashboard = function () {
   r.style.display = "block";
   r.classList.add("fade-in-up");
 };
-// open the page even if script.js fails
 setTimeout(() => window.revealDashboard(), 2500);
 </script>
 <script type="module" src="script.js"></script>
