@@ -27,27 +27,41 @@ a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;backgroun
 .main::-webkit-scrollbar{display:none}
 #skeletonLoader>*+*,#realContent>*+*{margin-top:18px}
 
-/* ---- HERO: sharp video centered, blurred copy fills the sides ---- */
-.hero{position:relative;overflow:hidden;border-radius:22px;background:#fff;
-  box-shadow:0 10px 24px -18px var(--d);transition:transform .18s ease-out}
-.hero-media{position:relative;height:200px;background:#073b27;overflow:hidden;
-  display:flex;align-items:center;justify-content:center}
-.hero-media video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
-  display:block;pointer-events:none}
-.hero-video-bg{object-fit:cover;filter:blur(18px) saturate(1.15);transform:scale(1.25);opacity:.7}
-.hero-video{position:relative;z-index:1}
-/* kill default browser giant play-button overlays */
-.hero-media video::-webkit-media-controls,
-.hero-media video::-webkit-media-controls-start-playback-button,
-.hero-media video::-webkit-media-controls-overlay-play-button{
-  display:none!important;-webkit-appearance:none;opacity:0;pointer-events:none}
+/* ---- HERO: compact 240px card, full-bleed video, text overlaid at bottom ---- */
+.hero{position:relative;overflow:hidden;border-radius:24px;background:#041810;
+  height:240px;box-shadow:0 14px 26px -16px var(--d);
+  transition:transform .18s ease-out;isolation:isolate}
 
-.hero-content{padding:11px 16px 13px;text-align:center}
-.hero h1{font-size:17px;line-height:1.25;color:var(--d);font-weight:800;letter-spacing:-.01em}
-.hero p{margin:3px 0 10px;font-size:12px;color:var(--mute)}
-.cta{display:inline-block;border-radius:99px;background:var(--lime);color:var(--d);font-weight:800;transition:.15s}
-.hero .cta{padding:7px 14px;font-size:12px;box-shadow:0 3px 0 #7fb52a}
-.hero .cta:active{transform:translateY(3px);box-shadow:0 0 0 #7fb52a}
+.hero-video{position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;object-position:center 58%;
+  display:block;z-index:0;pointer-events:none}
+
+/* bottom scrim so video stays clear at top and text readable at bottom */
+.hero-overlay{position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(to top,
+    rgba(4,24,16,.94) 0%,
+    rgba(4,24,16,.62) 38%,
+    rgba(4,24,16,0) 68%)}
+
+.hero-content{position:absolute;left:0;right:0;bottom:0;z-index:2;
+  padding:14px 14px 14px;text-align:center;color:#fff}
+
+.hero h1{font-size:19px;line-height:1.2;font-weight:800;color:#fff;
+  text-shadow:0 2px 10px rgba(0,0,0,.7);letter-spacing:-.01em}
+
+.hero p{margin:2px 0 9px;font-size:12px;font-weight:700;color:var(--lime);
+  text-shadow:0 1px 8px rgba(0,0,0,.75)}
+
+.cta{display:inline-block;border-radius:99px;background:var(--lime);color:var(--d);
+  font-size:12px;font-weight:800;padding:6px 15px;
+  box-shadow:0 3px 0 #7fb52a;transition:.15s}
+.cta:active{transform:translateY(3px);box-shadow:0 0 0 #7fb52a}
+
+/* hide default browser giant play-button overlay */
+.hero-video::-webkit-media-controls,
+.hero-video::-webkit-media-controls-start-playback-button,
+.hero-video::-webkit-media-controls-overlay-play-button{
+  display:none!important;-webkit-appearance:none;opacity:0;pointer-events:none}
 
 .quicks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:16px 8px;background:#fff;border-radius:24px;box-shadow:0 8px 24px -18px #0b3b27}
 .quick{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;font-weight:700}
@@ -75,7 +89,7 @@ a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;backgroun
 .tabs .ic{width:56px;height:30px;padding:3px 0;border-radius:99px;transition:.25s}
 .tabs a.active{color:var(--g)}.tabs .active .ic{background:var(--soft)}
 .ibtn:active,.follow:active,.tabs a:active{transform:scale(.95)}
-.sk{border-radius:22px;background:linear-gradient(100deg,#e3ede7 30%,#fff 50%,#e3ede7 70%);background-size:220% 100%;animation:shine 1.2s linear infinite}
+.sk{border-radius:24px;background:linear-gradient(100deg,#e3ede7 30%,#fff 50%,#e3ede7 70%);background-size:220% 100%;animation:shine 1.2s linear infinite}
 .fade-in-up>.hero,.fade-in-up>.notice{animation:rise3d .8s cubic-bezier(.2,.8,.2,1) backwards}
 .fade-in-up>.notice{animation-delay:.16s}
 .fade-in-up .quick,.fade-in-up .row{animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i)*60ms + 80ms)}
@@ -121,7 +135,7 @@ a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;backgroun
 
   <main class="main">
     <div id="skeletonLoader">
-      <div class="sk" style="height:300px"></div>
+      <div class="sk" style="height:240px"></div>
       <div class="sk" style="height:112px"></div>
       <div class="sk" style="height:74px"></div>
       <div class="sk" style="height:240px"></div>
@@ -129,12 +143,10 @@ a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;backgroun
 
     <div id="realContent" style="display:none">
       <section class="hero">
-        <div class="hero-media">
-          <video class="hero-video-bg" src="hero.mp4" autoplay muted loop playsinline
-                 aria-hidden="true" tabindex="-1"></video>
-          <video class="hero-video" src="hero.mp4" autoplay muted loop playsinline preload="auto"
-                 aria-hidden="true" tabindex="-1"></video>
-        </div>
+        <video class="hero-video" src="hero.mp4"
+               autoplay muted loop playsinline preload="auto"
+               aria-hidden="true" tabindex="-1"></video>
+        <div class="hero-overlay"></div>
         <div class="hero-content">
           <h1>Sinovest Radios</h1>
           <p>See the radios on offer.</p>
@@ -189,13 +201,13 @@ window.revealDashboard = function () {
 };
 setTimeout(() => window.revealDashboard(), 2000);
 
-// Force muted autoplay on both video layers
+// Force muted autoplay
 (function () {
-  const vids = document.querySelectorAll(".hero-media video");
-  if (!vids.length) return;
-  const tryPlay = () => vids.forEach(v => { v.muted = true; v.play().catch(() => {}); });
+  const v = document.querySelector(".hero-video");
+  if (!v) return;
+  const tryPlay = () => { v.muted = true; v.play().catch(() => {}); };
   tryPlay();
-  vids.forEach(v => v.addEventListener("canplay", tryPlay, { once: true }));
+  v.addEventListener("canplay", tryPlay, { once: true });
   document.addEventListener("touchstart", tryPlay, { passive: true, once: true });
 })();
 
